@@ -4,7 +4,7 @@
 
 The Hatch test suite validates the package manager for the Cracking Shells ecosystem.
 Tests are organized into a hierarchical directory structure following the
-[CrackingShells Testing Standard](../cracking-shells-playbook/instructions/testing.instructions.md).
+[CrackingShells Testing Standard](https://github.com/CrackingShells/cracking-shells-playbook/blob/main/instructions/testing.instructions.md).
 
 **Quick start:**
 
@@ -30,7 +30,7 @@ Tests use `unittest.mock` to isolate units from external dependencies:
 ### Mock Patching Rule
 
 Always patch where a function is **used**, not where it is **defined**.
-See the [testing standard](../cracking-shells-playbook/instructions/testing.instructions.md)
+See the [testing standard](https://github.com/CrackingShells/cracking-shells-playbook/blob/main/instructions/testing.instructions.md)
 §4.4 for detailed guidance.
 
 ### Integration Tests

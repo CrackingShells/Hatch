@@ -60,7 +60,6 @@ exclude = [
   "node_modules",
   "site",
   "py-repo-template",
-  "cracking-shells-playbook",
   "__reports__",
   "__design__",
   "tests/test_data"
