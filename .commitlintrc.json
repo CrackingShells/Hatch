@@ -6,6 +6,7 @@
       "always",
       [
         "build",
+        "canon",
         "chore",
         "ci",
         "docs",
@@ -13,7 +14,9 @@
         "fix",
         "perf",
         "refactor",
+        "report",
         "revert",
+        "roadmap",
         "style",
         "test"
       ]

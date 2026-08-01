@@ -27,6 +27,11 @@ We use [Conventional Commits](https://www.conventionalcommits.org/) for automate
 - **ci**: Changes to CI/CD configuration
 - **perf**: Performance improvements
 - **style**: Code style changes (formatting, etc.)
+- **report**: Reports under `__reports__/` (findings, analyses, notices) — no release, not in changelog
+- **roadmap**: Roadmap documents under `__roadmap__/` (campaigns, leaf tasks, status updates) — no release, not in changelog
+- **canon**: Design/prose canons under `__canons__/` and `__design__/` — no release, not in changelog
+
+Scopes stay free-form; for `report`/`roadmap`/`canon` commits, use the topic or campaign directory name as the scope (e.g. `report(future_direction): …`, `roadmap(fix-logging-clutter): …`).
 
 ### Examples
 

@@ -22,7 +22,10 @@
           { "type": "refactor", "release": "patch" },
           { "type": "style", "release": "patch" },
           { "type": "test", "release": false },
-          { "type": "chore", "release": false }
+          { "type": "chore", "release": false },
+          { "type": "report", "release": false },
+          { "type": "roadmap", "release": false },
+          { "type": "canon", "release": false }
         ]
       }
     ],
