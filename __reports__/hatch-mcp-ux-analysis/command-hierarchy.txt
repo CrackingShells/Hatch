@@ -1,0 +1,93 @@
+HATCH MCP COMMAND HIERARCHY
+============================
+
+Complete 3-Tier Command Structure (13 Subcommands Total)
+Generated: 2026-04-07
+
+hatch mcp
+├── discover (detection of available platforms/servers)
+│   ├── hosts      [args: filter_name?, --json]
+│   │             Handler: handle_mcp_discover_hosts() @ cli_mcp.py:147
+│   │             Returns: List of detected host platforms
+│   │
+│   └── servers    [args: filter_name?, --env/-e]
+│                  Handler: handle_mcp_discover_servers() @ cli_mcp.py:250
+│                  Returns: MCP servers in environment (DEPRECATED)
+│
+├── list (tabular view of configurations)
+│   ├── hosts      [args: filter_name?, --server REGEX, --json]
+│   │             Handler: handle_mcp_list_hosts() @ cli_mcp.py:361
+│   │             Host-centric view (servers per host)
+│   │
+│   └── servers    [args: filter_name?, --host REGEX, --json]
+│                  Handler: handle_mcp_list_servers() @ cli_mcp.py:745
+│                  Server-centric view (hosts per server)
+│
+├── show (detailed hierarchical configuration view)
+│   ├── hosts      [args: filter_name?, --server REGEX, --json]
+│   │             Handler: handle_mcp_show_hosts() @ cli_mcp.py:746
+│   │             Detailed host configurations with Hatch tracking
+│   │
+│   └── servers    [args: filter_name?, --host REGEX, --json]
+│                  Handler: handle_mcp_show_servers() @ cli_mcp.py:1040
+│                  Detailed server configurations across hosts
+│
+├── backup (configuration management)
+│   ├── restore    [args: host, --backup-file/-f, --dry-run, --auto-approve]
+│   │             Handler: handle_mcp_backup_restore() @ cli_mcp.py:1343
+│   │             Restore from backup file
+│   │
+│   ├── list       [args: host, --detailed/-d, --json]
+│   │             Handler: handle_mcp_backup_list() @ cli_mcp.py:1468
+│   │             List available backups for host
+│   │
+│   └── clean      [args: host, --older-than-days INT, --keep-count INT, --dry-run, --auto-approve]
+│                  Handler: handle_mcp_backup_clean() @ cli_mcp.py:1556
+│                  Clean old backups per criteria
+│
+├── configure (add/update server on host) ⚠ MUTATION
+│   ├── args: server_name (required), --host (required, all hosts)
+│   ├── server_type: --command | --url | --http-url (mutually exclusive)
+│   ├── common: --args, --env-var, --header, --no-backup, --dry-run, --auto-approve
+│   └── host-specific: 20+ options for Gemini, Cursor, VS Code, Codex, Kiro, etc.
+│       Handler: handle_mcp_configure() @ cli_mcp.py:1683
+│
+├── remove (delete servers/hosts) ⚠ MUTATION
+│   ├── server    [args: server_name, --host LIST, --env/-e, --no-backup, --dry-run, --auto-approve]
+│   │             Handler: handle_mcp_remove_server() @ cli_mcp.py:2082
+│   │             Remove server from multiple hosts
+│   │
+│   └── host      [args: host_name, --no-backup, --dry-run, --auto-approve]
+│                  Handler: handle_mcp_remove_host() @ cli_mcp.py:2224
+│                  Remove entire host configuration
+│
+└── sync (synchronize configurations) ⚠ MUTATION
+    ├── source: --from-env ENV | --from-host HOST (mutually exclusive, required)
+    ├── target: --to-host HOST_LIST (required)
+    ├── filters: --servers LIST | --pattern REGEX (mutually exclusive)
+    └── options: --dry-run, --auto-approve, --no-backup, --detailed
+        Handler: handle_mcp_sync() @ cli_mcp.py:2320
+        Sync servers from source to target hosts
+
+LEGEND:
+  args: positional arguments
+  [optional]: optional arguments with defaults
+  required: required arguments (no default)
+  MUTATION: modifies system state (requires confirmation)
+  REGEX: regular expression pattern matching
+  LIST: comma-separated values or 'all'
+
+CONSISTENCY METRICS:
+  ✓ Standard signature (all handlers): (args: Namespace) -> int
+  ✓ Error handling pattern: try-except with ValidationError
+  ✓ Confirmation workflow: dry-run → ResultReporter → confirm → execute
+  ✓ Output formats: JSON, Table (TableFormatter), Text (hierarchical)
+  ✓ Color system: HCL palette with semantic mapping
+  ✓ Regex filtering: applied to --server, --host, filter_name positionals
+
+STANDARDIZATION GAPS:
+  ! Short aliases: inconsistent (-f, -d, -e present; --dry-run lacks -D)
+  ! Help text: [hosts: all] annotation incomplete
+  ! Mutual groups: --server/--host filters lack argparse groups
+  ! Positional naming: filter_name vs. host vs. server_name inconsistent
+  ! Error path: mix of ResultReporter and print() for errors
