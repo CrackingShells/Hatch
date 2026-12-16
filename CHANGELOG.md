@@ -1,3 +1,10 @@
+## <small>0.8.4 (2026-12-16)</small>
+
+* Merge pull request #55 from LittleCoinCoin/fix/host-config-corruption ([e08118b](https://github.com/CrackingShells/Hatch/commit/e08118b)), closes [#55](https://github.com/CrackingShells/Hatch/issues/55)
+* fix(mcp-codex): write stdio args as args, not arguments ([a1600aa](https://github.com/CrackingShells/Hatch/commit/a1600aa))
+* fix(mcp-hosts): keep commented JSONC config files intact on write ([d3dea26](https://github.com/CrackingShells/Hatch/commit/d3dea26))
+* fix(mcp-hosts): write untargeted server entries back as they were read ([9fd022c](https://github.com/CrackingShells/Hatch/commit/9fd022c))
+
 ## <small>0.8.3 (2026-05-31)</small>
 
 * Merge pull request #54 from LittleCoinCoin/hotfix/offline-registry ([c641597](https://github.com/CrackingShells/Hatch/commit/c641597)), closes [#54](https://github.com/CrackingShells/Hatch/issues/54)
