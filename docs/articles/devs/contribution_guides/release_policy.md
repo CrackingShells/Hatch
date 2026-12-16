@@ -1,220 +1,88 @@
 # Release Policy
 
-This document records the project's release and dependency practices and, importantly, documents the implemented automated versioning flow used by CI and helper scripts.
+How Hatch is versioned, released and published, and what to do when a release goes wrong. The contributor-facing rules (commit types, integration lanes, PR titles) are in [How to Contribute](./how_to_contribute.md).
 
 This article is about:
 
-- How semantic-release automates version management and releases
-- How version information is stored and managed in `pyproject.toml`
-- The GitHub Actions that run the automation and create tags/releases
-- Practical contributor guidance for interacting with the automation
+- How semantic-release computes versions from commits
+- The single CI workflow that gates pull requests and cuts releases
+- Publishing to PyPI
+- Recovering from a missed or failed release
 
-## Overview
+## Principles
 
-## Release Management
+- **One channel.** Releases come from `main` only. There is no `dev` branch and no prerelease series; the old `v*-dev.N` tags are kept as history.
+- **A release is a consequence of merging.** CI cuts it after a change lands on `main`. There are no release PRs, no local release commands and no hand-made tags.
+- **Every release is published.** Each version tagged on `main` is uploaded to PyPI as `hatch-xclam`.
 
-### Versioning Strategy
+## Versioning
 
-Hatch uses semantic-release with conventional commits for automated version management:
-- **`feat:`, `docs:`, `refactor:`, `style:` commits**: Patch version increments
-- **`BREAKING CHANGE:` or breaking conventional commits**: Minor version increments
-- **Development on `dev` branch**: Creates pre-release versions
+Hatch uses [semantic-release](https://semantic-release.gitbook.io/) with Conventional Commits. The rules live in `.releaserc.json`.
 
-The actual release rules are configured in `.releaserc.json` and follow semantic-release conventions.
+While Hatch is below 1.0, the major number stays at 0:
 
-### Version Files
+| Commits since the last tag | Release |
+|:--|:--|
+| A `BREAKING CHANGE:` footer or a `!` after the type | minor (0.8.4 → 0.9.0) |
+| `feat`, `fix`, `perf`, `refactor`, `style`, `docs(README)` | patch (0.8.4 → 0.8.5) |
+| A revert made with `git revert` (body `This reverts commit <sha>.`) of an already released commit | patch |
+| `fix(docs)`, `docs`, `test`, `build`, `ci`, `chore`, `report`, `roadmap`, `canon`, `merge` | none |
 
-The project maintains version information in the primary Python package configuration file:
+The highest bump among the commits wins. Merge commits use the `merge` type, so a merge never adds a bump of its own on top of the commits it wraps.
 
-- `pyproject.toml` - Package configuration with version specification, managed by `@artessan-devs/sr-uv-plugin`
-- No separate `VERSION.meta` or `VERSION` files are used
-- Version is automatically updated by semantic-release based on conventional commits
+### Version files
 
-Example from `pyproject.toml`:
+- `pyproject.toml` holds the version, written by `@artessan-devs/sr-uv-plugin`.
+- `CHANGELOG.md` is generated from the commits.
+- Both are written only by the release job. Do not edit the version or the changelog by hand.
 
-```toml
-[project]
-name = "hatch-xclam"
-version = "MAJOR.MINOR.PATCH[-dev.N]"
-description = "Package manager for the Cracking Shells ecosystem"
-dependencies = [
-    "jsonschema>=4.0.0",
-    "requests>=2.25.0",
-    "packaging>=20.0",
-    "docker>=7.1.0",
-    "pydantic>=2.0.0",
-    "hatch-validator>=0.8.0"
-]
+## The workflow
+
+`.github/workflows/publish.yml` does everything. Its name is load-bearing: PyPI trusted publishing is bound to `publish.yml` and the `pypi` environment.
+
+| Trigger | Jobs that run |
+|:--|:--|
+| Pull request into `main` | `tests`, `commits` |
+| Push to `main` (any lane) | `tests`, `commits`, then `release` and, if a version was cut, the publish jobs |
+| `workflow_dispatch` on `main` | as a push, without the commit-range check |
+
+```
+tests ─┐
+       ├─> release ─> publish-test ─> publish-pypi ─> notify-discord
+commits┘
 ```
 
-### Release Process
+- **`tests`**: `pip install -e ".[dev]"` and `python -m pytest` on Python 3.12.
+- **`commits`**: commitlint over the PR's commits, or over the pushed range on `main`.
+- **`release`**: runs only on `main`, after both gates succeed. It mints a GitHub App token (secrets `SEMANTIC_RELEASE_APP_ID` and `SEMANTIC_RELEASE_PRIVATE_KEY`) and runs semantic-release. When the commits warrant a release, it writes `pyproject.toml` and `CHANGELOG.md`, commits them as `chore(release): <version> [skip ci]`, tags `v<version>` and creates the GitHub Release.
+- **`publish-test`**: installs the tagged commit and checks that `hatch` imports.
+- **`publish-pypi`**: builds the tagged commit and uploads it with trusted publishing (OIDC, `pypi` environment). `skip-existing: true` makes a retry harmless.
+- **`notify-discord`**: announces the release.
 
-The release process is fully automated using semantic-release:
+A second workflow, `.github/workflows/pr-title.yml`, checks the PR title as a merge subject (with GitHub's ` (#<number>)` suffix appended) and re-runs when the title is edited.
 
-1. **Commits are analyzed** for conventional commit format
-2. **Version is calculated** based on commit types and `@artessan-devs/sr-uv-plugin`
-3. **`pyproject.toml` version is updated** automatically by the plugin
-4. **Changelog is generated** from commit messages
-5. **Changes are committed** back to repository using GitHub App
-6. **Git tag is created** with the version number
-7. **GitHub release is created** with release notes
+PR runs cancel superseded ones. Runs on `main` are never cancelled, because a cancelled release can leave a tag without its Release.
 
-### Version File Management
-- **`pyproject.toml`**: Single source of truth for version, managed by `@artessan-devs/sr-uv-plugin`
-- **No manual version management required** - everything is automated
-- Legacy `VERSION.meta` and `VERSION` files are no longer used
+The `[skip ci]` marker on the bump commit keeps it from starting another run. Never put a skip marker in a topic commit or a PR body: the PR body becomes the merge-commit body, and the marker would skip the release.
 
-## Release Process
+## When a release does not appear
 
-The release process is fully automated using semantic-release:
+A merge with no release-type commit releases nothing; that is correct. Otherwise:
 
-1. **Commits are analyzed** for conventional commit format
-2. **Version is calculated** based on commit types and `@artessan-devs/sr-uv-plugin`
-3. **`pyproject.toml` version is updated** automatically by the plugin
-4. **Changelog is generated** from commit messages
-5. **Changes are committed** back to repository using GitHub App
-6. **Git tag is created** with the version number
-7. **GitHub release is created** with release notes
-8. **Package is published** to PyPI (when workflow is triggered on a release)
+1. **Check the run.** `gh run list --branch main --commit <merge-sha>`. No run: look for a skip marker in the merge commit's message.
+2. **A gate failed.** Fix it on `main` through the right lane; the next push releases everything since the last tag.
+3. **The release job failed.** Start a fresh run with **Actions → Semantic Release → Run workflow** on `main` (`gh workflow run publish.yml --ref main`). Re-running the old run reuses its original commit, so prefer a fresh dispatch once `main` has moved. semantic-release derives what is unreleased from the last tag, so a fresh run picks up where the failed one stopped.
+4. **The upload failed after the tag.** A fresh dispatch finds nothing new to release, so it does not publish. Re-run the failed `publish-pypi` job from the original run instead; `skip-existing` makes this safe.
 
-### Version File Management
-- **`pyproject.toml`**: Single source of truth for version, managed by `@artessan-devs/sr-uv-plugin`
-- **No manual version management required** - everything is automated
-- Legacy `VERSION.meta` and `VERSION` files are no longer used
+Never tag by hand or run semantic-release locally outside `--dry-run`.
 
-### Current Configuration
-The release automation is configured in `.releaserc.json` using:
-- `@artessan-devs/sr-uv-plugin` for Python package version management
-- `@semantic-release/commit-analyzer` for conventional commit parsing
-- `@semantic-release/release-notes-generator` for changelog generation
-- `@semantic-release/git` for committing changes
-- `@ semantic-release/github` for GitHub releases
+## Previewing a release
 
-## Publishing to PyPI
-
-The publishing workflow is separate from the release workflow to ensure clean separation of concerns:
-
-### Automatic Publishing (Stable Releases)
-When a stable release tag is created (matching pattern `v[0-9]+.[0-9]+.[0-9]+`):
-1. **Tag push triggers** `.github/workflows/publish.yml`
-2. **Code is tested** to ensure tag points to valid code
-3. **Package is built** using `python -m build`
-4. **Package is published** to PyPI using trusted publishing (OIDC)
-
-Only stable releases are automatically published to PyPI. Development releases (`v0.7.0-dev.X`) are available from GitHub releases.
-
-### Manual Publishing (On-Demand)
-For special cases, you can manually publish any tag using workflow dispatch:
-
-1. Go to GitHub Actions → "Publish to PyPI" workflow
-2. Click "Run workflow"
-3. Provide inputs:
-   - **tag**: Git tag to publish (e.g., `v1.0.0`)
-   - **ref**: Optional branch/commit (defaults to `main`)
-4. Workflow runs and publishes to PyPI
-
-### Workflow Architecture
-- **`.github/workflows/semantic-release.yml`**: Handles testing and automated version bumping on branch pushes
-- **`.github/workflows/publish.yml`**: Handles PyPI publication on stable release tags or manual dispatch
-
-### Publishing Status
-- ✅ **Automatic publishing**: Configured for stable releases (v[0-9]+.[0-9]+.[0-9]+)
-- ✅ **Manual publishing**: Available via workflow_dispatch
-- ✅ **Trusted publishing**: Configured with GitHub OIDC environment
-- ✅ **Idempotent**: Uses `skip-existing: true` to handle retries gracefully
-
-## For Contributors
-
-### Creating a Release
-1. Use conventional commits in your pull requests
-2. When ready to release, merge to `main` or `dev`
-3. Semantic-release automatically:
-   - Analyzes commits
-   - Calculates version
-   - Updates `pyproject.toml`
-   - Generates changelog
-   - Creates git tag
-   - Creates GitHub release
-4. Tag creation automatically triggers PyPI publishing (for stable releases)
-
-### Manual Publishing
-If you need to publish a specific tag manually:
-1. Go to GitHub Actions → "Publish to PyPI"
-2. Click "Run workflow"
-3. Enter the tag name (e.g., `v1.0.0`)
-4. Optionally specify a branch/commit
-5. Workflow publishes to PyPI
-
-### Version Information
-- Current version is always in `pyproject.toml` under `[project]` section
-- Do not manually edit version files - let semantic-release handle it
-- Version follows semantic versioning: `MAJOR.MINOR.PATCH`
-
-## Release Commit Examples
-
-Examples of release-triggering commits:
+To see what the next release would be without cutting it:
 
 ```bash
-# Triggers patch version (0.7.0 → 0.7.1)
-feat: add new package registry support
-fix: resolve dependency resolution timeout
-docs: update package manager documentation
-refactor: simplify package installation logic
-style: fix code formatting
-
-# Triggers minor version (0.7.0 → 0.8.0)
-feat!: change package configuration format (BREAKING)
-fix!: remove deprecated API methods
-BREAKING CHANGE: Updated package schema version
+npm ci
+GH_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci
 ```
 
-## Current Automation Status
-- ✓ **semantic-release**: Fully configured and working
-- ✓ **Conventional commits**: Enforced with commitlint
-- ✓ **Version management**: Automated via `@artessan-devs/sr-uv-plugin`
-- ✓ **Changelog generation**: Automated
-- ✓ **GitHub releases**: Automated
-- ✓ **PyPI publishing**: Fully automated for stable releases
-- ✓ **Manual publishing**: Available via workflow_dispatch
-
-## Workflow Execution Flow
-
-### Development Workflow (Push to `dev` or `main`)
-```
-Developer push → semantic-release.yml
-  ├─ test job: Validates code
-  └─ release job: Creates version bump, changelog, and tag
-       └─ Tag creation triggers publish.yml
-```
-
-### Publishing Workflow (Tag creation)
-```
-Tag push (v[0-9]+.[0-9]+.[0-9]+) → publish.yml
-  ├─ test job: Validates tag points to valid code
-  └─ publish-pypi job: Builds and publishes to PyPI
-```
-
-### Manual Publishing
-```
-Workflow dispatch → publish.yml
-  ├─ Accepts tag and optional ref inputs
-  ├─ test job: Validates code
-  └─ publish-pypi job: Builds and publishes to PyPI
-```
-
-## Key Design Decisions
-
-1. **Separate Workflows**: Release creation and publishing are independent workflows
-   - Prevents double-execution issues
-   - Allows manual publishing without re-running release logic
-   - Uses git-native tag triggers instead of text matching
-
-2. **Stable Release Only**: Only tags matching `v[0-9]+.[0-9]+.[0-9]+` are auto-published
-   - Development releases available from GitHub releases
-   - Reduces PyPI clutter
-   - Allows manual publishing of dev versions if needed
-
-3. **Idempotent Publishing**: `skip-existing: true` configuration
-   - Handles workflow retries gracefully
-   - Prevents failures on duplicate versions
-   - Safe to re-run without side effects
+A dry run prints the next version and the release notes, and tags nothing.
