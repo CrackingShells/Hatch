@@ -18,7 +18,6 @@ from .installation_context import (
     InstallationResult,
     InstallationStatus,
 )
-from .registry import installer_registry
 
 
 class SystemInstaller(DependencyInstaller):
@@ -635,7 +634,3 @@ class SystemInstaller(DependencyInstaller):
                     "automated": context.get_config("automated", False),
                 },
             )
-
-
-# Register this installer with the global registry
-installer_registry.register_installer("system", SystemInstaller)

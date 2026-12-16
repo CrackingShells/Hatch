@@ -23,8 +23,6 @@ from hatch_validator.core.validation_context import ValidationContext
 
 from hatch.package_loader import HatchPackageLoader
 
-# Mandatory to insure the installers are registered in the singleton `installer_registry` correctly at import time
-
 from hatch.installers.registry import installer_registry
 from hatch.installers.installer_base import InstallationError
 from hatch.installers.installation_context import (

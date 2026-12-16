@@ -7,6 +7,7 @@ including conda/mamba environment creation, configuration, and integration.
 import json
 import platform
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,8 +30,15 @@ class TestPythonEnvironmentManager(unittest.TestCase):
         self.environments_dir = Path(self.temp_dir) / "envs"
         self.environments_dir.mkdir(exist_ok=True)
 
-        # Create manager instance for testing
-        self.manager = PythonEnvironmentManager(environments_dir=self.environments_dir)
+        # Unit tests mock subprocess calls, so they must not depend on whether
+        # conda or mamba is installed: skip detection and set fake executables.
+        # Tests that exercise detection build their own manager.
+        with patch.object(PythonEnvironmentManager, "_detect_conda_mamba"):
+            self.manager = PythonEnvironmentManager(
+                environments_dir=self.environments_dir
+            )
+        self.manager.mamba_executable = "/usr/bin/mamba"
+        self.manager.conda_executable = "/usr/bin/conda"
 
         # Track environments created during this test for cleanup
         self.created_environments = []
@@ -377,6 +385,15 @@ class TestPythonEnvironmentManager(unittest.TestCase):
         )
 
         self.assertTrue(self.manager._conda_env_exists(env_name))
+
+    @regression_test
+    @patch("subprocess.run")
+    def test_conda_queries_return_empty_on_timeout(self, mock_run):
+        """A timed-out conda query is handled, not raised."""
+        mock_run.side_effect = subprocess.TimeoutExpired(cmd="conda", timeout=30)
+
+        self.assertFalse(self.manager._conda_env_exists("test_env"))
+        self.assertIsNone(self.manager.get_environment_path("test_env"))
 
     @regression_test
     @patch("subprocess.run")

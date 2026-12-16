@@ -1,0 +1,42 @@
+# The PR title becomes the merge-commit subject and the PR body its body,
+# so both must pass the same commitlint rules as any commit on main. Kept
+# apart from publish.yml so a title or body edit re-runs only this check
+# and never cancels the gates.
+name: PR Title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "lts/*"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      # Lints the merge commit this PR will produce: the title with the
+      # " (#<number>)" suffix GitHub appends, then the PR body. A message
+      # that passes here cannot fail the push check after the merge.
+      - name: Check PR title and body as the merge message
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s (#%s)\n\n%s\n' "$TITLE" "$NUMBER" "$BODY" | tr -d '\r' | npx commitlint --verbose

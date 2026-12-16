@@ -5,14 +5,41 @@ through to the dependency installation orchestrator, ensuring the full
 workflow operates correctly in both TTY and non-TTY environments.
 """
 
+import json
 import unittest
 import tempfile
 import os
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 from hatch.environment_manager import HatchEnvironmentManager
 from wobble.decorators import integration_test
 from test_data_utils import NonTTYTestDataLoader, TestDataLoader
+
+
+def _isolated_env_manager(temp_dir: str) -> HatchEnvironmentManager:
+    """Build a simulation-mode manager that never reads or writes ~/.hatch.
+
+    The tests add packages by local path, so an empty registry is enough.
+    """
+    root = Path(temp_dir)
+    registry_path = root / "registry.json"
+    registry_path.write_text(
+        json.dumps(
+            {
+                "registry_schema_version": "1.1.0",
+                "last_updated": datetime.now().isoformat(),
+                "repositories": [],
+                "stats": {"total_packages": 0, "total_versions": 0},
+            }
+        )
+    )
+    return HatchEnvironmentManager(
+        environments_dir=root / "envs",
+        cache_dir=root / "cache",
+        simulation_mode=True,
+        local_registry_cache_path=registry_path,
+    )
 
 
 class TestNonTTYIntegration(unittest.TestCase):
@@ -21,9 +48,7 @@ class TestNonTTYIntegration(unittest.TestCase):
     def setUp(self):
         """Set up integration test environment with centralized test data."""
         self.temp_dir = tempfile.mkdtemp()
-        self.env_manager = HatchEnvironmentManager(
-            environments_dir=Path(self.temp_dir) / "envs", simulation_mode=True
-        )
+        self.env_manager = _isolated_env_manager(self.temp_dir)
         self.test_data = NonTTYTestDataLoader()
         self.addCleanup(self._cleanup_temp_dir)
 
@@ -160,9 +185,7 @@ class TestNonTTYErrorScenarios(unittest.TestCase):
     def setUp(self):
         """Set up test environment."""
         self.temp_dir = tempfile.mkdtemp()
-        self.env_manager = HatchEnvironmentManager(
-            environments_dir=Path(self.temp_dir) / "envs", simulation_mode=True
-        )
+        self.env_manager = _isolated_env_manager(self.temp_dir)
         self.test_data = NonTTYTestDataLoader()
         self.addCleanup(self._cleanup_temp_dir)
 
@@ -221,9 +244,7 @@ class TestEnvironmentVariableIntegrationScenarios(unittest.TestCase):
     def setUp(self):
         """Set up test environment."""
         self.temp_dir = tempfile.mkdtemp()
-        self.env_manager = HatchEnvironmentManager(
-            environments_dir=Path(self.temp_dir) / "envs", simulation_mode=True
-        )
+        self.env_manager = _isolated_env_manager(self.temp_dir)
         self.test_data = NonTTYTestDataLoader()
         self.addCleanup(self._cleanup_temp_dir)
 

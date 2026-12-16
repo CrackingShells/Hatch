@@ -4,13 +4,14 @@ This test verifies that all installers are properly registered and can be
 retrieved from the registry.
 """
 
+import subprocess
+import sys
 import unittest
 
 from wobble.decorators import regression_test
 
 # Import path management removed - using test_data_utils for test dependencies
 
-# It is mandatory to import the installer classes to ensure they are registered
 from hatch.installers import installer_registry, DependencyInstaller
 
 
@@ -28,6 +29,22 @@ class TestInstallerRegistry(unittest.TestCase):
                 registered_types,
                 f"{expected_type} installer should be registered",
             )
+
+    @regression_test
+    def test_registered_types_in_fresh_interpreter(self):
+        """Importing the registry alone registers every built-in installer.
+
+        Runs in a new interpreter, so no other test module can have imported
+        an installer first and registered it as a side effect.
+        """
+        code = (
+            "from hatch.installers import installer_registry;"
+            "print(','.join(sorted(installer_registry.get_registered_types())))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, check=True
+        )
+        self.assertEqual(result.stdout.strip(), "docker,hatch,python,system")
 
     @regression_test
     def test_get_installer_instance(self):

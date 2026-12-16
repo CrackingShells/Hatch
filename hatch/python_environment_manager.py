@@ -255,8 +255,6 @@ class PythonEnvironmentManager:
             )
 
             if result.returncode == 0:
-                import json
-
                 envs_data = json.loads(result.stdout)
                 env_names = [Path(env).name for env in envs_data.get("envs", [])]
                 return env_name_conda in env_names
@@ -753,8 +751,6 @@ class PythonEnvironmentManager:
             )
 
             if result.returncode == 0:
-                import json
-
                 envs_data = json.loads(result.stdout)
                 envs = envs_data.get("envs", [])
 
