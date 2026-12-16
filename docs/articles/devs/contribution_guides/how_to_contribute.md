@@ -40,7 +40,7 @@ The allowed types are the `type-enum` in `.commitlintrc.json`. What each one doe
 | `canon` | Design and prose canons under `__canons__/` and `__design__/` | none, not in the changelog |
 | `merge` | Merge-commit subjects only, that is PR titles (see [Branches and integration](#branches-and-integration)) | none, not in the changelog |
 
-A `BREAKING CHANGE:` footer or a `!` after the type (`feat!:`) releases a **minor** version while Hatch is below 1.0.
+A `BREAKING CHANGE:` footer or a `!` after the type (`feat!:`) releases a **minor** version while Hatch is below 1.0. The exception is a type with an explicit `release: false` rule (`test`, `chore`, `report`, `roadmap`, `canon`, `merge`, `fix(docs)`): that rule wins, and the commit releases nothing. Put a breaking change on the commit that makes it.
 
 `report`, `roadmap` and `canon` exist so that `docs` stays for real documentation: reports, roadmaps and canons are first-class artifacts of how this project works, and they would otherwise drown documentation changes in the log.
 
@@ -75,7 +75,7 @@ Every merge to `main` can release: the release job runs on each push to `main` a
 
 Released paths: `hatch/**`, `pyproject.toml` (version and dependencies), `README.md` (the PyPI long description). semantic-release does not scope releases by path, so a release-type commit releases wherever it lands. Give changes outside the released paths a type that releases nothing.
 
-Release-type commits: `feat`, `fix`, `perf`, `refactor`, `style`, `docs(README)` (patch), any `BREAKING CHANGE` footer or `!` (minor). `fix(docs)` releases nothing.
+Release-type commits: `feat`, `fix`, `perf`, `refactor`, `style`, `docs(README)` (patch), a `BREAKING CHANGE` footer or `!` on any type without a `release: false` rule (minor). `fix(docs)` releases nothing.
 
 | Lane | This repository |
 |:--|:--|
@@ -126,7 +126,7 @@ The PR body becomes the merge-commit body, so it stays in `git log`. Write what 
 - **What** changed and **why**
 - **How** (for non-trivial changes)
 - **Testing**: what you ran
-- **Breaking changes**, if any, as a `BREAKING CHANGE:` footer
+- **Breaking changes**, if any. Declare them on the commits that make them (`!` or a `BREAKING CHANGE:` footer). A footer in the PR body lands on the merge commit, and the `merge` type releases nothing, so it would not bump the version.
 
 Never put a skip marker (`[skip ci]` and the like) in a PR body: it would land in the merge commit and skip the release.
 
@@ -136,7 +136,7 @@ Never put a skip marker (`[skip ci]` and the like) in a PR body: it would land i
 - [ ] `python -m pytest` passes
 - [ ] Tests added for new behaviour
 - [ ] Documentation updated where needed
-- [ ] Breaking changes declared in a footer
+- [ ] Breaking changes declared on the commits that make them
 
 ## Code style
 

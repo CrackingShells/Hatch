@@ -23,12 +23,14 @@ While Hatch is below 1.0, the major number stays at 0:
 
 | Commits since the last tag | Release |
 |:--|:--|
-| A `BREAKING CHANGE:` footer or a `!` after the type | minor (0.8.4 → 0.9.0) |
+| A `BREAKING CHANGE:` footer or a `!` after the type, on any type not listed as "none" below | minor (0.8.4 → 0.9.0) |
 | `feat`, `fix`, `perf`, `refactor`, `style`, `docs(README)` | patch (0.8.4 → 0.8.5) |
 | A revert made with `git revert` (body `This reverts commit <sha>.`) of an already released commit | patch |
 | `fix(docs)`, `docs`, `test`, `build`, `ci`, `chore`, `report`, `roadmap`, `canon`, `merge` | none |
 
-The highest bump among the commits wins. Merge commits use the `merge` type, so a merge never adds a bump of its own on top of the commits it wraps.
+The highest bump among the commits wins. A type with an explicit `release: false` rule releases nothing even with a breaking footer, because that rule wins. Merge commits use the `merge` type, so a merge never adds a bump of its own on top of the commits it wraps, not even from a `BREAKING CHANGE:` footer in the PR body. Declare breaking changes on the commits that make them.
+
+The rules are parsed with `conventional-changelog-conventionalcommits`, pinned in `package.json`. commit-analyzer and release-notes-generator need its v8+ API; with an older copy they fall back to defaults without a warning, which drops `!` breaking headers and the changelog sections.
 
 ### Version files
 
