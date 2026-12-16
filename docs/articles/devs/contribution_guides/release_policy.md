@@ -61,9 +61,9 @@ commits┘
 - **`publish-pypi`**: builds the tagged commit and uploads it with trusted publishing (OIDC, `pypi` environment). `skip-existing: true` makes a retry harmless.
 - **`notify-discord`**: announces the release.
 
-A second workflow, `.github/workflows/pr-title.yml`, checks the PR title as a merge subject (with GitHub's ` (#<number>)` suffix appended) and re-runs when the title is edited.
+A second workflow, `.github/workflows/pr-title.yml`, lints the merge commit a PR will produce: the title with GitHub's ` (#<number>)` suffix appended, then the PR body. It re-runs when the title or body is edited.
 
-PR runs cancel superseded ones. Runs on `main` are never cancelled, because a cancelled release can leave a tag without its Release.
+PR runs cancel superseded ones. A run in progress on `main` is never cancelled, because a cancelled release can leave a tag without its Release. GitHub keeps only one queued run per group, so a burst of pushes to `main` can replace a queued run with a newer one. The release still covers everything since the last tag, but the replaced push's commit-range check does not run.
 
 The `[skip ci]` marker on the bump commit keeps it from starting another run. Never put a skip marker in a topic commit or a PR body: the PR body becomes the merge-commit body, and the marker would skip the release.
 
@@ -74,7 +74,8 @@ A merge with no release-type commit releases nothing; that is correct. Otherwise
 1. **Check the run.** `gh run list --branch main --commit <merge-sha>`. No run: look for a skip marker in the merge commit's message.
 2. **A gate failed.** Fix it on `main` through the right lane; the next push releases everything since the last tag.
 3. **The release job failed.** Start a fresh run with **Actions → Semantic Release → Run workflow** on `main` (`gh workflow run publish.yml --ref main`). Re-running the old run reuses its original commit, so prefer a fresh dispatch once `main` has moved. semantic-release derives what is unreleased from the last tag, so a fresh run picks up where the failed one stopped.
-4. **The upload failed after the tag.** A fresh dispatch finds nothing new to release, so it does not publish. Re-run the failed `publish-pypi` job from the original run instead; `skip-existing` makes this safe.
+4. **The bump push was rejected.** If something lands on `main` while the release job runs, the job's push of the bump commit is not a fast-forward and the job fails before tagging. Nothing was published. The run started by the new push releases everything together; if none started, dispatch a fresh run.
+5. **The upload failed after the tag.** A fresh dispatch finds nothing new to release, so it does not publish. Re-run the failed `publish-pypi` job from the original run instead; `skip-existing` makes this safe.
 
 Never tag by hand or run semantic-release locally outside `--dry-run`.
 
