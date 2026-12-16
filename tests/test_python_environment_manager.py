@@ -29,8 +29,15 @@ class TestPythonEnvironmentManager(unittest.TestCase):
         self.environments_dir = Path(self.temp_dir) / "envs"
         self.environments_dir.mkdir(exist_ok=True)
 
-        # Create manager instance for testing
-        self.manager = PythonEnvironmentManager(environments_dir=self.environments_dir)
+        # Unit tests mock subprocess calls, so they must not depend on whether
+        # conda or mamba is installed: skip detection and set fake executables.
+        # Tests that exercise detection build their own manager.
+        with patch.object(PythonEnvironmentManager, "_detect_conda_mamba"):
+            self.manager = PythonEnvironmentManager(
+                environments_dir=self.environments_dir
+            )
+        self.manager.mamba_executable = "/usr/bin/mamba"
+        self.manager.conda_executable = "/usr/bin/conda"
 
         # Track environments created during this test for cleanup
         self.created_environments = []
