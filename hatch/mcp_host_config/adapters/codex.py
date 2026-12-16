@@ -2,7 +2,7 @@
 
 Codex CLI has unique features:
 - No 'type' field support
-- Field name mappings: args→arguments, headers→http_headers
+- Field name mapping: headers→http_headers
 - Rich configuration: timeouts, env_vars, tool management, bearer tokens
 """
 
@@ -16,8 +16,7 @@ from hatch.mcp_host_config.models import MCPServerConfig
 class CodexAdapter(BaseAdapter):
     """Adapter for Codex CLI MCP host.
 
-    Codex uses different field names than other hosts:
-    - 'args' → 'arguments'
+    Codex uses a different field name than other hosts:
     - 'headers' → 'http_headers'
 
     Codex also has:
@@ -104,7 +103,6 @@ class CodexAdapter(BaseAdapter):
         """Apply Codex-specific field transformations.
 
         Codex uses different field names than the universal schema:
-        - args → arguments
         - headers → http_headers
         - includeTools → enabled_tools (for cross-host sync from Gemini)
         - excludeTools → disabled_tools (for cross-host sync from Gemini)
@@ -134,7 +132,6 @@ class CodexAdapter(BaseAdapter):
         4. Return transformed
 
         Applies field mappings:
-        - args → arguments
         - headers → http_headers
         """
         # Filter to supported fields

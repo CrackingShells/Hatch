@@ -90,7 +90,6 @@ File: `hatch/mcp_host_config/fields.py`. Define only when the host uses differen
 
 ```python
 CODEX_FIELD_MAPPINGS: dict[str, str] = {
-    "args": "arguments",
     "headers": "http_headers",
     "includeTools": "enabled_tools",
     "excludeTools": "disabled_tools",

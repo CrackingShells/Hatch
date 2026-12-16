@@ -138,7 +138,7 @@ class TestCodexAdapterSerialization(unittest.TestCase):
     def test_AS06_codex_stdio_serialization(self):
         """AS-06: Codex stdio config serializes correctly (no type field).
 
-        Note: Codex maps 'args' to 'arguments' and 'headers' to 'http_headers'.
+        Note: Codex keeps 'args' and maps 'headers' to 'http_headers'.
         """
         config = MCPServerConfig(
             name="codex-server",
@@ -151,9 +151,8 @@ class TestCodexAdapterSerialization(unittest.TestCase):
         result = adapter.serialize(config)
 
         self.assertEqual(result["command"], "python")
-        # Codex uses 'arguments' instead of 'args'
-        self.assertEqual(result["arguments"], ["server.py"])
-        self.assertNotIn("args", result)  # Original name should not be present
+        self.assertEqual(result["args"], ["server.py"])
+        self.assertNotIn("arguments", result)  # Codex ignores it: no args
         self.assertEqual(result["env"], {"DEBUG": "true"})
         self.assertNotIn("name", result)
         self.assertNotIn("type", result)

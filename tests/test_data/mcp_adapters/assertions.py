@@ -20,7 +20,7 @@ def assert_only_supported_fields(result: Dict[str, Any], host: HostSpec) -> None
     """Verify result contains only fields from fields.py for this host.
 
     After field mapping, the result may contain host-native names (e.g.,
-    Codex 'arguments' instead of 'args'). We account for this by also
+    Codex 'http_headers' instead of 'headers'). We account for this by also
     accepting mapped field names.
 
     Args:

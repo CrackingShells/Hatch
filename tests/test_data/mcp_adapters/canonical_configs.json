@@ -67,7 +67,7 @@
   },
   "codex": {
     "command": "python",
-    "arguments": ["-m", "mcp_server"],
+    "args": ["-m", "mcp_server"],
     "env": {"API_KEY": "test_key"},
     "url": null,
     "http_headers": null,

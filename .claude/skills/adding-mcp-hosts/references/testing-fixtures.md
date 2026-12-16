@@ -8,7 +8,7 @@ Add one entry to `tests/test_data/mcp_adapters/canonical_configs.json`.
 
 Schema rules:
 - Key is the host name string (e.g., `"newhost"`).
-- Use host-native field names (post-mapping). If the host has `FIELD_MAPPINGS` that rename `args` to `arguments`, write `"arguments"` in the fixture.
+- Use host-native field names (post-mapping). If the host has `FIELD_MAPPINGS` that rename `headers` to `http_headers`, write `"http_headers"` in the fixture.
 - Set `null` for unsupported transport fields so the fixture documents their absence.
 - Include at least one transport field (`command`, `url`, or `httpUrl`) with a non-null value.
 

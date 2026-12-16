@@ -43,7 +43,7 @@ Use the questionnaire (§2) only for information that research could not resolve
 | B1 | Which transport types does the host support? (stdio, sse, http) | Drives validation rules in `validate_filtered()`. | adapter |
 | B2 | Does the host support the `type` discriminator field? (`"type": "stdio"` / `"sse"`) | Determines membership in `TYPE_SUPPORTING_HOSTS` in `fields.py`. | `fields.py` |
 | B3 | What host-specific fields exist beyond the universal set? (name, type, description, required/optional for each) | Defines the field set constant in `fields.py` and new `MCPServerConfig` field declarations. | `fields.py`, `models.py` |
-| B4 | Does the host use different names for standard fields? (e.g. Codex: `arguments` instead of `args`) | Determines whether a `FIELD_MAPPINGS` dict and `apply_transformations()` override are needed. | `fields.py`, adapter |
+| B4 | Does the host use different names for standard fields? (e.g. Codex: `http_headers` instead of `headers`) | Determines whether a `FIELD_MAPPINGS` dict and `apply_transformations()` override are needed. | `fields.py`, adapter |
 | B5 | Are there fields semantically equivalent to another host's fields? (e.g. Gemini `includeTools` = Codex `enabled_tools`) | Cross-host sync field mappings. Without mappings, sync silently drops the field. | `fields.py`, adapter |
 
 ### Category C: Validation & Serialization
@@ -166,7 +166,7 @@ fields:                                # B2, B3
       description: "What this field does"
 
 field_mappings:                        # B4, B5
-  args: "arguments"                    # universal name -> host name (B4)
+  headers: "http_headers"              # universal name -> host name (B4)
   includeTools: "enabled_tools"        # cross-host equivalent (B5)
 
 validation:                            # C2, C3
