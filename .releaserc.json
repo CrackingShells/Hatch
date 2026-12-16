@@ -1,13 +1,7 @@
 {
   "repositoryUrl": "https://github.com/CrackingShells/Hatch",
   "tagFormat": "v${version}",
-  "branches": [
-    "main",
-    {
-      "name": "dev",
-      "prerelease": "dev"
-    }
-  ],
+  "branches": ["main"],
   "plugins": [
     "@artessan-devs/sr-uv-plugin",
     [
@@ -25,7 +19,8 @@
           { "type": "chore", "release": false },
           { "type": "report", "release": false },
           { "type": "roadmap", "release": false },
-          { "type": "canon", "release": false }
+          { "type": "canon", "release": false },
+          { "type": "merge", "release": false }
         ]
       }
     ],
