@@ -12,7 +12,7 @@ import re
 import tomllib  # Python 3.11+ built-in
 import tomli_w  # TOML writing
 from pathlib import Path
-from typing import Optional, Dict, Any, TextIO
+from typing import Optional, Dict, Any, Callable, TextIO
 import logging
 
 from .host_management import MCPHostStrategy, register_host_strategy
@@ -22,6 +22,31 @@ from .adapters import get_adapter
 from .adapters.opencode import OpenCodeAdapter
 
 logger = logging.getLogger(__name__)
+
+
+def _merge_server_table(
+    config: HostConfiguration,
+    serialize: Callable[[str, MCPServerConfig], Any],
+) -> Dict[str, Any]:
+    """Build the server table to write, keeping untargeted entries as read.
+
+    Writes rewrite the whole server table. Re-serializing every server would
+    drop entries Hatch cannot decode and strip fields Hatch does not model, so
+    only servers an operation added are serialized; every other entry read
+    from the file goes back verbatim, in file order, and removed ones go.
+    """
+    table: Dict[str, Any] = {}
+    for name, raw in config.raw_entries.items():
+        if not config.is_targeted(name):
+            table[name] = raw
+        elif name in config.servers:
+            table[name] = serialize(name, config.servers[name])
+    for name, server_config in config.servers.items():
+        if name not in table and (
+            config.is_targeted(name) or name not in config.raw_entries
+        ):
+            table[name] = serialize(name, server_config)
+    return table
 
 
 class ClaudeHostStrategy(MCPHostStrategy):
@@ -84,14 +109,16 @@ class ClaudeHostStrategy(MCPHostStrategy):
 
             # Convert to MCPServerConfig objects
             servers = {}
+            raw_entries = dict(mcp_servers)
             for name, server_data in mcp_servers.items():
                 try:
                     servers[name] = MCPServerConfig(**server_data)
                 except Exception as e:
-                    logger.warning(f"Invalid server config for {name}: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable server config {name} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
 
         except Exception as e:
             logger.error(f"Failed to read Claude configuration: {e}")
@@ -120,9 +147,9 @@ class ClaudeHostStrategy(MCPHostStrategy):
 
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_dict = {}
-            for name, server_config in config.servers.items():
-                servers_dict[name] = adapter.serialize(server_config)
+            servers_dict = _merge_server_table(
+                config, lambda _name, server: adapter.serialize(server)
+            )
 
             # Preserve Claude-specific settings
             updated_config = self._preserve_claude_settings(
@@ -261,14 +288,16 @@ class CursorBasedHostStrategy(MCPHostStrategy):
 
             # Convert to MCPServerConfig objects
             servers = {}
+            raw_entries = dict(mcp_servers)
             for name, server_data in mcp_servers.items():
                 try:
                     servers[name] = MCPServerConfig(**server_data)
                 except Exception as e:
-                    logger.warning(f"Invalid server config for {name}: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable server config {name} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
 
         except Exception as e:
             logger.error(f"Failed to read Cursor configuration: {e}")
@@ -297,9 +326,9 @@ class CursorBasedHostStrategy(MCPHostStrategy):
 
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_dict = {}
-            for name, server_config in config.servers.items():
-                servers_dict[name] = adapter.serialize(server_config)
+            servers_dict = _merge_server_table(
+                config, lambda _name, server: adapter.serialize(server)
+            )
 
             # Update configuration
             existing_config[self.get_config_key()] = servers_dict
@@ -420,14 +449,16 @@ class VSCodeHostStrategy(MCPHostStrategy):
 
             # Convert to MCPServerConfig objects
             servers = {}
+            raw_entries = dict(mcp_servers)
             for name, server_data in mcp_servers.items():
                 try:
                     servers[name] = MCPServerConfig(**server_data)
                 except Exception as e:
-                    logger.warning(f"Invalid server config for {name}: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable server config {name} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
 
         except Exception as e:
             logger.error(f"Failed to read VS Code configuration: {e}")
@@ -456,9 +487,9 @@ class VSCodeHostStrategy(MCPHostStrategy):
 
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_dict = {}
-            for name, server_config in config.servers.items():
-                servers_dict[name] = adapter.serialize(server_config)
+            servers_dict = _merge_server_table(
+                config, lambda _name, server: adapter.serialize(server)
+            )
 
             # Update configuration with new servers (preserves non-MCP settings)
             existing_config[self.get_config_key()] = servers_dict
@@ -517,15 +548,17 @@ class KiroHostStrategy(MCPHostStrategy):
 
             servers = {}
             mcp_servers = data.get(self.get_config_key(), {})
+            raw_entries = dict(mcp_servers)
 
             for name, config in mcp_servers.items():
                 try:
                     servers[name] = MCPServerConfig(**config)
                 except Exception as e:
-                    logger.warning(f"Invalid server config for {name}: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable server config {name} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
 
         except Exception as e:
             logger.error(f"Failed to read Kiro configuration: {e}")
@@ -553,9 +586,9 @@ class KiroHostStrategy(MCPHostStrategy):
 
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_data = {}
-            for name, server_config in config.servers.items():
-                servers_data[name] = adapter.serialize(server_config)
+            servers_data = _merge_server_table(
+                config, lambda _name, server: adapter.serialize(server)
+            )
 
             existing_data[self.get_config_key()] = servers_data
 
@@ -621,14 +654,16 @@ class GeminiHostStrategy(MCPHostStrategy):
 
             # Convert to MCPServerConfig objects
             servers = {}
+            raw_entries = dict(mcp_servers)
             for name, server_data in mcp_servers.items():
                 try:
                     servers[name] = MCPServerConfig(**server_data)
                 except Exception as e:
-                    logger.warning(f"Invalid server config for {name}: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable server config {name} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
 
         except Exception as e:
             logger.error(f"Failed to read Gemini configuration: {e}")
@@ -657,9 +692,9 @@ class GeminiHostStrategy(MCPHostStrategy):
 
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_dict = {}
-            for name, server_config in config.servers.items():
-                servers_dict[name] = adapter.serialize(server_config)
+            servers_dict = _merge_server_table(
+                config, lambda _name, server: adapter.serialize(server)
+            )
 
             # Update configuration with new servers (preserves non-MCP settings)
             existing_config[self.get_config_key()] = servers_dict
@@ -739,16 +774,19 @@ class CodexHostStrategy(MCPHostStrategy):
             mcp_servers = toml_data.get(self.get_config_key(), {})
 
             servers = {}
+            raw_entries = {}
             for name, server_data in mcp_servers.items():
+                raw_entries[name] = self._repair_arguments(server_data)
                 try:
                     # Flatten nested env section if present
                     flat_data = self._flatten_toml_server(server_data)
                     servers[name] = MCPServerConfig(**flat_data)
                 except Exception as e:
-                    logger.warning(f"Invalid server config for {name}: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable server config {name} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
 
         except Exception as e:
             logger.error(f"Failed to read Codex configuration: {e}")
@@ -780,11 +818,13 @@ class CodexHostStrategy(MCPHostStrategy):
 
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_data = {}
-            for name, server_config in config.servers.items():
-                # Adapter serializes and filters fields, then apply TOML-specific transforms
-                serialized = adapter.serialize(server_config)
-                servers_data[name] = self._to_toml_server_from_dict(serialized)
+            # Adapter serializes and filters fields, then apply TOML-specific transforms
+            servers_data = _merge_server_table(
+                config,
+                lambda _name, server: self._to_toml_server_from_dict(
+                    adapter.serialize(server)
+                ),
+            )
 
             # Build final TOML structure
             final_data = {}
@@ -839,8 +879,7 @@ class CodexHostStrategy(MCPHostStrategy):
             {"command": "npx", "args": [...], "env": {"VAR": "value"}}
 
         Also maps Codex-specific 'http_headers' to universal 'headers' field,
-        and repairs 'arguments' (written by Hatch <= 0.8.3, never read by
-        Codex) back to 'args'.
+        and repairs 'arguments' back to 'args' (see _repair_arguments).
         """
         # TOML already parses nested tables into nested dicts
         # So [mcp_servers.name.env] becomes {"env": {...}}
@@ -850,10 +889,24 @@ class CodexHostStrategy(MCPHostStrategy):
         if "http_headers" in data:
             data["headers"] = data.pop("http_headers")
 
-        if "arguments" in data and "args" not in data:
-            data["args"] = data.pop("arguments")
+        return self._repair_arguments(data)
 
-        return data
+    @staticmethod
+    def _repair_arguments(server_data: Any) -> Any:
+        """Rename 'arguments' (written by Hatch <= 0.8.3) to 'args'.
+
+        Codex ignores unknown server keys, so such a server starts with no
+        arguments; Codex never reads 'arguments', so renaming it is safe.
+        """
+        if (
+            isinstance(server_data, dict)
+            and "arguments" in server_data
+            and "args" not in server_data
+        ):
+            data = dict(server_data)
+            data["args"] = data.pop("arguments")
+            return data
+        return server_data
 
     def _to_toml_server(self, server_config: MCPServerConfig) -> Dict[str, Any]:
         """Convert MCPServerConfig to TOML-compatible dict structure.
@@ -996,15 +1049,17 @@ class OpenCodeHostStrategy(MCPHostStrategy):
             mcp_servers = config_data.get(self.get_config_key(), {})
 
             servers = {}
+            raw_entries = dict(mcp_servers)
             for name, server_data in mcp_servers.items():
                 try:
                     processed = self._pre_process_server(server_data)
                     servers[name] = MCPServerConfig(**processed)
                 except Exception as e:
-                    logger.warning(f"Invalid OpenCode server config for {name}: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable server config {name} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
 
         except Exception as e:
             logger.error(f"Failed to read OpenCode configuration: {e}")
@@ -1034,10 +1089,12 @@ class OpenCodeHostStrategy(MCPHostStrategy):
             # Serialize all servers using the OpenCode adapter, then apply
             # structural transforms to produce OpenCode-native file format
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_dict = {}
-            for name, server_config in config.servers.items():
-                canonical = adapter.serialize(server_config)
-                servers_dict[name] = OpenCodeAdapter.to_native_format(canonical)
+            servers_dict = _merge_server_table(
+                config,
+                lambda _name, server: OpenCodeAdapter.to_native_format(
+                    adapter.serialize(server)
+                ),
+            )
 
             existing_data[self.get_config_key()] = servers_dict
 
@@ -1131,13 +1188,19 @@ class MistralVibeHostStrategy(MCPHostStrategy):
                 return HostConfiguration(servers={})
 
             servers = {}
-            for server_data in raw_servers:
+            # Raw [[mcp_servers]] items, name included, keyed by name (or by
+            # position when unnamed) so write_configuration can put them back.
+            raw_entries = {}
+            for index, server_data in enumerate(raw_servers):
+                key = f"<unnamed entry {index}>"
+                if isinstance(server_data, dict) and server_data.get("name"):
+                    key = server_data["name"]
+                raw_entries[key] = server_data
                 try:
                     normalized = dict(server_data)
                     name = normalized.pop("name", None)
                     if not name:
-                        logger.warning("Skipping unnamed Mistral Vibe MCP server entry")
-                        continue
+                        raise ValueError("entry has no name")
 
                     transport = normalized.get("transport")
                     if transport == "stdio":
@@ -1147,10 +1210,11 @@ class MistralVibeHostStrategy(MCPHostStrategy):
 
                     servers[name] = MCPServerConfig(name=name, **normalized)
                 except Exception as e:
-                    logger.warning(f"Invalid Mistral Vibe server config: {e}")
-                    continue
+                    logger.warning(
+                        f"Keeping undecodable Mistral Vibe server config {key} as-is: {e}"
+                    )
 
-            return HostConfiguration(servers=servers)
+            return HostConfiguration(servers=servers, raw_entries=raw_entries)
         except Exception as e:
             logger.error(f"Failed to read Mistral Vibe configuration: {e}")
             return HostConfiguration(servers={})
@@ -1175,10 +1239,12 @@ class MistralVibeHostStrategy(MCPHostStrategy):
                     pass
 
             adapter = get_adapter(self.get_adapter_host_name())
-            servers_data = []
-            for name, server_config in config.servers.items():
-                serialized = adapter.serialize(server_config)
-                servers_data.append({"name": name, **serialized})
+            servers_data = list(
+                _merge_server_table(
+                    config,
+                    lambda name, server: {"name": name, **adapter.serialize(server)},
+                ).values()
+            )
 
             final_data = {
                 key: value

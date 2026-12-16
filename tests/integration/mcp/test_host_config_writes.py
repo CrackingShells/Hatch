@@ -1,7 +1,12 @@
 """Guards on what a write leaves in a host's configuration file.
 
-A write rewrites the host's whole server table, so each server must come out
-in the field names the host itself reads.
+A write rewrites the host's whole server table, so every entry the operation
+does not target must come back exactly as it was read, whether or not Hatch
+could decode it or models all its fields, and each server Hatch does write
+must come out in the field names the host itself reads.
+
+Hosts are generated from the fixture registry: adding a host to
+canonical_configs.json adds it here.
 """
 
 import json
@@ -13,7 +18,8 @@ import tomli_w
 
 import hatch.mcp_host_config.strategies  # noqa: F401  (registers strategies)
 from hatch.mcp_host_config.host_management import MCPHostConfigurationManager
-from hatch.mcp_host_config.models import MCPServerConfig
+from hatch.mcp_host_config.models import MCPHostType, MCPServerConfig
+from tests.test_data.mcp_adapters.host_registry import HostRegistry
 
 try:
     from wobble.decorators import integration_test
@@ -24,6 +30,23 @@ except ImportError:
             return func
 
         return decorator
+
+
+FIXTURES_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "test_data"
+    / "mcp_adapters"
+    / "canonical_configs.json"
+)
+ALL_HOSTS = HostRegistry(FIXTURES_PATH).all_hosts()
+
+# An entry a user wrote by hand: valid for neither transport, so Hatch cannot
+# decode it into an MCPServerConfig.
+UNDECODABLE = {"type": "stdio", "comment": "hand-written, command still to add"}
+
+# A key no host field set models: Hatch decodes the entry carrying it, but its
+# adapters would filter the key out if they re-serialized that entry.
+UNMODELLED = {"unmodelled_setting": {"kept": True}}
 
 
 @pytest.fixture
@@ -48,11 +71,104 @@ def _dump(path: Path, data: dict) -> None:
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
+def _raw_entry(strategy, name: str):
+    """Return the raw entry called `name` in the host's file, or None."""
+    table = _load(strategy.get_config_path()).get(strategy.get_config_key())
+    if isinstance(table, list):  # Mistral Vibe: [[mcp_servers]] with a name key
+        matches = [
+            {k: v for k, v in entry.items() if k != "name"}
+            for entry in table
+            if entry.get("name") == name
+        ]
+        assert len(matches) <= 1, f"{len(matches)} entries named {name!r}"
+        return matches[0] if matches else None
+    return table.get(name)
+
+
+def _seed(host, manager):
+    """Write a server through Hatch, then hand-edit the file as a user would.
+
+    Leaves three entries: `decoded` as Hatch wrote it, `annotated` (a copy of
+    it plus an unmodelled key) and `handwritten` (undecodable). Returns the
+    strategy and the raw entries the user wrote by hand.
+    """
+    strategy = manager.host_registry.get_strategy(MCPHostType(host.host_name))
+    seeded = manager.configure_server(
+        host.load_config().model_copy(update={"name": "decoded"}),
+        host.host_name,
+        no_backup=True,
+    )
+    assert seeded.success, seeded.error_message
+
+    path = strategy.get_config_path()
+    data = _load(path)
+    table = data[strategy.get_config_key()]
+    hand_written = {
+        "annotated": {**_raw_entry(strategy, "decoded"), **UNMODELLED},
+        "handwritten": dict(UNDECODABLE),
+    }
+    for name, entry in hand_written.items():
+        if isinstance(table, list):
+            table.append({"name": name, **entry})
+        else:
+            table[name] = entry
+    _dump(path, data)
+    return strategy, hand_written
+
+
 def _configure_unrelated(manager, host_name):
     return manager.configure_server(
         MCPServerConfig(name="unrelated", command="uvx", args=["pkg"]),
         host_name,
         no_backup=True,
+    )
+
+
+def _remove_decoded(manager, host_name):
+    return manager.remove_server("decoded", host_name, no_backup=True)
+
+
+@pytest.mark.parametrize(
+    "operation, target, target_present",
+    [(_configure_unrelated, "unrelated", True), (_remove_decoded, "decoded", False)],
+    ids=["configure", "remove"],
+)
+@pytest.mark.parametrize("host", ALL_HOSTS, ids=lambda h: h.host_name)
+@integration_test(scope="component")
+def test_write_keeps_untargeted_entries_as_read(
+    host, operation, target, target_present, isolated_home
+):
+    """Entries the operation does not target come back exactly as read."""
+    manager = MCPHostConfigurationManager()
+    strategy, hand_written = _seed(host, manager)
+
+    result = operation(manager, host.host_name)
+
+    assert result.success, result.error_message
+    assert (_raw_entry(strategy, target) is not None) == target_present
+    after = {name: _raw_entry(strategy, name) for name in hand_written}
+    assert (
+        after == hand_written
+    ), f"{host.host_name}: a write dropped or altered an entry it did not target"
+
+
+@pytest.mark.parametrize("host", ALL_HOSTS, ids=lambda h: h.host_name)
+@integration_test(scope="component")
+def test_configure_replaces_undecodable_entry_of_same_name(host, isolated_home):
+    """Configuring a server under an undecodable entry's name replaces it."""
+    manager = MCPHostConfigurationManager()
+    strategy, _ = _seed(host, manager)
+
+    result = manager.configure_server(
+        host.load_config().model_copy(update={"name": "handwritten"}),
+        host.host_name,
+        no_backup=True,
+    )
+
+    assert result.success, result.error_message
+    assert _raw_entry(strategy, "handwritten") == _raw_entry(strategy, "decoded"), (
+        f"{host.host_name}: the targeted server was not written over the "
+        f"undecodable entry of the same name"
     )
 
 

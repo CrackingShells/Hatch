@@ -6,8 +6,15 @@ environment data structures, and host configuration management following
 the v2 design specification with consolidated MCPServerConfig model.
 """
 
-from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
-from typing import Dict, List, Optional, Literal, TYPE_CHECKING
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    field_validator,
+    model_validator,
+)
+from typing import Any, Dict, List, Optional, Literal, Set, TYPE_CHECKING
 from datetime import datetime
 from pathlib import Path
 from enum import Enum
@@ -471,6 +478,17 @@ class HostConfiguration(BaseModel):
     servers: Dict[str, MCPServerConfig] = Field(
         default_factory=dict, description="Configured MCP servers"
     )
+    raw_entries: Dict[str, Any] = Field(
+        default_factory=dict,
+        description=(
+            "Every host-native entry as read from the file, keyed by server "
+            "name, decoded or not. Entries no operation targeted are written "
+            "back from here verbatim, so fields Hatch does not model survive."
+        ),
+    )
+    # Names passed to add_server/remove_server since the read: only these are
+    # re-serialized (or dropped) on write.
+    _targeted: Set[str] = PrivateAttr(default_factory=set)
 
     @field_validator("servers")
     @classmethod
@@ -484,13 +502,19 @@ class HostConfiguration(BaseModel):
     def add_server(self, name: str, config: MCPServerConfig):
         """Add server configuration."""
         self.servers[name] = config
+        self._targeted.add(name)
 
     def remove_server(self, name: str) -> bool:
         """Remove server configuration."""
         if name in self.servers:
             del self.servers[name]
+            self._targeted.add(name)
             return True
         return False
+
+    def is_targeted(self, name: str) -> bool:
+        """Whether an operation added or removed this server since the read."""
+        return name in self._targeted
 
     class Config:
         """Pydantic configuration."""
