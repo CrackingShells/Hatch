@@ -1,3 +1,16 @@
+## [0.8.5](https://github.com/CrackingShells/Hatch/compare/v0.8.4...v0.8.5) (2026-12-16)
+
+### Bug Fixes
+
+* **installers:** register the built-in installers in the registry ([f15e06c](https://github.com/CrackingShells/Hatch/commit/f15e06c5c954a59d8bd167c4121e5c3060a35697))
+* **python-env:** return instead of crashing when a conda query fails ([adb439c](https://github.com/CrackingShells/Hatch/commit/adb439cd4737ce2c3a0bb4535dce8bac63d12565))
+
+### Documentation
+
+* **contributing:** add integration lanes and single-channel releases ([2f48512](https://github.com/CrackingShells/Hatch/commit/2f4851211fba2707d0014ba609637583d254a1e9))
+* **contributing:** declare breaking changes on the commit, not the PR ([8af2061](https://github.com/CrackingShells/Hatch/commit/8af20612aee9cb2fe40f5a77530af5ab5df252c5))
+* **contributing:** describe queued runs and a rejected bump push ([3f06342](https://github.com/CrackingShells/Hatch/commit/3f0634292a51bf934c10905c43903258c9b555dc))
+
 ## <small>0.8.4 (2026-12-16)</small>
 
 * Merge pull request #55 from LittleCoinCoin/fix/host-config-corruption ([e08118b](https://github.com/CrackingShells/Hatch/commit/e08118b)), closes [#55](https://github.com/CrackingShells/Hatch/issues/55)
