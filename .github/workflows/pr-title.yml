@@ -1,6 +1,7 @@
-# The PR title becomes the merge-commit subject, so it must pass the same
-# commitlint rules as any commit on main. Kept apart from publish.yml so a
-# title or body edit re-runs only this check and never cancels the gates.
+# The PR title becomes the merge-commit subject and the PR body its body,
+# so both must pass the same commitlint rules as any commit on main. Kept
+# apart from publish.yml so a title or body edit re-runs only this check
+# and never cancels the gates.
 name: PR Title
 
 on:
@@ -30,10 +31,12 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      # Checked with the " (#<number>)" suffix GitHub appends to the merge
-      # subject, so a title that passes here cannot fail the push check.
-      - name: Check PR title as merge subject
+      # Lints the merge commit this PR will produce: the title with the
+      # " (#<number>)" suffix GitHub appends, then the PR body. A message
+      # that passes here cannot fail the push check after the merge.
+      - name: Check PR title and body as the merge message
         env:
           TITLE: ${{ github.event.pull_request.title }}
           NUMBER: ${{ github.event.pull_request.number }}
-        run: printf '%s (#%s)\n' "$TITLE" "$NUMBER" | npx commitlint --verbose
+          BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s (#%s)\n\n%s\n' "$TITLE" "$NUMBER" "$BODY" | tr -d '\r' | npx commitlint --verbose
