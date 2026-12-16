@@ -10,6 +10,7 @@ canonical_configs.json adds it here.
 """
 
 import json
+import re
 import tomllib
 from pathlib import Path
 
@@ -199,3 +200,69 @@ def test_codex_write_emits_args(existing_args_key, isolated_home):
     servers = _load(config_path)["mcp_servers"]
     assert servers["existing"] == {"command": "uvx", "args": ["a"]}
     assert servers["unrelated"] == {"command": "uvx", "args": ["pkg"]}
+
+
+# Hosts whose config file the host itself parses as JSON with comments.
+JSONC_HOSTS = [h for h in ALL_HOSTS if h.host_name in {"vscode", "gemini", "opencode"}]
+
+# Comments of both styles, comment markers inside strings, trailing commas.
+JSONC_COMMENTS = ["// user preferences", "/* kept since 2025 */", "// last"]
+JSONC_SETTINGS = {
+    "theme": "dark",
+    "docs": "https://example.com/a//b /* not a comment */",
+    "list": [1, 2],
+}
+JSONC_TEMPLATE = """{
+  // user preferences
+  "theme": "dark", /* kept since 2025 */
+  "docs": "https://example.com/a//b /* not a comment */",
+  "list": [1, 2,],%s
+  // last
+}
+"""
+
+
+def _read_back_jsonc(path: Path) -> dict:
+    """Parse the written file whether or not the write kept the comments.
+
+    Strips only this test's own comments and trailing commas, which it knows
+    to sit outside strings, so it relies on no parser under test.
+    """
+    text = path.read_text(encoding="utf-8")
+    for comment in JSONC_COMMENTS:
+        text = text.replace(comment, "")
+    return json.loads(re.sub(r",\s*([}\]])", r"\1", text))
+
+
+@pytest.mark.parametrize(
+    "has_server_table", [True, False], ids=["with_table", "without_table"]
+)
+@pytest.mark.parametrize("host", JSONC_HOSTS, ids=lambda h: h.host_name)
+@integration_test(scope="component")
+def test_write_keeps_commented_file_intact(host, has_server_table, isolated_home):
+    """A file with comments and trailing commas keeps its settings and comments.
+
+    These hosts accept such files, so failing to parse one is no reason to
+    rebuild it from the server table alone, nor to drop the user's comments.
+    """
+    manager = MCPHostConfigurationManager()
+    strategy = manager.host_registry.get_strategy(MCPHostType(host.host_name))
+    path = strategy.get_config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    table = f'\n  "{strategy.get_config_key()}": {{}},' if has_server_table else ""
+    path.write_text(JSONC_TEMPLATE % table, encoding="utf-8")
+
+    result = _configure_unrelated(manager, host.host_name)
+
+    assert result.success, result.error_message
+    written = _read_back_jsonc(path)
+    assert {
+        k: written.get(k) for k in JSONC_SETTINGS
+    } == JSONC_SETTINGS, (
+        f"{host.host_name}: a write dropped settings from a commented file"
+    )
+    assert "unrelated" in written[strategy.get_config_key()]
+    text = path.read_text(encoding="utf-8")
+    assert [
+        c for c in JSONC_COMMENTS if c not in text
+    ] == [], f"{host.host_name}: a write dropped the file's comments"

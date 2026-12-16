@@ -8,7 +8,6 @@ strategies with decorator registration following Hatchling patterns.
 
 import platform
 import json
-import re
 import tomllib  # Python 3.11+ built-in
 import tomli_w  # TOML writing
 from pathlib import Path
@@ -20,6 +19,7 @@ from .models import MCPHostType, MCPServerConfig, HostConfiguration
 from .backup import MCPHostConfigBackupManager, AtomicFileOperations
 from .adapters import get_adapter
 from .adapters.opencode import OpenCodeAdapter
+from . import jsonc
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,30 @@ def _merge_server_table(
         ):
             table[name] = serialize(name, server_config)
     return table
+
+
+def _read_text(path: Path) -> Optional[str]:
+    """Return the file's text, or None when it does not exist."""
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+def _render_jsonc(
+    existing_text: Optional[str], key: str, servers: Dict[str, Any]
+) -> str:
+    """Return the config file text with `key` set to `servers`.
+
+    For a file that parses as JSONC, only the server table's value changes:
+    comments, trailing commas, layout and every other setting stay as they
+    were. A missing file, or one that does not parse even as JSONC, becomes a
+    file holding the server table alone, as before.
+    """
+    if existing_text is not None:
+        try:
+            jsonc.loads(existing_text)
+            return jsonc.replace_top_level_value(existing_text, key, servers)
+        except Exception as e:
+            logger.warning(f"Config file does not parse as JSONC, rewriting it: {e}")
+    return json.dumps({key: servers}, indent=2, ensure_ascii=False) + "\n"
 
 
 class ClaudeHostStrategy(MCPHostStrategy):
@@ -441,8 +465,7 @@ class VSCodeHostStrategy(MCPHostStrategy):
             return HostConfiguration()
 
         try:
-            with open(config_path, "r") as f:
-                config_data = json.load(f)
+            config_data = jsonc.loads(config_path.read_text(encoding="utf-8"))
 
             # Extract MCP servers from direct structure
             mcp_servers = config_data.get(self.get_config_key(), {})
@@ -476,28 +499,20 @@ class VSCodeHostStrategy(MCPHostStrategy):
             # Ensure parent directory exists
             config_path.parent.mkdir(parents=True, exist_ok=True)
 
-            # Read existing configuration to preserve non-MCP settings
-            existing_config = {}
-            if config_path.exists():
-                try:
-                    with open(config_path, "r") as f:
-                        existing_config = json.load(f)
-                except Exception:
-                    pass
-
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
             servers_dict = _merge_server_table(
                 config, lambda _name, server: adapter.serialize(server)
             )
 
-            # Update configuration with new servers (preserves non-MCP settings)
-            existing_config[self.get_config_key()] = servers_dict
+            # mcp.json is JSONC: change only the server table, keep the rest
+            text = _render_jsonc(
+                _read_text(config_path), self.get_config_key(), servers_dict
+            )
 
             # Write atomically
             temp_path = config_path.with_suffix(".tmp")
-            with open(temp_path, "w") as f:
-                json.dump(existing_config, f, indent=2)
+            temp_path.write_text(text, encoding="utf-8")
 
             temp_path.replace(config_path)
             return True
@@ -646,8 +661,7 @@ class GeminiHostStrategy(MCPHostStrategy):
             return HostConfiguration()
 
         try:
-            with open(config_path, "r") as f:
-                config_data = json.load(f)
+            config_data = jsonc.loads(config_path.read_text(encoding="utf-8"))
 
             # Extract MCP servers from Gemini configuration
             mcp_servers = config_data.get(self.get_config_key(), {})
@@ -681,33 +695,24 @@ class GeminiHostStrategy(MCPHostStrategy):
             # Ensure parent directory exists
             config_path.parent.mkdir(parents=True, exist_ok=True)
 
-            # Read existing configuration to preserve non-MCP settings
-            existing_config = {}
-            if config_path.exists():
-                try:
-                    with open(config_path, "r") as f:
-                        existing_config = json.load(f)
-                except Exception:
-                    pass
-
             # Use adapter for serialization (includes validation and field filtering)
             adapter = get_adapter(self.get_adapter_host_name())
             servers_dict = _merge_server_table(
                 config, lambda _name, server: adapter.serialize(server)
             )
 
-            # Update configuration with new servers (preserves non-MCP settings)
-            existing_config[self.get_config_key()] = servers_dict
+            # settings.json is JSONC: change only the server table, keep the rest
+            text = _render_jsonc(
+                _read_text(config_path), self.get_config_key(), servers_dict
+            )
 
             # Write atomically with enhanced error handling
             temp_path = config_path.with_suffix(".tmp")
             try:
-                with open(temp_path, "w") as f:
-                    json.dump(existing_config, f, indent=2, ensure_ascii=False)
+                temp_path.write_text(text, encoding="utf-8")
 
-                # Verify the JSON is valid by reading it back
-                with open(temp_path, "r") as f:
-                    json.load(f)  # This will raise an exception if JSON is invalid
+                # Verify the file is valid by reading it back
+                jsonc.loads(temp_path.read_text(encoding="utf-8"))
 
                 # Only replace if verification succeeds
                 temp_path.replace(config_path)
@@ -947,8 +952,8 @@ class OpenCodeHostStrategy(MCPHostStrategy):
     """Configuration strategy for OpenCode AI editor.
 
     OpenCode stores MCP configuration in opencode.json under the 'mcp' key.
-    The config file may contain JSONC-style // comments which are stripped
-    before JSON parsing.
+    The config file may be JSONC (comments, trailing commas); writes change
+    only the 'mcp' value and keep the rest of the file as it was.
 
     OpenCode uses a discriminated-union format that differs from canonical form:
     - 'type' is 'local' or 'remote' (not 'stdio'/'sse')
@@ -1033,19 +1038,13 @@ class OpenCodeHostStrategy(MCPHostStrategy):
         return data
 
     def read_configuration(self) -> HostConfiguration:
-        """Read OpenCode configuration file with JSONC comment stripping."""
+        """Read OpenCode configuration file, which may contain JSONC comments."""
         config_path = self.get_config_path()
         if not config_path or not config_path.exists():
             return HostConfiguration()
 
         try:
-            raw_text = config_path.read_text(encoding="utf-8")
-
-            # Strip // line comments (JSONC support) — only strip lines that
-            # START with optional whitespace + //, never inside string values
-            stripped = re.sub(r"(?m)^\s*//[^\n]*", "", raw_text)
-
-            config_data = json.loads(stripped)
+            config_data = jsonc.loads(config_path.read_text(encoding="utf-8"))
             mcp_servers = config_data.get(self.get_config_key(), {})
 
             servers = {}
@@ -1076,16 +1075,6 @@ class OpenCodeHostStrategy(MCPHostStrategy):
         try:
             config_path.parent.mkdir(parents=True, exist_ok=True)
 
-            # Read existing config to preserve non-mcp keys (theme, model, etc.)
-            existing_data: Dict[str, Any] = {}
-            if config_path.exists():
-                try:
-                    raw_text = config_path.read_text(encoding="utf-8")
-                    stripped = re.sub(r"(?m)^\s*//[^\n]*", "", raw_text)
-                    existing_data = json.loads(stripped)
-                except Exception:
-                    pass
-
             # Serialize all servers using the OpenCode adapter, then apply
             # structural transforms to produce OpenCode-native file format
             adapter = get_adapter(self.get_adapter_host_name())
@@ -1096,15 +1085,20 @@ class OpenCodeHostStrategy(MCPHostStrategy):
                 ),
             )
 
-            existing_data[self.get_config_key()] = servers_dict
+            # opencode.json is JSONC: change only the server table, keep the
+            # rest (theme, model, comments, ...)
+            text = _render_jsonc(
+                _read_text(config_path), self.get_config_key(), servers_dict
+            )
 
             # Write atomically with backup support
             backup_manager = MCPHostConfigBackupManager()
             atomic_ops = AtomicFileOperations()
 
-            atomic_ops.atomic_write_with_backup(
+            atomic_ops.atomic_write_with_serializer(
                 file_path=config_path,
-                data=existing_data,
+                data=text,
+                serializer=lambda data, f: f.write(data),
                 backup_manager=backup_manager,
                 hostname="opencode",
                 skip_backup=no_backup,
