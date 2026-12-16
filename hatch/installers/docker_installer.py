@@ -17,7 +17,6 @@ from .installer_base import (
     InstallationError,
 )
 from .installation_context import InstallationStatus
-from .registry import installer_registry
 
 logger = logging.getLogger("hatch.installers.docker_installer")
 
@@ -608,7 +607,3 @@ class DockerInstaller(DependencyInstaller):
                 info["error"] = str(e)
 
         return info
-
-
-# Register this installer with the global registry
-installer_registry.register_installer("docker", DockerInstaller)

@@ -9,6 +9,10 @@ import logging
 from typing import Dict, Type, List, Optional, Any
 
 from .installer_base import DependencyInstaller
+from .docker_installer import DockerInstaller
+from .hatch_installer import HatchInstaller
+from .python_installer import PythonInstaller
+from .system_installer import SystemInstaller
 
 logger = logging.getLogger("hatch.installer_registry")
 
@@ -189,5 +193,24 @@ class InstallerRegistry:
         return f"InstallerRegistry(types={types})"
 
 
-# Global singleton instance
+def _register_builtin_installers(registry: InstallerRegistry) -> None:
+    """Register the installers that ship with Hatch.
+
+    The registry owns this list, so every consumer gets the same set
+    whatever it has imported. Installer modules do not register themselves.
+
+    Args:
+        registry (InstallerRegistry): The registry to fill.
+    """
+    for dep_type, installer_cls in (
+        ("hatch", HatchInstaller),
+        ("python", PythonInstaller),
+        ("system", SystemInstaller),
+        ("docker", DockerInstaller),
+    ):
+        registry.register_installer(dep_type, installer_cls)
+
+
+# Global singleton instance, with the built-in installers registered
 installer_registry = InstallerRegistry()
+_register_builtin_installers(installer_registry)
