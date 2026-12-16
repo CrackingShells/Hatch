@@ -157,7 +157,6 @@ OPENCODE_FIELDS: FrozenSet[str] = UNIVERSAL_FIELDS | frozenset(
 
 # Codex uses different field names for some universal/shared fields
 CODEX_FIELD_MAPPINGS: dict[str, str] = {
-    "args": "arguments",  # Codex uses 'arguments' instead of 'args'
     "headers": "http_headers",  # Codex uses 'http_headers' instead of 'headers'
     "includeTools": "enabled_tools",  # Gemini naming → Codex naming
     "excludeTools": "disabled_tools",  # Gemini naming → Codex naming

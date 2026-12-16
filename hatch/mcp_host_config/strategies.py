@@ -838,7 +838,9 @@ class CodexHostStrategy(MCPHostStrategy):
         Becomes:
             {"command": "npx", "args": [...], "env": {"VAR": "value"}}
 
-        Also maps Codex-specific 'http_headers' to universal 'headers' field.
+        Also maps Codex-specific 'http_headers' to universal 'headers' field,
+        and repairs 'arguments' (written by Hatch <= 0.8.3, never read by
+        Codex) back to 'args'.
         """
         # TOML already parses nested tables into nested dicts
         # So [mcp_servers.name.env] becomes {"env": {...}}
@@ -847,6 +849,9 @@ class CodexHostStrategy(MCPHostStrategy):
         # Map Codex 'http_headers' to universal 'headers' for MCPServerConfig
         if "http_headers" in data:
             data["headers"] = data.pop("http_headers")
+
+        if "arguments" in data and "args" not in data:
+            data["args"] = data.pop("arguments")
 
         return data
 
