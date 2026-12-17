@@ -1,0 +1,5 @@
+name = "template"
+defaultTargets = ["Template"]
+
+[[lean_lib]]
+name = "Template"

@@ -1,0 +1,402 @@
+# Intent form: the template algebra (IR spec v0, cornerstone 2 of 4).
+#
+# Request: the PI's decisions in the IR types sitting of 2026-12-17, recorded in
+# __reports__/future_direction/03-ir_spec_v0.md. The ones this cornerstone carries:
+#   D2  values are a template of parts, so `Bearer ${TOKEN}` translates between syntaxes.
+#   D8  per-host reference syntaxes stay out of Lean.
+#   D10 DirRef(project | home) is a part.
+#   D13 an EnvRef default the target cannot write: keep the reference, drop the default, state it.
+#   D14 DirRef(home) becomes EnvRef(HOME) where the host has env references, else dropped;
+#       DirRef(project) is dropped on a host without a directory variable; both stated.
+#   I5/T7 a literal the target would expand and cannot escape is a stated loss; a value the
+#       field cannot print is dropped from it, and a required field makes the server Inexpressible.
+# Lines born `stated` quote those decisions. Lines born `inferred` are this sitting's reading,
+# to be acked with the report.
+
+# --- Q1: what does it let us distinguish? --------------------------------------
+
+[[line]]
+id = "T1"
+question = "Q1"
+zone = "formal"
+text = "Two values mean the same exactly when their literal characters and references, in order, are equal; how literals are split into parts carries no meaning (D2)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["sem", "Atom"]
+
+[[line]]
+id = "T1b"
+question = "Q1"
+zone = "formal"
+text = "Two values in normal form that mean the same are equal."
+origin = "inferred"
+status = "resolved"
+traces_to = ["normal_unique"]
+
+[[line]]
+id = "T1c"
+question = "Q1"
+zone = "formal"
+text = "Two values mean the same exactly when their normal forms are equal, so diff reports no change that is only a split of literals."
+origin = "inferred"
+status = "resolved"
+traces_to = ["same_meaning_same_value"]
+
+[[line]]
+id = "T2"
+question = "Q1"
+zone = "formal"
+text = "A value in the IR is in normal form: no empty literal and no two adjacent literals (plan type Value)."
+origin = "stated"
+status = "resolved"
+traces_to = ["normal", "TemplateSpec.norm_normal", "TemplateSpec.norm_sem"]
+
+[[line]]
+id = "T3"
+question = "Q1"
+zone = "formal"
+text = "A value carried into a host field is the normal form of its carried parts."
+origin = "inferred"
+status = "resolved"
+traces_to = ["TemplateSpec.carry_some", "carry"]
+
+[[line]]
+id = "T4"
+question = "Q1"
+zone = "formal"
+text = "A value whose literal text the field would expand and cannot escape is not carried (I5, T7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["litsOK", "TemplateSpec.carry_none"]
+
+[[line]]
+id = "T4b"
+question = "Q1"
+zone = "formal"
+text = "The literal check runs on merged literals, so a `$` and a `{X}` split across parts are caught like `${X}`."
+origin = "inferred"
+status = "resolved"
+traces_to = ["example_split_literal_not_carried", "checkBeforeMerge_excluded"]
+
+[[line]]
+id = "T5"
+question = "Q1"
+zone = "formal"
+text = "An env reference is carried where the field has env references and can print its variable name; its default is kept where the field has defaults and can print that default text, and dropped otherwise (D13)."
+origin = "stated"
+status = "resolved"
+traces_to = ["carryPart", "example_unprintable_default_dropped"]
+
+[[line]]
+id = "T5b"
+question = "Q1"
+zone = "formal"
+text = "An env reference is not carried to a field without env references (T7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["carryPart", "TemplateSpec.carry_none"]
+
+[[line]]
+id = "T6"
+question = "Q1"
+zone = "formal"
+text = "A directory reference is carried where the field has that directory variable; otherwise `${userHome}` becomes `${HOME}` where the field has env references and can print HOME, and is dropped elsewhere (D14)."
+origin = "stated"
+status = "resolved"
+traces_to = ["carryPart", "homeVar"]
+
+[[line]]
+id = "T6b"
+question = "Q1"
+zone = "formal"
+text = "A project-directory reference is dropped on a field without a project-directory variable (D14)."
+origin = "stated"
+status = "resolved"
+traces_to = ["carryPart"]
+
+[[line]]
+id = "T6c"
+question = "Q1"
+zone = "formal"
+text = "A host reference (`${input:id}`, `{file:path}`) is carried only to a field that holds references of that host's kind."
+origin = "inferred"
+status = "resolved"
+traces_to = ["carryPart", "Syntax"]
+
+[[line]]
+id = "T6w"
+question = "Q1"
+zone = "formal"
+text = "On Windows the codec built for the platform picks the variable that holds the home directory; the Lean fixes the POSIX name HOME."
+origin = "open"
+status = "resolved"
+decision = "M1"
+traces_to = ["homeVar"]
+
+[[line]]
+id = "T7"
+question = "Q1"
+zone = "formal"
+text = "A value is carried only if every one of its parts is: a part that is not carried drops the whole value from the field (T7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["carryAll", "carryAll_none_iff", "TemplateSpec.carry_none"]
+
+[[line]]
+id = "T7r"
+question = "Q1"
+zone = "rationale"
+text = "Whether a dropped value only loses its concept or blocks the whole server is decided by cornerstone 1: a dropped args, command or url makes the server Inexpressible (D15), any other dropped value is a stated loss (D3)."
+origin = "stated"
+status = "resolved"
+
+[[line]]
+id = "T7s"
+question = "Q1"
+zone = "rationale"
+text = "A dropped default, a HOME substitution and a dropped value are each a loss on their concept, stated by cornerstone 1 because the carried value differs from the source value (D13, D14)."
+origin = "stated"
+status = "resolved"
+
+# --- Q2: what should follow, and what must not? --------------------------------
+
+[[line]]
+id = "E1"
+question = "Q2"
+zone = "formal"
+text = "`Bearer ${TOKEN:-dev}` on a field without defaults is carried as `Bearer ${TOKEN}` (D13)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_default_dropped"]
+
+[[line]]
+id = "E2"
+question = "Q2"
+zone = "formal"
+text = "Where defaults exist the default is kept (D13)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_default_kept"]
+
+[[line]]
+id = "E3"
+question = "Q2"
+zone = "formal"
+text = "`${userHome}/data` goes to Claude Code as `${HOME}/data` (D14)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_home"]
+
+[[line]]
+id = "E4"
+question = "Q2"
+zone = "formal"
+text = "`${userHome}` is not carried to a field without env references (D14)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_home_dropped"]
+
+[[line]]
+id = "E5"
+question = "Q2"
+zone = "formal"
+text = "`${workspaceFolder}` is not carried to a field without a directory variable (D14)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_project_dropped"]
+
+[[line]]
+id = "E6"
+question = "Q2"
+zone = "formal"
+text = "A literal `${X}` is not carried to a field that would expand it and has no escape (I5)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_literal_not_carried"]
+
+[[line]]
+id = "E7"
+question = "Q2"
+zone = "formal"
+text = "It must not follow that `${userHome}` is pinned to an absolute path (D14 rejected that option)."
+origin = "stated"
+status = "resolved"
+traces_to = ["pinHome_excluded"]
+
+# --- Q3: what does it assume about the world? ----------------------------------
+
+[[line]]
+id = "A3l"
+question = "Q3"
+zone = "formal"
+text = "Each codec has, per value field, a printer and parser that read back every value the field carries; each host's reference syntax lives there (D8). The assumption holds on a field without references and on a field that prints `${VAR}`."
+origin = "inferred"
+status = "resolved"
+decision = "A3"
+traces_to = ["SyntaxLaw", "codexArgs_law", "refArgs_law"]
+
+[[line]]
+id = "A4l"
+question = "Q3"
+zone = "formal"
+text = "What a field carries depends on the host and the field, not on the value around a part."
+origin = "inferred"
+status = "resolved"
+decision = "A4"
+traces_to = ["Syntax", "vsHeader", "ccArgs", "codexArgs"]
+
+# --- Q4: does it have a witness and a non-witness? -----------------------------
+
+[[line]]
+id = "T8"
+question = "Q4"
+zone = "formal"
+text = "At least one normaliser and carrier satisfy the spec."
+origin = "inferred"
+status = "resolved"
+traces_to = ["template_exists", "model"]
+
+[[line]]
+id = "T8a"
+question = "Q4"
+zone = "formal"
+text = "A carrier that writes literals whatever the field would expand is excluded (I5)."
+origin = "stated"
+status = "resolved"
+traces_to = ["noLitCheck_excluded"]
+
+[[line]]
+id = "T8b"
+question = "Q4"
+zone = "formal"
+text = "A normaliser that does not merge adjacent literals is excluded."
+origin = "inferred"
+status = "resolved"
+traces_to = ["noMerge_excluded"]
+
+[[line]]
+id = "T8c"
+question = "Q4"
+zone = "formal"
+text = "A carrier that checks literals before merging them is excluded."
+origin = "inferred"
+status = "resolved"
+traces_to = ["checkBeforeMerge_excluded"]
+
+# --- Q5: what is its role? -----------------------------------------------------
+
+[[line]]
+id = "T12"
+question = "Q5"
+zone = "rationale"
+text = "The algebra is the value-level half of the projection law: carrying is the per-concept `carry` of cornerstone 1 for value-typed concepts, and per-host syntaxes stay out of Lean (D8)."
+origin = "stated"
+status = "resolved"
+
+# --- Q6: state and time --------------------------------------------------------
+
+[[line]]
+id = "T13"
+question = "Q6"
+zone = "formal"
+text = "Normalising and carrying have no state: the result depends on the value and the field's syntax only."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Impl", "TemplateSpec"]  # carried by the signatures: pure functions of value and syntax
+
+# --- Q7: relations between calls -----------------------------------------------
+
+[[line]]
+id = "T10"
+question = "Q7"
+zone = "formal"
+text = "Carrying a carried value changes nothing, which is the stability cornerstone 1 assumes of every host (projection P17)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["carry_stable", "carryPart_stable"]
+
+[[line]]
+id = "T11"
+question = "Q7"
+zone = "formal"
+text = "Given the per-host printer and parser, writing a value to a field and reading it back gives what the field carries (G1 at the level of one value)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["field_law", "SyntaxLaw.read_back"]
+
+# --- Q8: observable and free ---------------------------------------------------
+
+[[line]]
+id = "T9"
+question = "Q8"
+zone = "formal"
+text = "Any two candidates normalise and carry every value alike."
+origin = "inferred"
+status = "resolved"
+traces_to = ["template_unique", "norm_determined", "carry_determined"]
+
+[[line]]
+id = "T9b"
+question = "Q8"
+zone = "formal"
+text = "Nothing is left free: the normal form and the carried value are determined."
+origin = "inferred"
+status = "resolved"
+traces_to = ["template_unique"]
+
+# --- Q9: budgets ---------------------------------------------------------------
+
+[[line]]
+id = "T14"
+question = "Q9"
+zone = "rationale"
+text = "No budget is stated."
+origin = "inferred"
+status = "resolved"
+
+# --- Added after the first review (2026-12-17) ------------------------------------
+
+[[line]]
+id = "T15"
+question = "Q1"
+zone = "formal"
+text = "A list-valued field (args) is carried only if every value in it is; one value the field cannot carry makes the list not carried, and since args is required the server is Inexpressible (D15)."
+origin = "stated"
+status = "resolved"
+traces_to = ["carryList", "carryList_none_iff", "example_args_inexpressible"]
+
+[[line]]
+id = "T16"
+question = "Q1"
+zone = "formal"
+text = "Text inside a reference is checked like literal text: a default the field cannot print is dropped and the reference kept (D13, I5); a variable name the field cannot print makes the value not carried (T7, I5); a host reference is carried only if the field carries that kind with that expression."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Syntax.varOK", "Syntax.defaultOK", "Syntax.hostRefs", "carryPart", "example_unprintable_default_dropped", "example_unprintable_var_not_carried"]
+
+# --- Added after the second review (2026-12-17) -----------------------------------
+
+[[line]]
+id = "T17"
+question = "Q3"
+zone = "formal"
+text = "A field's parser only ever returns a value the field carries; text that would decode to anything else is refused (cornerstone 1's P6: a decoded entry is one the host carries). Restricting any parser that reads back every carried value gives such a parser."
+origin = "inferred"
+status = "resolved"
+traces_to = ["SyntaxLaw.parse_carried", "checked", "law_of_read_back", "refParse_raw_leaves_image", "codexArgs_law", "refArgs_law"]
+
+[[line]]
+id = "T17b"
+question = "Q8"
+zone = "rationale"
+text = "Beyond T17, what a parser reads from text Hatch never printed is free, as decision F1 leaves it in cornerstone 1: how a host reads its own hand-written text is a per-host fact, checked against that host. A parser that read every such text as the empty value satisfies the law; the codec's tests on real-shaped files exclude it."
+origin = "inferred"
+status = "resolved"
+
+[[line]]
+id = "T18"
+question = "Q4"
+zone = "rationale"
+text = "The obligation A3 is proved for a field without references (codexArgs_law) and for one with `${VAR}` and no `$` in literals (refArgs_law). It is not proved for a field with defaults whose literals may hold `$` (Claude Code args, ccArgs); a bounded check by the second review found the plain printer injective on 5114 carried values. That instance is a codec-leaf test."
+origin = "inferred"
+status = "resolved"

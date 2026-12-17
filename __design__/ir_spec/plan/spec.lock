@@ -1,0 +1,21 @@
+{
+  "files": {
+    "Plan.lean": "474c8eb1bd95164e85f4be948455c2a5cf6aefd184b9b28c917254b730e855eb",
+    "decisions.toml": "3e74bbd7242dd93c69385475612a3a7f18a493ec882f609f033ec6b1e5b95c44",
+    "intent.toml": "c6448927309291b6ca952fbedb26072acd5b720ef02d1208d6549e7e7891c091",
+    "lake-manifest.json": "1cdb378794a7ba60bd1359fbd80ea95a2bcaf451e6becceaeafe57be078f0600",
+    "lakefile.toml": "56e87e3fbaca61c1fb334f047acaafd171d0cf4ace0715fcd3ceabe17a18893d",
+    "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "spec.toml": "1e079020736ff86843b9da5ed0845a5fb0453e44acb8e40f803fce0a9b6c38dd"
+  },
+  "decisions": [
+    "D17",
+    "D18",
+    "D21",
+    "M4",
+    "M6",
+    "M7",
+    "S1",
+    "S2"
+  ]
+}

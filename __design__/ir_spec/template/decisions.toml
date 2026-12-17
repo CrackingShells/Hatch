@@ -1,0 +1,27 @@
+# Decision log: the template algebra.
+#
+# The PI's sitting decisions (D2, D8, D10, D13, D14, I5/T7) are the request and are quoted in
+# intent.toml. This log holds the choices the request did not make. Their holder is the IR
+# sitting (Claude, with the design delegated by the PI); each is acked or overturned by the PI
+# with 03-ir_spec_v0.md.
+
+[[decision]]
+id = "A3"
+kind = "assumption"
+holder = "IR sitting (Claude), for PI ack with 03-ir_spec_v0"
+justification = "Each codec has, for each value-typed field, a printer and a parser that read back every value the field carries (`SyntaxLaw`). This is where each host's reference syntax lives (`${X}`, `{env:X}`, `${env:X}`, `\\${` escapes, shell quoting for Augment args); D8 keeps it out of Lean and in the host-facts companion. It is checked per host by the codec's G1 tests on real-shaped files, not proved. If it fails for a host, field_law does not hold there and the projection law of cornerstone 1 fails for value concepts on that host. The parser must also return only values the field carries (`parse_carried`, line T17); `checked` restricts any parser that reads back. Instances: `codexArgs_law` (a field without references, Codex `args`) and `refArgs_law` (a field that expands `${VAR}`, whose literals contain no `$`, with the parser proved). No instance is proved for a field with defaults (line T18). A field with defaults and no escape for `}` cannot satisfy it for every default text, so `Syntax.defaultOK` must exclude what the printer cannot round-trip (a review finding)."
+taken = 2026-12-17
+
+[[decision]]
+id = "A4"
+kind = "assumption"
+holder = "IR sitting (Claude), for PI ack with 03-ir_spec_v0"
+justification = "What a field can carry depends on the host and the field, not on the value around a part. The host facts support this: Claude Code expands `${VAR}` in command, args, env, url and headers but not in headersHelper or oauth (a per-field fact), and no host found expands a reference differently by position in the string. A host whose expansion depended on context (a reference expanded only at the start of a value) would need a richer Syntax. Instance: `vsHeader`, `ccArgs`, `codexArgs` in Template.lean."
+taken = 2026-12-17
+
+[[decision]]
+id = "M1"
+kind = "ambiguity"
+holder = "IR sitting (Claude), for PI ack with 03-ir_spec_v0"
+justification = "D14 says DirRef(home) becomes EnvRef(HOME). On Windows the home directory is in USERPROFILE and HOME is often unset. Resolved as: the codec built for the running platform (T5) picks the variable that holds the home directory there; the Lean fixes the POSIX name, since the choice is a per-platform fact of the same kind as the host syntaxes D8 keeps out of Lean."
+taken = 2026-12-17

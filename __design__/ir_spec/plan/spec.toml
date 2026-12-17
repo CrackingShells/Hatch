@@ -1,0 +1,10 @@
+# Spec manifest for the plan relation. Fields: formalizing-specs assets/spec-manifest.schema.md.
+
+module = "Plan"
+spec = "Plan.PlanSpec"
+model = "Plan.model"
+existence = "Plan.plan_exists"
+uniqueness = "Plan.plan_unique"
+freedom = []
+files = ["Plan.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain"]
+axiom_exceptions = []
