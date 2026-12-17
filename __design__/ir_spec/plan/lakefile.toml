@@ -1,0 +1,9 @@
+name = "plan"
+defaultTargets = ["Plan"]
+
+[[lean_lib]]
+name = "Plan"
+
+[[require]]
+name = "projection"
+path = "../projection"

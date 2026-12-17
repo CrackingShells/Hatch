@@ -1,0 +1,20 @@
+# Decision log: the write merge.
+#
+# The PI's sitting decisions (D11) and R01's guards (G4, G5) are the request and are quoted in
+# intent.toml. This log holds the choices the request did not make. Their holder is the IR
+# sitting (Claude, with the design delegated by the PI); each is acked or overturned by the PI
+# with 03-ir_spec_v0.md.
+
+[[decision]]
+id = "M2"
+kind = "ambiguity"
+holder = "PI (acked 2026-12-17, with D19)"
+justification = "D11 says a new entry goes where the file's entries already are, which does not say where when they are in two layouts. Only OpenCode has two layouts today, and a mixed file arises when V2's own `mcp add` writes native into a flat file (probe 2026-12-17). Chosen: the codec's default layout (native for OpenCode). This is what V2's own CLI does, and it is what D11 picks for an empty file. The alternatives were the layout of the first entry or of the majority, which make where a new entry lands depend on the order or count of entries the user did not touch. Revised after the first review (finding M-2): the PI ruled (D19) that the layout is read from the entries that remain after the batch's removals, so the mixed case is judged on the survivors."
+taken = 2026-12-17
+
+[[decision]]
+id = "M3"
+kind = "ambiguity"
+holder = "PI (acked 2026-12-17)"
+justification = "Two cases where a name is ambiguous: a batch naming one entry twice, and a file holding one name twice (OpenCode V2 reads a flat `mcp.foo` and a native `mcp.servers.foo` in one file, and which one wins was not probed). Chosen: refuse the batch for that file, so nothing is written there. The first case cannot arise from a plan, which keys entries by native name and refuses two names that map to one (I9); refusing keeps the merge total without a last-wins rule nobody asked for. In the second case, writing either copy would leave the other one shadowing or shadowed by an entry Hatch does not know the host's precedence for; the user sees the refusal and fixes the file by hand."
+taken = 2026-12-17

@@ -1,0 +1,459 @@
+# Intent form: the plan relation (IR spec v0, cornerstone 4 of 4).
+#
+# Request: the PI's decisions in the IR types sitting of 2026-12-17, recorded in
+# __reports__/future_direction/03-ir_spec_v0.md, R02's verbs, and R01's guard G5. The ones
+# this cornerstone carries:
+#   D7  the relation compares pi_target(left) with the target, not left itself.
+#   D3, D15 a server the target cannot express is skipped and stated (`!`).
+#   D16 a same-name target entry that does not decode is overwritten (`~`); a source entry
+#       that does not decode, or that Hatch cannot express on the target, is skipped (`!`).
+#   I9  names go through the codec; two names mapping to one are refused.
+#   R02 one plan for every renderer; markers + ~ = · !; unapply is by content (a differing
+#       entry is kept unless --force); remove is by name; save merges, --replace mirrors.
+#   G5  (R01) apply twice changes nothing; diff after apply exits 0.
+#   D17 (PI, after the first review) diff exits with the set relation of its sides: 0 equal,
+#       1 left strictly inside right, 3 right strictly inside left, 4 overlap, 5 disjoint,
+#       2 error. This changes R02's exit codes and restates G5 (line R10x).
+#   D18 (PI, after the first review) save merges the host entry into the profile entry and
+#       keeps what the host cannot hold (cornerstone 1's put); save --replace copies the host's
+#       entries exactly, at the server and at the concept level.
+# Lines born `stated` quote those decisions. Lines born `inferred` are this sitting's reading,
+# to be acked with the report.
+
+# --- Q1: what does it let us distinguish? --------------------------------------
+
+[[line]]
+id = "R1"
+question = "Q1"
+zone = "formal"
+text = "An entry only on the left that the target can express is `+` (R02)."
+origin = "stated"
+status = "resolved"
+traces_to = ["relation"]
+
+[[line]]
+id = "R2"
+question = "Q1"
+zone = "formal"
+text = "An entry is `=` when what the target would hold after the verb equals the target's entry: the left side carried to the target, or merged into the target's entry in merge mode (D7, D18)."
+origin = "stated"
+status = "resolved"
+traces_to = ["relation", "written", "example_lossy_then_same", "example_apply_then_save"]
+
+[[line]]
+id = "R3"
+question = "Q1"
+zone = "formal"
+text = "An entry whose carried left side differs from the target's decoded entry is `~` (R02)."
+origin = "stated"
+status = "resolved"
+traces_to = ["relation"]
+
+[[line]]
+id = "R4"
+question = "Q1"
+zone = "formal"
+text = "A same-name target entry that does not decode is `~`, and apply overwrites it (D16)."
+origin = "stated"
+status = "resolved"
+traces_to = ["relation", "undecodable_target_overwritten", "example_overwrite_broken"]
+
+[[line]]
+id = "R5"
+question = "Q1"
+zone = "formal"
+text = "A source entry that does not decode, or that the target cannot express, is `!` and skipped; the target entry is left as it is (D3, D15, D16)."
+origin = "stated"
+status = "resolved"
+traces_to = ["relation", "undecodable_source_skipped", "inexpressible_skipped", "example_inexpressible"]
+
+[[line]]
+id = "R6"
+question = "Q1"
+zone = "formal"
+text = "An entry only on the target is `·` (R02)."
+origin = "stated"
+status = "resolved"
+traces_to = ["relation"]
+
+[[line]]
+id = "R11"
+question = "Q1"
+zone = "formal"
+text = "Source names are keyed by the target's native name; two source names that map to one native name make that entry `!` (I9)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["keyed", "collision_refused", "keyed_single"]
+
+[[line]]
+id = "R11b"
+question = "Q1"
+zone = "formal"
+text = "A source name the target cannot hold at all is refused and reported with the plan, under no native name (I9, T4)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["keyed"]
+
+[[line]]
+id = "R11c"
+question = "Q1"
+zone = "formal"
+text = "A name collision skips the colliding entries and leaves the rest of the place to proceed, rather than refusing the whole place."
+origin = "open"
+status = "resolved"
+decision = "M4"
+traces_to = ["keyed"]
+
+[[line]]
+id = "V1"
+question = "Q1"
+zone = "formal"
+text = "diff writes nothing; it renders the relations (R02)."
+origin = "stated"
+status = "resolved"
+traces_to = ["verbAction", "diff_writes_nothing"]
+
+[[line]]
+id = "V2"
+question = "Q1"
+zone = "formal"
+text = "apply and add put what the target would hold for `+` and `~`, do nothing for `=` and `·`, and skip `!`."
+origin = "inferred"
+status = "resolved"
+traces_to = ["verbAction"]
+
+[[line]]
+id = "V2b"
+question = "Q1"
+zone = "formal"
+text = "apply overwrites a same-name entry that differs (`~`), after the preview and the prompt, as today's sync and configure do."
+origin = "inferred"
+status = "resolved"
+traces_to = ["verbAction"]
+
+[[line]]
+id = "V3"
+question = "Q1"
+zone = "formal"
+text = "unapply removes `=` entries and keeps `~` entries unless --force (R02 decision 5)."
+origin = "stated"
+status = "resolved"
+traces_to = ["verbAction", "unapply_removes_same", "unapply_keeps_differing", "example_unapply_edited"]
+
+[[line]]
+id = "V3b"
+question = "Q1"
+zone = "formal"
+text = "unapply skips `!` entries even with --force: what the source would hold on the target is unknown, so nothing is compared."
+origin = "inferred"
+status = "resolved"
+traces_to = ["verbAction"]
+
+[[line]]
+id = "V4"
+question = "Q1"
+zone = "formal"
+text = "remove removes every named entry the target holds, whatever its definition (R02 decision 5)."
+origin = "stated"
+status = "resolved"
+traces_to = ["verbAction", "remove_by_name"]
+
+[[line]]
+id = "V5"
+question = "Q1"
+zone = "formal"
+text = "save puts `+` and `~` into the profile and keeps `·`; --replace removes `·` (R02 decision 7). What is put is the host entry merged into the profile entry, or, with --replace, the host entry as it is (D18)."
+origin = "stated"
+status = "resolved"
+traces_to = ["verbAction", "verbMode", "save_only_right", "save_merges", "example_save_merge"]
+
+# --- Q2: what should follow, and what must not? --------------------------------
+
+[[line]]
+id = "R12"
+question = "Q2"
+zone = "formal"
+text = "A server applied to a host that drops part of it then diffs as `=`, not `~` (D7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_lossy_then_same"]
+
+[[line]]
+id = "R13"
+question = "Q2"
+zone = "formal"
+text = "It must not follow that a broken target entry blocks apply (D16)."
+origin = "stated"
+status = "resolved"
+traces_to = ["skipBroken_excluded"]
+
+# --- Q3: what does it assume about the world? ----------------------------------
+
+[[line]]
+id = "A7"
+question = "Q3"
+zone = "formal"
+text = "What a put writes reads back as itself: cornerstone 1's law (decode after encode is pi) with the write merge's in-place write (cornerstone 3)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["after"]
+
+[[line]]
+id = "A8"
+question = "Q3"
+zone = "formal"
+text = "Each side holds at most one entry per name: host files and profiles key entries by name, and a file holding one name twice is refused by the write merge (M3)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Planner", "PlanLaw"]  # carried by the signatures: a side is a function from names to an optional entry
+
+# --- Q4: does it have a witness and a non-witness? -----------------------------
+
+[[line]]
+id = "R7"
+question = "Q4"
+zone = "formal"
+text = "At least one planner satisfies the spec."
+origin = "inferred"
+status = "resolved"
+traces_to = ["plan_exists", "model"]
+
+[[line]]
+id = "R7a"
+question = "Q4"
+zone = "formal"
+text = "A planner that compares the raw left side with the target is excluded: after apply to a lossy host it shows `~` forever (D7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["rawPlanner_excluded"]
+
+[[line]]
+id = "R7b"
+question = "Q4"
+zone = "formal"
+text = "A planner that skips a target entry it cannot decode is excluded (D16)."
+origin = "stated"
+status = "resolved"
+traces_to = ["skipBroken_excluded"]
+
+[[line]]
+id = "R7c"
+question = "Q4"
+zone = "formal"
+text = "A planner whose unapply removes by name is excluded (R02 decision 5)."
+origin = "stated"
+status = "resolved"
+traces_to = ["unapplyByName_excluded"]
+
+# --- Q5: what is its role? -----------------------------------------------------
+
+[[line]]
+id = "R14"
+question = "Q5"
+zone = "rationale"
+text = "One plan serves diff, --dry-run, the prompt and the result; verbs only map relations to actions (R02)."
+origin = "stated"
+status = "resolved"
+
+# --- Q6: state and time --------------------------------------------------------
+
+[[line]]
+id = "R15"
+question = "Q6"
+zone = "formal"
+text = "A plan has no state: it depends on the two sides, the target's carrying and the verb only."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Planner", "PlanSpec"]  # carried by the signatures
+
+# --- Q7: relations between calls -----------------------------------------------
+
+[[line]]
+id = "R9"
+question = "Q7"
+zone = "formal"
+text = "Running a verb a second time writes nothing, for every verb and either mode (G5: apply twice changes nothing)."
+origin = "stated"
+status = "resolved"
+traces_to = ["replan_writes_nothing", "after", "written_stable"]
+
+[[line]]
+id = "R10"
+question = "Q7"
+zone = "formal"
+text = "After apply, with or without --replace, every entry is `=`, `·`, `!` or gone; an entry that was not `!` is `=`, `·` or gone: nothing is left that apply could fix (G5)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["apply_converges", "apply_clean", "apply_clean_merge"]
+
+[[line]]
+id = "R10x"
+question = "Q7"
+zone = "rationale"
+text = "R01's G5 says diff after apply exits 0, but R02's diff exits 1 on `·` and `!`; G5 holds as stated only when the target holds no other entry and every server is expressible."
+origin = "gate"
+status = "resolved"
+
+# --- Q8: observable and free ---------------------------------------------------
+decision = "D17"
+traces_to = ["diff_after_apply", "exitCode"]
+
+[[line]]
+id = "R8"
+question = "Q8"
+zone = "formal"
+text = "Any two planners that satisfy the spec relate, act and key every entry alike; nothing is left free."
+origin = "inferred"
+status = "resolved"
+traces_to = ["plan_unique"]
+
+[[line]]
+id = "R8b"
+question = "Q8"
+zone = "rationale"
+text = "The diff exit code is computed from the relations by the CLI (R02), not by the plan."
+origin = "inferred"
+status = "resolved"
+
+# --- Q9: budgets ---------------------------------------------------------------
+
+[[line]]
+id = "R16"
+question = "Q9"
+zone = "rationale"
+text = "No budget is stated."
+origin = "inferred"
+status = "resolved"
+
+# --- Added after the first review (2026-12-17) ------------------------------------
+
+[[line]]
+id = "X1"
+question = "Q1"
+zone = "formal"
+text = "diff exits 0 when the sides are equal, 1 when the left is strictly inside the right, 3 when the right is strictly inside the left, 4 when they overlap, 5 when they are disjoint; 2 is an error (D17). Equal means the relation `=` on every name: the right already holds what applying the left would write."
+origin = "stated"
+status = "resolved"
+traces_to = ["exitCode", "PlanLaw.code", "example_exit_codes", "diffOnly_excluded", "diffEntries", "diff_exit_determined"]
+
+[[line]]
+id = "X1b"
+question = "Q1"
+zone = "formal"
+text = "For the exit code, an entry of one name on both sides is held by both, alike or not (D21): `=` is common, `+` is the left only, `·` the right only, `~` is common and counts on both sides, and `!` counts as the left missing from the right, and also as common and as the right missing from the left when the right holds that name. Exit 0 needs identical content; one name defined differently on each side exits 4, not 5."
+origin = "stated"
+status = "resolved"
+decision = "D21"
+traces_to = ["contrib", "example_exit_codes", "exitOld_excluded"]
+
+[[line]]
+id = "X2"
+question = "Q7"
+zone = "formal"
+text = "If the apply plan had no `!`, diff right after apply, with or without --replace, exits 0 or 1 (G5 restated, D17)."
+origin = "stated"
+status = "resolved"
+traces_to = ["diff_after_apply", "exitCode_of_no_left", "apply_clean_diff", "apply_clean_merge", "apply_replace_clean_merge"]
+
+[[line]]
+id = "V5c"
+question = "Q1"
+zone = "formal"
+text = "Apply a profile entry to a host that lacks a concept, then save the host back: nothing is written and the profile keeps the concept; with --replace the concept is dropped from the profile and stated (D18, review finding R-1)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_apply_then_save", "example_save_merge", "exactSave_excluded"]
+
+[[line]]
+id = "V5b"
+question = "Q1"
+zone = "formal"
+text = "A host entry Hatch cannot read leaves the profile entry as it is, with or without --replace: the entry is `!` and skipped (D16, review finding R-3)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["save_keeps_on_bad"]
+
+[[line]]
+id = "V4b"
+question = "Q1"
+zone = "formal"
+text = "remove acts on a name two source entries collide on: every colliding name asks for the same removal, so the collision does not block it (I9, review finding R-4)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["remove_by_name", "collision_refused"]
+
+[[line]]
+id = "R17"
+question = "Q1"
+zone = "formal"
+text = "A source name the target cannot hold under any native name is listed and planned as `!`, so it is skipped and stated rather than dropped silently (I9, D3, review finding R-2)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["stray", "PlanLaw.stray", "unholdable_name_listed", "unholdable_name_skipped", "example_stray", "dropStray_excluded"]
+
+[[line]]
+id = "A9"
+question = "Q3"
+zone = "formal"
+text = "What the target holds after a merge is cornerstone 1's move: `Target.ofHosts a b` writes an entry decoded from host `a` onto an entry of host `b` by the lens `transfer`, which the PI's rule determines (M5, lens_unique); a profile is the host `THost.id`. Its three laws (merging twice changes nothing, merging into the exact copy changes nothing, whether a server can be written does not depend on what it is merged into) are proved from cornerstone 1, not assumed. The laws alone admit a target that ignores the source (`Tlazy`, second review R2-3); the plan is never run on one. `expressible` is computed on the source alone, which is sound: the move drops a value of the source only when the target host cannot hold it (cornerstone 1's move_drop_stated, third review F2)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Target.update_idem", "Target.update_carry", "Target.update_none", "Target.ofCarry", "Target.ofHosts", "expressible", "ofHosts_update", "Tlazy", "lazy_target_differs", "example_hosts_save", "example_hosts_apply", "Tprof"]
+
+[[line]]
+id = "A10"
+question = "Q3"
+zone = "rationale"
+text = "Which merge a target uses is cornerstone 1's: put when the target is a profile (save), carry when the source is a profile (apply from a profile keeps nothing), and transfer between hosts, whose keeping of what the source host cannot hold is decision M6, open in cornerstone 1."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Target"]
+
+# --- Added after the second review (2026-12-17) -----------------------------------
+
+[[line]]
+id = "R18"
+question = "Q1"
+zone = "formal"
+text = "A plan lists every name of either side once: each native name of the source and each name the target holds, and each stray source name once. diff's exit code is computed from that list (second review R2-2)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["nub", "mem_nub", "nodup_nub", "planNames", "PlanLaw.names", "names_once", "stray_once", "diffEntries", "diff_exit_determined"]
+
+[[line]]
+id = "V2c"
+question = "Q1"
+zone = "formal"
+text = "apply merges a source entry into a same-name target entry like save: the target keeps what the source cannot hold, so a server disabled on the target stays disabled (M6). apply --replace writes the source's projection exactly."
+origin = "stated"
+status = "resolved"
+decision = "M6"
+traces_to = ["verbMode", "Verb.apply", "example_hosts_apply"]
+
+[[line]]
+id = "V2d"
+question = "Q8"
+zone = "rationale"
+text = "apply --replace replaces at the concept level only: unlike save --replace, it removes no other entry of the target. Removing entries stays with unapply and remove, the verbs that say so; a host file holds servers from many sources, a profile is Hatch's own. Acked by the PI with the report (2026-12-17)."
+origin = "stated"
+decision = "M7"
+status = "resolved"
+traces_to = ["verbAction"]
+
+[[line]]
+id = "V3c"
+question = "Q8"
+zone = "rationale"
+text = "In merge mode unapply compares the target entry with the source merged into it, so it removes an entry that matches the source on everything the source can say, values only the target holds included (second review R2-4). This follows from M6 and is accepted: the source's own servers are what unapply means to take back."
+origin = "inferred"
+status = "resolved"
+decision = "M6"
+traces_to = ["unapply_removes_same", "unapply_keeps_differing"]
+
+[[line]]
+id = "X1c"
+question = "Q8"
+zone = "rationale"
+text = "Under merge (M5), `=` is containment of the left in the right, not equality of the two: a value the right holds and the left leaves unset does not make the entry differ. Diff is therefore directional. A host entry from which the user removed `enabled` diffs as 0 against the profile that has it (save would write nothing) while the profile diffs as 4 against the host (apply would write it back). Exit 0 means the verb in that direction has nothing to write. Two diffs that both exit 0 mean nothing to write either way, not identical content: on a host that collapses values, the two entries can still differ (P24e; fourth review W4-2, fifth pass). Follows from cornerstone 1's M5."
+origin = "inferred"
+status = "resolved"

@@ -1,0 +1,10 @@
+# Spec manifest for the template algebra. Fields: formalizing-specs assets/spec-manifest.schema.md.
+
+module = "Template"
+spec = "Template.TemplateSpec"
+model = "Template.model"
+existence = "Template.template_exists"
+uniqueness = "Template.template_unique"
+freedom = []
+files = ["Template.lean", "lakefile.toml", "lean-toolchain"]
+axiom_exceptions = []

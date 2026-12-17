@@ -1,0 +1,15 @@
+{
+  "files": {
+    "Template.lean": "c0ac078647c9790fef8e7ae08e94e9a6f2f96b0ef5d5f1575793806f20a9530e",
+    "decisions.toml": "19c9ad986f160c224ee3d0a2c9d49f13de66b52ad495b4ab6673ac02aecec400",
+    "intent.toml": "a4d0c4a1f54c4fa47062ae632e10cdfeab0d05739f936481c8fc5f8dbb3ed7dd",
+    "lakefile.toml": "639d80c99fdb93e8ca2e8f0b92229fea6add20a25b49d092d9e54ed0a4a28d59",
+    "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "spec.toml": "24525eb59414c5825e796dcbb9f49d8867405a960a41fa32b33bd3b23e48b9e2"
+  },
+  "decisions": [
+    "A3",
+    "A4",
+    "M1"
+  ]
+}

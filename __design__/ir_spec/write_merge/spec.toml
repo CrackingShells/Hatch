@@ -1,0 +1,10 @@
+# Spec manifest for the write merge. Fields: formalizing-specs assets/spec-manifest.schema.md.
+
+module = "WriteMerge"
+spec = "WriteMerge.MergeSpec"
+model = "WriteMerge.model"
+existence = "WriteMerge.merge_exists"
+uniqueness = "WriteMerge.merge_unique"
+freedom = []
+files = ["WriteMerge.lean", "lakefile.toml", "lean-toolchain"]
+axiom_exceptions = []
