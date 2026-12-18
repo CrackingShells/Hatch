@@ -1,0 +1,17 @@
+{
+  "files": {
+    "ValueSyntax.lean": "5fb7ffa948fc355722e372c8add5adfe1e63b86b9c36714b299bb0e36b6a860f",
+    "decisions.toml": "5635640d636e1eb14d5e6aa7dcd2685d829ff8c621cbdb303cf902010b0f775b",
+    "intent.toml": "bedb58558d661a465b194892b42e372479d7f5d0857a4f66288ce663ff6982fe",
+    "lake-manifest.json": "d65b57e0c5d2353b199eccea5ad1c859e0e6eb636f9e5dabaf620214a94c4988",
+    "lakefile.toml": "946e14025999f98c365ff3847d19dbab0df74ce8114b841a0539c0ae8f10fa56",
+    "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "spec.toml": "42cc9e54625e611a40f2914a46ea7ed261cf6d6b84cf86e2b711fc97431eec08"
+  },
+  "decisions": [
+    "VD1",
+    "VD2",
+    "VD3",
+    "VD4"
+  ]
+}

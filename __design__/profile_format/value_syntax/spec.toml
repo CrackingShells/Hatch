@@ -1,0 +1,11 @@
+# Spec manifest for the value syntax of a profile file. Fields: formalizing-specs
+# assets/spec-manifest.schema.md.
+
+module = "ValueSyntax"
+spec = "ValueSyntax.SyntaxSpec"
+model = "ValueSyntax.model"
+existence = "ValueSyntax.syntax_exists"
+uniqueness = "ValueSyntax.syntax_unique"
+freedom = []
+files = ["ValueSyntax.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain"]
+axiom_exceptions = []

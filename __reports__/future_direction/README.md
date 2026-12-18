@@ -1,6 +1,6 @@
 # Future Direction Reports
 
-Documents the near-future path for Hatch settled on 2026-08-01/02: strip the package/environment-isolation system, pivot environments to server profiles (intent / truth / time architecture), then expand to agent resources (skills, plugins). Batch 01 (2026-12-16) revises the architecture after a PI design session and verifies Hatch's host knowledge against the hosts' own sources. Batch 03 (2026-12-17) settles the IR types with the PI and formalizes their host-independent cornerstones in Lean.
+Documents the near-future path for Hatch settled on 2026-08-01/02: strip the package/environment-isolation system, pivot environments to server profiles (intent / truth / time architecture), then expand to agent resources (skills, plugins). Batch 01 (2026-12-16) revises the architecture after a PI design session and verifies Hatch's host knowledge against the hosts' own sources. Batch 03 (2026-12-17) settles the IR types with the PI and formalizes their host-independent cornerstones in Lean. Batch 04 (2026-12-18) settles the profile file format with the PI.
 
 ## Status
 
@@ -8,8 +8,9 @@ Documents the near-future path for Hatch settled on 2026-08-01/02: strip the pac
 - Latest architecture analysis: `01-foundation_rework_architecture_v1.md` (supersedes v0)
 - Latest CLI study: `02-cli_surface_study_v1.md` (supersedes v0)
 - Latest IR spec: `03-ir_spec_v0.md`, with `03-ir_spec_v0_host_facts.md` (status: accepted 2026-12-17); Lean specs, frozen, in `__design__/ir_spec/`
+- Latest profile format: `04-profile_format_v0.md` (status: accepted 2026-12-18, three review passes closed); Lean specs frozen in `__design__/profile_format/`
 - Latest notice: `00-agent_resources_expansion_notice_v0.md` (status: accepted, sequenced after the rework)
-- Current assessment: architecture v1 drafted for PI review, CLI direction (E″) agreed, IR types settled (v0, accepted); next is the profile-format design sitting, then the roadmap
+- Current assessment: architecture v1 drafted for PI review, CLI direction (E″) agreed, IR types settled (v0, accepted); profile format settled (v0, accepted); next is the roadmap
 
 ## Documents
 
@@ -29,3 +30,7 @@ Documents the near-future path for Hatch settled on 2026-08-01/02: strip the pac
 
 1. `03-ir_spec_v0.md` — the IR types: `ServerSpec`, values as templates of parts, codecs per (host, kind) under the projection law `decode(encode s) = π s`, places, plans; one rule for every move of an entry (a merge: source values win, the target keeps what the source leaves unset; `--replace` copies); decisions D1–D22, M1–M7, I1–I10, T1–T12; four cornerstones formalized in Lean (`__design__/ir_spec/`): projection with its move lens, template, write merge, plan
 2. `03-ir_spec_v0_host_facts.md` — companion: per-host locations, layouts, entry keys mapped to IR fields or bag keys, reference syntaxes, validation, open items, each fact cited; the concept table the D10 field list is computed from
+
+### Batch 04 (2026-12-18)
+
+1. `04-profile_format_v0.md` — the profile file: one TOML file per profile with `schema = 1` and `[servers.<name>]` tables in IR field names; values as one template string (`${VAR}`, `${VAR:-d}`, `${dir:project}`, `${host:expr}`, `$$`); a bare name in the profiles directory, a path as a place; defaults absent, canonical bytes, no provenance; `save` refuses new literal secrets (`--redact`, `--keep-secrets`), profile references stick; decisions P1–P8, N1–N10, VD1–VD3, RD1–RD3; two cornerstones in Lean (`__design__/profile_format/`): value syntax round trip and redaction keeping the merge's lens laws
