@@ -1,0 +1,46 @@
+# Finalize 0.9.0
+
+## Context
+
+Release unit U5 0.9.0, level L12 (the campaign's last level). Three sibling leaves on disjoint files: release metadata, user docs, agent-facing docs. Closing this level closes U5 and the campaign: run the landing procedure, which releases 0.9.0.
+
+## Goal
+
+Make the stripped package releasable as 0.9.0.
+
+## Pre-conditions
+
+- [ ] `retire_host_layer` and `retire_registry` done
+
+## Success Gates
+
+- ⬜ Every campaign success gate is met
+- ⬜ U5 landed by its PR and PyPI has 0.9.0
+
+## Status
+```mermaid
+graph TD
+    agent_docs[Agent-facing docs]:::planned
+    release_metadata[Release metadata]:::planned
+    user_docs[User docs]:::planned
+    classDef done       fill:#166534,color:#bbf7d0
+    classDef inprogress fill:#854d0e,color:#fef08a
+    classDef planned    fill:#374151,color:#e5e7eb
+    classDef amendment  fill:#1e3a5f,color:#bfdbfe
+    classDef blocked    fill:#7f1d1d,color:#fecaca
+```
+
+## Nodes
+| Node | Type | Status |
+|:-----|:-----|:-------|
+| `agent_docs.md` | 📄 Leaf Task | ⬜ Planned |
+| `release_metadata.md` | 📄 Leaf Task | ⬜ Planned |
+| `user_docs.md` | 📄 Leaf Task | ⬜ Planned |
+
+## Amendment Log
+| ID | Date | Source | Nodes Added | Rationale |
+|:---|:-----|:-------|:------------|:----------|
+
+## Progress
+| Node | Branch | Commits | Notes |
+|:-----|:-------|:--------|:------|

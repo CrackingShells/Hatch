@@ -1,0 +1,33 @@
+# Restore and backups
+
+**Goal**: `restore` puts back every file one command wrote, profiles included, and stops on a file changed since Hatch wrote it; `backups list` and `clean` manage the batches.
+**Pre-conditions**:
+- [ ] `cli_frame` done
+**Success Gates**:
+- ⬜ G11 passes, and was seen red before `restore` existed and under an injected restore that skips the hash check (Progress notes)
+- ⬜ Each verb's `--help` matches R02's appendix
+**References**: [R02 §Decisions, §Appendix](../../../../../../../../../__reports__/future_direction/02-cli_surface_study_v1.md) — decision 6, Q2, `backups clean`, `--json`; [R04 N7](../../../../../../../../../__reports__/future_direction/04-profile_format_v0.md); [R06 §The restore check, §Module and data layout, §Guards](../../../../../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — the per-file hash, `~/.hatch/backups/<batch-id>/`, G11
+
+## Step 1: Write G11 before the code
+**Goal**: Restore by batch is guarded through the CLI before it exists.
+**Implementation Logic**:
+`tests/guards/test_g11_restore.py`, `xfail(strict=True)` while the `restore` module is missing. In a temporary `HOME`, batches are written through `engine.execute` (L6), so G11 needs no sibling verb: a plan writing two host files and one writing a profile (N7). `restore --batch ID --yes` puts every file back byte for byte; after a hand edit to one host file, restore restores the other, shows the difference for the edited one, leaves it as edited, and exits 1 (R02's mock: "1 restored, 1 stopped"); with `--force` it restores both. Expected bytes are the files as they were before each command.
+**Deliverables**: `tests/guards/test_g11_restore.py`: `test_g11_restore_batch`, `test_g11_stops_on_outside_edit`
+**Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g11_restore.py` (expected: FAIL)
+**Commit**: `test(cli): guard restore by batch and its edit check`
+
+## Step 2: Restore files
+**Goal**: Users undo one command everywhere, or one host's last write, without overwriting a later edit.
+**Implementation Logic**:
+`hatch/cli/verbs/restore_backups.py` implements `restore [HOSTS] [--batch ID] [--force] [--dry-run] [--yes]` (`undo`). A bare host means its user scope, `:scope` names another, and `--batch` excludes a host list; nothing is inferred (Q2). Before asking, it prints each file, its backup time and the command that wrote it (the batch's argv). For each `Written`, the current file's sha256 is compared with the recorded one; a difference shows the current file against the backup and stops that file unless `--force`; the others are restored, and any stopped file makes the exit code 1. Files are restored with the file layer's atomic write. Profile files in the batch are restored too (N7). A file written with `--no-backup` cannot be restored and is listed as such. The old `~/.hatch/mcp_host_config_backups/` is not read.
+**Deliverables**: `hatch/cli/verbs/restore_backups.py`: `run_restore`
+**Consistency Checks**: `uv run pytest tests/guards/test_g11_restore.py` (expected: PASS)
+**Commit**: `feat(cli): restore the files a command wrote`
+
+## Step 3: List and clean backups
+**Goal**: Users find batch ids and keep the backup directory bounded.
+**Implementation Logic**:
+In `hatch/cli/verbs/restore_backups.py`, `backups list [HOSTS] [--json]` (`ls`) groups backups by batch, newest first, with time, command and files; `backups clean [--older-than DAYS] [--keep N] [--dry-run]` deletes whole batches only, never part of one, and prints what it removed.
+**Deliverables**: `hatch/cli/verbs/restore_backups.py`: `run_backups_list`, `run_backups_clean`
+**Consistency Checks**: `uv run pytest -q` (expected: PASS)
+**Commit**: `feat(cli): list and clean backup batches`
