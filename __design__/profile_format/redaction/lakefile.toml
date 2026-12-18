@@ -1,0 +1,9 @@
+name = "redaction"
+defaultTargets = ["Redaction"]
+
+[[lean_lib]]
+name = "Redaction"
+
+[[require]]
+name = "projection"
+path = "../../ir_spec/projection"

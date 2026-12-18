@@ -1,0 +1,244 @@
+# Intent form: redaction on save (profile format v0, cornerstone b of 2).
+#
+# Request: the PI's decisions in the profile format sitting of 2026-12-18, recorded in
+# __reports__/future_direction/04-profile_format_v0.md. The ones this cornerstone carries:
+#   P4  by default save refuses a detected literal secret; it names each one (server, concept,
+#       key, never the value), writes nothing, and asks for --redact (turn it into a reference) or
+#       --keep-secrets (store the literal); the two flags are exclusive.
+#   P5  when the profile entry already holds a reference at that key, a plain save keeps the
+#       profile's value and notes it; it refuses only on new secrets. save = put ∘ redact, so
+#       the lens laws are kept.
+#   D18 save --replace copies the source exactly (03-ir_spec_v0, M7).
+#   P8  the Lean proves that redaction keeps the lens laws.
+#   R01 invariant 8: profiles store references; literal secrets only when explicitly given.
+# The merge itself is the IR's (__design__/ir_spec/projection, `put`, decisions D18, M5).
+# Lines born `stated` quote those decisions. Lines born `inferred` are this sitting's reading,
+# to be acked with the report.
+
+# --- Q1: what does it let us distinguish? --------------------------------------
+
+[[line]]
+id = "R1"
+question = "Q1"
+zone = "formal"
+text = "Which places hold secrets, which values hold literal secret text, and how a literal becomes a reference are given facts, not part of the rule; the default text of a reference counts as literal text; a derived value holds no literal and the transport is never a secret place."
+origin = "inferred"
+status = "resolved"
+decision = "RD1"
+traces_to = ["Secrets", "Secrets.derive_ref", "Secrets.secret_tr"]
+
+[[line]]
+id = "R2"
+question = "Q1"
+zone = "formal"
+text = "Where the host entry holds no literal secret, save uses the host entry's value as the merge would."
+origin = "inferred"
+status = "resolved"
+traces_to = ["hit", "Redacted.clean"]
+
+[[line]]
+id = "R3"
+question = "Q1"
+zone = "formal"
+text = "Where the host entry holds a literal secret and the profile entry holds a reference there, the profile's reference is kept: under a plain save (P5), and under --redact and --keep-secrets too (RD4)."
+origin = "inferred"
+status = "resolved"
+decision = "RD4"
+traces_to = ["sticky", "Redacted.stuck", "example_sticky", "example_keep_sticky"]
+
+[[line]]
+id = "R4"
+question = "Q1"
+zone = "formal"
+text = "A literal secret the host shows as the profile's own value (stored by an earlier --keep-secrets) is not new: in every mode it is neither refused nor redacted."
+origin = "open"
+status = "resolved"
+decision = "RD3"
+traces_to = ["kept", "Redacted.known", "example_known", "example_redact_known"]
+
+[[line]]
+id = "R12"
+question = "Q1"
+zone = "formal"
+text = "A new literal secret is one the host entry holds that is neither kept by R3 nor by R4; a rotated literal is new."
+origin = "inferred"
+status = "resolved"
+traces_to = ["finding", "findings", "mem_findings", "example_rotated"]
+
+[[line]]
+id = "R13"
+question = "Q1"
+zone = "formal"
+text = "With --redact a new literal secret is replaced by the derived reference; with --keep-secrets it is stored as it is (P4)."
+origin = "stated"
+status = "resolved"
+traces_to = ["Mode", "Redacted.redacted", "Redacted.stored", "example_redact", "example_keep"]
+
+# --- Q2: what should follow from it, and what must not? -------------------------
+
+[[line]]
+id = "R11"
+question = "Q2"
+zone = "formal"
+text = "Without --keep-secrets, every literal secret in the saved profile entry is the profile entry's own: the same value under merge, and the profile's value or the host's rendering of it under --replace (R01 invariant 8)."
+origin = "stated"
+status = "resolved"
+traces_to = ["no_new_literal", "model_no_new_literal", "no_new_literal_replace", "model_no_new_literal_replace", "rm_lit", "put_cases"]
+
+[[line]]
+id = "R14"
+question = "Q2"
+zone = "formal"
+text = "Non-theorems: a save that lets a host value overwrite the profile's reference, one that refuses a literal the profile already holds, one that drops a secret under --redact, one that writes a literal under a plain save, one whose --redact also rewrites literals the profile holds, and a --replace that copies the host entry without redaction all fail the spec."
+origin = "inferred"
+status = "resolved"
+traces_to = ["noSticky_excluded", "noKnown_excluded", "dropSecret_excluded", "plainWrites_excluded", "replaceCopies_excluded", "redactsHeld_excluded", "redactsHeld", "noSticky", "noKnown", "dropSecret", "plainWrites", "replaceCopies", "saveWith", "findWith", "redactWith"]
+
+[[line]]
+id = "R15"
+question = "Q2"
+zone = "rationale"
+text = "Secret detection by name, the naming of derived variables, the Bearer/Basic scheme and the refusal on colliding derived names (which can happen under --redact) are per-key facts (N9); they are tested in the codec, not proved, and are not part of the refusal proved here."
+origin = "inferred"
+status = "resolved"
+
+# --- Q3: what does it assume about the world? -----------------------------------
+
+[[line]]
+id = "R16"
+question = "Q3"
+zone = "formal"
+text = "A host never makes literal secret text out of a value that holds none: it may drop a value or a reference's default, but never resolves a reference."
+origin = "inferred"
+status = "resolved"
+decision = "RD2"
+traces_to = ["NoNewLit", "TH0_noNewLit"]
+
+[[line]]
+id = "R17"
+question = "Q3"
+zone = "formal"
+text = "The host entry saved is one decoded from its host: carried by it, well formed, with a transport (line P6 of the projection)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["carried_at", "rm_wf", "rm_tr", "rm_isSome", "hit_ne_tr", "hit_some", "sticky_some"]
+
+# --- Q4: does it have a witness and a non-witness? ------------------------------
+
+[[line]]
+id = "R18"
+question = "Q4"
+zone = "formal"
+text = "Redacting the host entry against the profile entry, then merging, satisfies the spec."
+origin = "inferred"
+status = "resolved"
+traces_to = ["redactModel", "modelSave", "model", "redaction_exists", "rm_redacted"]
+
+# --- Q5: what is its role? -------------------------------------------------------
+
+[[line]]
+id = "R19"
+question = "Q5"
+zone = "rationale"
+text = "The refusal and the stickiness are load-bearing: they keep secrets out of profiles that go to git. The three modes are the CLI's flags; the exact words of the refusal are provisional."
+origin = "inferred"
+status = "resolved"
+
+# --- Q6: state and time ----------------------------------------------------------
+
+[[line]]
+id = "R20"
+question = "Q6"
+zone = "rationale"
+text = "A save depends only on its mode, the --replace switch, the host, the profile entry and the host entry; the profile entry is the only memory of earlier saves."
+origin = "inferred"
+status = "resolved"
+
+# --- Q7: relations between calls -------------------------------------------------
+
+[[line]]
+id = "R6"
+question = "Q7"
+zone = "formal"
+text = "A save that does not refuse writes the merge of the redacted host entry into the profile entry: save = put ∘ redact (P5)."
+origin = "stated"
+status = "resolved"
+traces_to = ["SaveLaw.saved", "write", "put_at", "bind_id_carry", "write_cases"]
+
+[[line]]
+id = "R23"
+question = "Q7"
+zone = "formal"
+text = "save --replace redacts the host entry against the profile entry, refusing as a merge does, then copies the redacted entry: the profile's references still stick, and everything else the profile held at that entry goes."
+origin = "open"
+status = "resolved"
+decision = "RD5"
+traces_to = ["write", "Cand", "example_replace", "example_replace_refuse"]
+
+[[line]]
+id = "R9"
+question = "Q7"
+zone = "formal"
+text = "Saving the same host entry twice is saving it once, in every mode, with or without --replace (P5, P8)."
+origin = "stated"
+status = "resolved"
+traces_to = ["save_twice", "model_save_twice", "resave_at", "refuses_false", "findings_nil"]
+
+[[line]]
+id = "R10"
+question = "Q7"
+zone = "formal"
+text = "Saving by merge right after an apply writes nothing and notes nothing, in every mode, even when the profile holds a kept literal (P5, P8). Saving with --replace after an apply drops what the host cannot hold, as D18 says."
+origin = "stated"
+status = "resolved"
+traces_to = ["apply_then_save", "model_apply_then_save"]
+
+# --- Q8: observable and free -----------------------------------------------------
+
+[[line]]
+id = "R5"
+question = "Q8"
+zone = "formal"
+text = "A plain save with a new literal secret writes nothing and names every new literal secret, in the universe's concept order, which is IR order (P4)."
+origin = "stated"
+status = "resolved"
+traces_to = ["refuses", "SaveLaw.refused", "refusal_names", "model_refusal", "refuses_of_finding", "no_finding", "example_refuse"]
+
+[[line]]
+id = "R7"
+question = "Q8"
+zone = "formal"
+text = "A save that does not refuse notes every place where redaction changed the host entry: the stuck references and the redacted literals."
+origin = "inferred"
+status = "resolved"
+traces_to = ["changed", "Outcome", "redacted_unique"]
+
+[[line]]
+id = "R8"
+question = "Q8"
+zone = "formal"
+text = "Nothing is free: any two implementations return the same outcome for every save."
+origin = "inferred"
+status = "resolved"
+traces_to = ["redaction_unique", "save_is_model", "RedactionSpec", "SaveLaw", "Redacted"]
+
+# --- Q9: budgets -----------------------------------------------------------------
+
+[[line]]
+id = "R21"
+question = "Q9"
+zone = "rationale"
+text = "No budget: one pass over the concepts of one server."
+origin = "inferred"
+status = "resolved"
+
+# --- examples' scaffolding -------------------------------------------------------
+
+[[line]]
+id = "R22"
+question = "Q2"
+zone = "formal"
+text = "The examples run on the projection's small universe, with one secret place and a literal threshold."
+origin = "inferred"
+status = "resolved"
+traces_to = ["S0", "e3", "isRefused", "isSaved"]

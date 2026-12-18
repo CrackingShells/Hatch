@@ -1,0 +1,18 @@
+{
+  "files": {
+    "Redaction.lean": "b854acdb96114181f2002db79e1fff7cf8b3c52c6488647fae95ca9a60c7b67f",
+    "decisions.toml": "09f0ec1e2746dc6807b38cb923ddc08cbaf314a9632b2bb33734c6b1bbc7626b",
+    "intent.toml": "11049fc1318f1e3399bc9965b9c84aec16597f69a95a7172cde4819e2d0291c4",
+    "lake-manifest.json": "582571a066dd18afd55c2b620562fa728b59731fa57bd4e31e01fab8c541cc01",
+    "lakefile.toml": "5af31c782d9ffd675c7242d894350098a6589490020e5e8d7c20d8e4b5a23e83",
+    "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "spec.toml": "3a738d606fda12f388289b689e53a887c870592114333472a0b754d4d4539ac8"
+  },
+  "decisions": [
+    "RD1",
+    "RD2",
+    "RD3",
+    "RD4",
+    "RD5"
+  ]
+}

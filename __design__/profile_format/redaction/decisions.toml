@@ -1,0 +1,41 @@
+# Decision log: redaction on save.
+#
+# The PI's sitting decisions (P4, P5, P8) and R01 invariant 8 are the request and are quoted in
+# intent.toml. This log holds the choices the request did not make. Their holder is the profile
+# format sitting (Claude, with the design delegated by the PI); each is acked or overturned by the
+# PI with 04-profile_format_v0.md.
+
+[[decision]]
+id = "RD1"
+kind = "assumption"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "Secret places are modelled as concepts, and detection, literal-ness and naming as given functions (`Secrets`). The per-key rules (env keys and header names matching TOKEN|SECRET|KEY|PASSWORD|PASS|AUTH|CREDENTIAL, Authorization, Proxy-Authorization, Cookie, oauth.client_secret; the Bearer/Basic scheme kept; `${K}` for an env key, `${S_H}` for a header) are N9 in the report and are tested in the codec, as D8 keeps host syntaxes out of the projection. Each env key and header name is its own concept, as bag keys are in the projection (line P2 there), so the rule is stated per key. The two side conditions hold of N9: a derived value is `${NAME}` with at most a scheme in front, which holds no literal secret text (`derive_ref`), and the transport is not a credential-named key (`secret_tr`). Instance: `S0`."
+taken = 2026-12-18
+
+[[decision]]
+id = "RD2"
+kind = "assumption"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "A host never makes literal secret text out of a value that holds none (`NoNewLit`). By the host facts (03-ir_spec_v0_host_facts.md, Table 1), a host either keeps a template's references in its own syntax, rewrites a default it cannot hold (D13: the reference stays, the default goes), or drops a value it cannot print (T7). Dropping a default can turn a literal into a non-literal (RD1 counts default text as literal), and that is allowed; nothing turns a reference into literal text, because Hatch never resolves references (N10). It holds of a codec that reads back what it writes (A3): Claude Code writes DirRef(project) as `${CLAUDE_PROJECT_DIR:-.}` and reads that form back as DirRef(project), not as an env reference with a literal default (review F18). It is needed only for apply-then-save (R10): without it a host could show a profile's reference as a literal, and a plain save would refuse a value the user never typed. Saving twice (R9) needs no assumption on literals. Instance: `TH0_noNewLit`. Review 2026-12-18 (F4) weakened it from 'a host keeps a value literal or not as it was', which fails for hosts that drop defaults once defaults count as literal."
+taken = 2026-12-18
+
+[[decision]]
+id = "RD3"
+kind = "ambiguity"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "P4 says a plain save refuses a detected literal secret, and P5 makes only new secrets refused. The request does not say whether a literal the profile already holds (stored with --keep-secrets) is new. Read as not new, in every mode: the host shows the profile's own value, compared as the merge compares (`compat`), so the save neither refuses nor redacts it, and the merge keeps the profile's value. --redact acts only on what a plain save would refuse. The other readings fail: treating it as new makes every save after a --keep-secrets refuse and breaks apply-then-save (R10); redacting it under --redact (tried after review F3, withdrawn after review F13) rewrites a value the name heuristic matched and the user chose to keep (`TOKENIZERS_PARALLELISM=false`), with no per-key way out, and breaks R10 under --redact. The way back from --keep-secrets is one edit of the profile, the literal replaced by `${NAME}`, which then sticks. A literal that differs from the profile's (a rotated key) is new and is refused, so the user decides again whether it goes to git."
+taken = 2026-12-18
+
+[[decision]]
+id = "RD4"
+kind = "ambiguity"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "P5 says a plain save keeps the profile's reference; it does not say what --keep-secrets does there. Read as: the reference sticks in every mode. --keep-secrets is about new literals (P4): it lets a literal the profile does not cover reach the profile, it does not ask to overwrite a reference the user already chose. A user who wants the literal in place of the reference edits the profile or uses --replace after removing the reference. The other reading would make `save --keep-secrets` after `apply` overwrite references wherever a host shows a literal, which no host does (RD2), so the two readings differ only when the user typed a literal into the host by hand. Found by review 2026-12-18 (F2)."
+taken = 2026-12-18
+
+[[decision]]
+id = "RD5"
+kind = "ambiguity"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "D18 says --replace copies the source exactly; P4 and R01 invariant 8 say a literal secret never reaches a profile unasked. The request does not say which wins. Read as: --replace copies the redacted host entry. It refuses on a new literal as a merge does, and the profile's references stick, so `save --replace` cannot write a literal a plain save would refuse. 'Exactly' then means: nothing of the profile's entry survives that the host entry does not show, except the references the profile chose for secrets. The other reading (copy the raw host entry) would let `--replace` bypass the refusal, which no flag but --keep-secrets may do. This qualifies D18 ('copies the host exactly') and R02's `save --help` text for --replace: both hold except at a secret place where the profile holds a reference. There, even `save --replace --keep-secrets` keeps the reference, and `diff HOST PROFILE` afterwards still shows `~` at that place, the reference against the host's literal. To store the literal, the user removes the reference from the profile first. Found by review 2026-12-18 (F1, F14)."
+taken = 2026-12-18

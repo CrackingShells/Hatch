@@ -1,0 +1,229 @@
+# Intent form: the value syntax of a profile file (profile format v0, cornerstone a of 2).
+#
+# Request: the PI's decisions in the profile format sitting of 2026-12-18, recorded in
+# __reports__/future_direction/04-profile_format_v0.md. The ones this cornerstone carries:
+#   P2  a Value is one string in a template syntax, the one the CLI accepts and show/diff print:
+#       ${VAR} and ${VAR:-default} are EnvRef, ${dir:project} and ${dir:home} are DirRef,
+#       ${<host-id>:<expr>} is HostRef, $$ is a literal $ and the printer escapes every literal $,
+#       inside a default or an expression $$ is $ and $} is }, a lone $ is a load error.
+#   P8  the Lean proves the value-syntax round trip; the TOML layer is tested, not proved.
+#   N4  the same profile always gives the same bytes.
+# The value itself is the template of cornerstone 2 of the IR spec (__design__/ir_spec/template).
+# Lines born `stated` quote those decisions. Lines born `inferred` are this sitting's reading,
+# to be acked with the report.
+
+# --- Q1: what does it let us distinguish? --------------------------------------
+
+[[line]]
+id = "V1"
+question = "Q1"
+zone = "formal"
+text = "`${NAME}` reads as an environment reference without a default, and `${NAME:-text}` as one with the default `text` (P2)."
+origin = "stated"
+status = "resolved"
+traces_to = ["lex", "example_bearer", "example_default"]
+
+[[line]]
+id = "V2"
+question = "Q1"
+zone = "formal"
+text = "`$$` in literal text reads as one `$`; inside a reference `$` followed by a character the printer escapes there (`$` and `}` everywhere, `:` in a name, `-` in a host expression) reads as that character (P2, VD1)."
+origin = "stated"
+status = "resolved"
+traces_to = ["lex", "nameSp", "dfltSp", "exprSp", "example_price"]
+
+[[line]]
+id = "V3"
+question = "Q1"
+zone = "formal"
+text = "`${dir:project}` and `${dir:home}` read as the two directory references (P2)."
+origin = "stated"
+status = "resolved"
+traces_to = ["refAtom", "example_dir"]
+
+[[line]]
+id = "V4"
+question = "Q1"
+zone = "formal"
+text = "`${<host>:<expr>}` under any name other than `dir` reads as a host reference to that host with that expression (P2)."
+origin = "stated"
+status = "resolved"
+traces_to = ["refAtom", "example_host"]
+
+[[line]]
+id = "V4b"
+question = "Q3"
+zone = "formal"
+text = "`${dir:<expr>}` with an expression other than `project` or `home` is a load error."
+origin = "inferred"
+status = "resolved"
+traces_to = ["refAtom"]
+
+[[line]]
+id = "V10"
+question = "Q1"
+zone = "formal"
+text = "The parser returns a value exactly when that value is in normal form and the grammar reads the string as its meaning, so a string has at most one value and a split of literals is never a second one."
+origin = "inferred"
+status = "resolved"
+traces_to = ["SyntaxSpec.parse_iff", "fromAtoms", "sem_fromAtoms", "fromAtoms_sem", "sem_toPart"]
+
+[[line]]
+id = "V11"
+question = "Q1"
+zone = "formal"
+text = "A name holding `:`, `$` or `}`, and a host expression starting with `-`, are written escaped, so every environment variable name a host accepts can be written."
+origin = "open"
+status = "resolved"
+decision = "VD1"
+traces_to = ["nameSp", "escExpr", "lex_name", "lex_colon", "example_colon_name", "example_dash_expr"]
+
+# --- Q2: what should follow from it, and what must not? -------------------------
+
+[[line]]
+id = "V12"
+question = "Q2"
+zone = "formal"
+text = "A literal `$` right before a reference is written so that both survive (`a$` then `${X}` is `a$$${X}`)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["example_dollar_before_ref", "escOnlyBrace_excluded"]
+
+[[line]]
+id = "V13"
+question = "Q2"
+zone = "formal"
+text = "Non-theorem: `$VAR` reads as a reference. It must not: it is a load error, unlike in Gemini's syntax."
+origin = "inferred"
+status = "resolved"
+traces_to = ["example_dollar_var", "dollarVar_excluded"]
+
+[[line]]
+id = "V14"
+question = "Q2"
+zone = "rationale"
+text = "The TOML layer around the strings (tables, key order, nesting) is not in scope here; it is tested against tomllib and tomli-w (P8)."
+origin = "stated"
+status = "resolved"
+
+# --- Q3: what does it assume about the world? -----------------------------------
+
+[[line]]
+id = "V5"
+question = "Q3"
+zone = "formal"
+text = "A `$` that starts neither `$$` nor `${`, including a `$` at the end of the string, is a load error (P2)."
+origin = "stated"
+status = "resolved"
+traces_to = ["lone_dollar_rejected", "trailing_dollar_rejected"]
+
+[[line]]
+id = "V15"
+question = "Q3"
+zone = "formal"
+text = "The values printed are the normal values with no empty name and no host reference to a host named `dir`; every value the parser returns is one of them."
+origin = "inferred"
+status = "resolved"
+decision = "VD3"
+traces_to = ["wfV", "wfAtom", "refAtom_wf", "envAtom_wf", "close_wf", "lex_wf", "parse_wf"]
+
+# --- Q4: does it have a witness and a non-witness? ------------------------------
+
+[[line]]
+id = "V16"
+question = "Q4"
+zone = "formal"
+text = "The grammar's own printer and parser satisfy the spec."
+origin = "inferred"
+status = "resolved"
+traces_to = ["model", "syntax_exists", "close_some"]
+
+[[line]]
+id = "V17"
+question = "Q4"
+zone = "formal"
+text = "Plausible wrong implementations are rejected: a printer escaping `$` only before `{` within a literal, one leaving `}` unescaped in a default, one leaving `:` unescaped in a name, one escaping more than the grammar needs, and a reader taking `$` before any character as that character."
+origin = "inferred"
+status = "resolved"
+traces_to = ["escOnlyBrace_excluded", "rawDefault_excluded", "rawName_excluded", "overEscape_excluded", "escOnlyBrace", "escOnlyBracePart", "escOnlyBraceImpl", "rawDefaultImpl", "rawNameImpl", "overEscapeImpl", "dollarVarImpl", "lenient_excluded", "lenientImpl"]
+
+# --- Q5: what is its role? -------------------------------------------------------
+
+[[line]]
+id = "V18"
+question = "Q5"
+zone = "rationale"
+text = "The grammar is load-bearing: profiles in git, the CLI's --env and show/diff all use it. Text as a list of characters is provisional; the codec works on Python str."
+origin = "inferred"
+status = "resolved"
+
+# --- Q6: state and time ----------------------------------------------------------
+
+[[line]]
+id = "V19"
+question = "Q6"
+zone = "rationale"
+text = "Printing and parsing are pure functions of one value or one string; nothing depends on earlier calls (the signature of Impl)."
+origin = "inferred"
+status = "resolved"
+
+# --- Q7: relations between calls -------------------------------------------------
+
+[[line]]
+id = "V7"
+question = "Q7"
+zone = "formal"
+text = "A value in scope (normal, no empty name, no host reference to a host named `dir`, line V15) written then read is the same value (P8)."
+origin = "stated"
+status = "resolved"
+traces_to = ["SyntaxSpec.print_reads_back", "round_trip", "lex_render", "lex_renderAtom", "lex_dflt", "lex_expr", "renderAtom", "render", "esc", "open_", "dirName", "projectName", "homeName"]
+
+[[line]]
+id = "V9"
+question = "Q7"
+zone = "formal"
+text = "A canonical string read then written is the same string, so a profile Hatch wrote is rewritten byte for byte (N4)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["print_parse"]
+
+# --- Q8: observable and free -----------------------------------------------------
+
+[[line]]
+id = "V6"
+question = "Q8"
+zone = "formal"
+text = "The printer writes the canonical string: every literal `$` doubled and nothing escaped that the grammar does not need (N4)."
+origin = "open"
+status = "resolved"
+decision = "VD2"
+traces_to = ["SyntaxSpec.print_canon", "canon", "dfltSp"]
+
+[[line]]
+id = "V8"
+question = "Q8"
+zone = "formal"
+text = "Nothing is free: any two implementations parse every string alike and print every value in scope alike."
+origin = "inferred"
+status = "resolved"
+traces_to = ["syntax_unique", "Impl", "St", "s"]
+
+# --- Q9: budgets -----------------------------------------------------------------
+
+[[line]]
+id = "V20"
+question = "Q9"
+zone = "rationale"
+text = "No budget: values are short strings, and the grammar is linear in their length."
+origin = "inferred"
+status = "resolved"
+
+[[line]]
+id = "V21"
+question = "Q2"
+zone = "formal"
+text = "Inside a reference, a `$` before a character the printer never escapes there is a load error, and so is a reference with an empty name: `${X:-${Y}}`, `${X:-pa$ss}`, `${}`, `${:x}` are never read silently."
+origin = "inferred"
+status = "resolved"
+decision = "VD4"
+traces_to = ["stray_escape_rejected", "envAtom", "refAtom", "example_nested_rejected", "example_empty_name_rejected"]

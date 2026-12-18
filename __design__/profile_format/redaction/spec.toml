@@ -1,0 +1,10 @@
+# Spec manifest for redaction on save. Fields: formalizing-specs assets/spec-manifest.schema.md.
+
+module = "Redaction"
+spec = "Redaction.RedactionSpec"
+model = "Redaction.model"
+existence = "Redaction.redaction_exists"
+uniqueness = "Redaction.redaction_unique"
+freedom = []
+files = ["Redaction.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain"]
+axiom_exceptions = []

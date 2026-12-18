@@ -1,0 +1,9 @@
+name = "value_syntax"
+defaultTargets = ["ValueSyntax"]
+
+[[lean_lib]]
+name = "ValueSyntax"
+
+[[require]]
+name = "template"
+path = "../../ir_spec/template"
