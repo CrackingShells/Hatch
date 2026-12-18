@@ -28,6 +28,8 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
+# roadmap levels may be named build (dirtree-rdm depth directories)
+!__roadmap__/**/build/
 develop-eggs/
 dist/
 downloads/

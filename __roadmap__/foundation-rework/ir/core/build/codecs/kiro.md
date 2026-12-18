@@ -1,0 +1,46 @@
+# Kiro codec
+
+**Goal**: Kiro entries decode to the IR and encode back through `hatch/codecs/kiro.py`, so a server disabled on Kiro stays disabled on every host and Kiro's denied tools reach every host that can deny tools (the verified F1 bug), and G1's `kiro` rows turn green.
+**Pre-conditions**:
+- [ ] `codec_registry` done; G1's `kiro` rows expected-fail
+**Success Gates**:
+- ⬜ G1 passes for `kiro`, fixture rows and generated rows
+- ⬜ G1's `kiro` rows were seen red before the codec existed and under the injected bug of step 3 (Progress notes)
+- ⬜ PR2 and PR3 are answered in `__reports__/foundation_rework/03-kiro_codec_findings_v0.md`
+**References**: [R05 §kiro](../../../../../../__reports__/future_direction/03-ir_spec_v0_host_facts.md#kiro) — locations, entry keys, transport rule, reference syntax, codec-leaf facts, open items; [R01 §Defects](../../../../../../__reports__/future_direction/01-foundation_rework_architecture_v1.md) — F1 (synonyms dropped: Kiro `disabled: true` arrives enabled on Codex and OpenCode, `disabledTools` lost), D2, D3, D13; [R03 §Decisions](../../../../../../__reports__/future_direction/03-ir_spec_v0.md) — D6, D9, D22, I2, T10, A3, F1; [R06 §Probes, §Trust boundaries and fixtures, §Host detection, §Shared-concept observations](../../../../../../__reports__/future_direction/05-roadmap_design_v1.md); `hatch/mcp_host_config/strategies.py` — `KiroHostStrategy.is_host_available`, ported verbatim
+
+## Step 1: Probe the host
+**Goal**: The open items that decide this codec are answered, and the shapes of the PI's real file are known.
+**Implementation Logic**:
+PR2: answer each open item of R05 §kiro that the codec depends on: unknown-key handling and name constraints; whether `${VAR}` expands outside `env` and `headers` (in `command`, `args`, `url`), with defaults, escapes and undefined variables; the `type` values and SSE; whether comments parse; whether `env` is honoured on a remote entry; whether `timeout` is read by the IDE or only the CLI. Answer from the installed version, run in a temporary `HOME`, or from the host's docs or source, citing in the companion's form. For each item, the codec implements the behavior or leaves it out, and the report says which and why. For D22, what ``oauth.mode = "enterprise"`` means on this host: if it is the IR's `enterprise_managed`, keep the mapping; if not, the key moves back to `extensions.kiro` and the report says so.
+
+PR3: copy `~/.kiro/settings/mcp.json` and any `.kiro/settings/mcp.json` the PI names to a temporary directory, read-only, and record only key shapes: which keys, layouts and dialects occur, and which keys would ride in the bag. Never a value. No file under the real home is written.
+
+A key two hosts mean the same way, kept in both bags, gets an `observation` report and a line on the reminder "Hatch IR: shared-concept candidates"; the IR types do not change here. This exemplar also records, in its Progress notes, any helper it added to `hatch/codecs/common.py`, so the other eleven leaves can rely on it. Sibling leaves do not edit `__reports__/foundation_rework/README.md`; the level's merge lists the reports.
+**Deliverables**: `__reports__/foundation_rework/03-kiro_codec_findings_v0.md`
+**Consistency Checks**: every open item of R05 §kiro is answered in the report or named as still open with the codec's choice (expected: PASS)
+**Commit**: `report(foundation-rework): answer the Kiro codec's open items`
+
+## Step 2: Add the fixture rows
+**Goal**: G1 has real-shaped Kiro rows, written by hand from the companion and PR3.
+**Implementation Logic**:
+`tests/test_data/codecs/kiro.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/kiro/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a stdio entry with `disabled: true`, `disabledTools` and `autoApprove: ["*"]` (decodes to `enabled = False`, a deny list and `AllTools`); a remote entry with `headers` holding `${VAR}`, `timeout`, `timeoutMs` and `requestTimeout` (`timeout` wins for `startup_ms`); an `oauth` block with `mode: enterprise` and scopes under the top-level `oauthScopes`, `oauth.oauthScopes` and `oauth.scopes` (the top-level one wins on read); an `oauth.mode: auto` that rides in the bag; an unknown key that rides in the bag; the project file beside the user file.
+
+The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
+**Deliverables**: `tests/test_data/codecs/kiro.py`: `ROWS`; `tests/test_data/codecs/kiro/`
+**Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k kiro` (expected: FAIL)
+**Commit**: `test(codecs): add Kiro fixture rows from the host facts`
+
+## Step 3: Write the codec
+**Goal**: Kiro reads and writes through the IR, and every loss it causes is stated.
+**Implementation Logic**:
+`hatch/codecs/kiro.py`: `build(platform)` returns the codec. `scopes`: user and project (the agent level is a non-goal, I1). `locate(address)`: user `~/.kiro/settings/mcp.json`, project `<dir>/.kiro/settings/mcp.json`, table pointer `mcpServers`, one layout; a note when PR2 finds a walk-up. `native_name`: names with `:` are refused, since Kiro's permissions read `server:tool` (unless PR2 settles otherwise). One `FieldMap` per transport from R05's entry keys, each field with its `Syntax` and its printer and parser from `template`: `${VAR}` in `env` and `headers` only, no defaults unless PR2 finds them; elsewhere no references, so an `EnvRef` there drops the value as a stated loss (T7). Transport rule: local if `command`, remote if `url`; `type` is never written, and a remote decodes to `protocol = auto` unless PR2 finds a label. Unknown keys decode into `extensions.kiro` and encode back unchanged (D6, A2). `is_available()` ported verbatim from `KiroHostStrategy.is_host_available`, per platform (T5).
+
+Host facts the codec honours: `disabled` is `enabled` inverted; `autoApprove: ["*"]` is `AllTools`, names otherwise; `disabledTools` is `deny`; `timeout` and `timeoutMs` are `startup_ms` (`timeout` wins on read; only `timeout` is written), `requestTimeout` is `tool_ms`, all whole ms (I2), defaults never written (T10); write the top-level `oauthScopes` only; `oauth.mode: enterprise` is `enterprise_managed` (D22, per PR2), other modes stay in the bag, and the IR field wins over a conflicting bag value, stated.
+
+Left alone, outside the entry (D4): `identityProvider` in the user file; agent files and their `includeMcpJson`; the IDE setting for approved environment variables; stored credentials.
+
+Then inject a field map that copies `disabled` into `enabled` without inverting it, see G1's `kiro` rows go red, revert it, and record it in the Progress notes.
+**Deliverables**: `hatch/codecs/kiro.py`: `build`, `KiroCodec`, `FIELDS`
+**Consistency Checks**: `uv run pytest tests/guards/test_g1_projection.py -k kiro` (expected: PASS)
+**Commit**: `feat(codecs): read and write Kiro entries through the IR`

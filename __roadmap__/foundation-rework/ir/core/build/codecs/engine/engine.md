@@ -1,0 +1,42 @@
+# Engine
+
+**Goal**: Places and verbs become plans, and plans become one written batch per command, with every refusal made before any file is touched and one host's failure never aborting the others.
+**Pre-conditions**:
+- [ ] Every codec leaf done (U3 landed)
+**Success Gates**:
+- ⬜ G12 passes, and was seen red before `resolve_places` existed and under an injected resolution of relative paths against the shell's directory (Progress notes)
+- ⬜ `hatch/engine.py` imports nothing from `hatch.mcp_host_config`, `hatch.environment_manager` or `hatch.cli`
+- ⬜ G3's old copy rows and every O guard still pass
+**References**: [R02 §Decisions](../../../../../../../__reports__/future_direction/02-cli_surface_study_v1.md) — 2, 3, 4, Q1, Detection; [R03 §Places, codecs and plans, §Error model](../../../../../../../__reports__/future_direction/03-ir_spec_v0.md) — I6, I8, T6, D11, D16; [R04 §Decisions](../../../../../../../__reports__/future_direction/04-profile_format_v0.md) — P3, N1, N7, N11; [R01 §Invariants](../../../../../../../__reports__/future_direction/01-foundation_rework_architecture_v1.md) — Inv 1, Inv 2; [R06 §Guards](../../../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — G12
+
+## Step 1: Write G12 before the code
+**Goal**: Resolving places is guarded through the engine's interface before it exists.
+**Implementation Logic**:
+`tests/guards/test_g12_places.py`, `xfail(strict=True, reason="G12 before hatch.engine")`, one test parameterized over place classes, each run in a temporary `HOME` with a temporary project directory and stub installed hosts: a host id (user scope for a write, user plus project plus local for a read); `HOST:SCOPE`; `HOST:*`; `all`, `all:project`, `all:*` (installed hosts only, hosts without the scope skipped and listed); a profile name; a profile path relative to `-C` (N11); a host id that is not installed. Refusal rows, each asserting that no file was created or changed: a scope the host lacks (`lmstudio:project`); `cursor:project` with `-C ~`, which is the user file (I6); Claude Code's and Copilot's project scopes targeted together, one file (I6, T11); `save --as cursor` (a profile named after a host, N1); an unknown name that reads as a missing profile. Expected resolutions are written by hand from R02 and R05.
+**Deliverables**: `tests/guards/test_g12_places.py`: `PLACE_ROWS`, `REFUSAL_ROWS`, `test_g12_resolve`, `test_g12_refuse`
+**Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g12_places.py` (expected: FAIL)
+**Commit**: `test(engine): guard place resolution and refusals`
+
+## Step 2: Resolve places
+**Goal**: Every verb gets the same resolution of its places, refusals included.
+**Implementation Logic**:
+`hatch/engine.py`: `resolve_places(texts, *, directory, profiles_dir, installed, role)` returning `Place`s or a `Refusal`, with `role` one of read, write and source. Host ids are closed (R02 decision 2); any other name goes to `profile_store.resolve` (P3, N11, relative to `directory`). Default scopes by role: read gives user, project and local; write and source give user (R02 decision 3). `HostPattern`s expand over `codec_registry.detect_installed()` (R02 Q1, Detection). Each address, carrying the project directory, goes through its codec's `scopes` and `locate(address)` (I8, T6); a scope the host lacks is refused; an address whose file and table pointer are also another scope's of the same host is refused, even alone (`cursor:project` from `~`, R02 decision 4, I6); and two addresses in one command that resolve to one file are refused (I6, T11). Location notes from codecs (walk-up shadows, trust, the OpenCode V1 note, D11) ride along for the renderer. Remove G12's marker.
+**Deliverables**: `hatch/engine.py`: `resolve_places`, `Role`, `ResolvedPlace`
+**Consistency Checks**: `uv run pytest tests/guards/test_g12_places.py` (expected: PASS)
+**Commit**: `feat(engine): resolve places for every verb`
+
+## Step 3: Read places and plan
+**Goal**: Any verb over any places gives one `Plan`, built from host files and profiles only.
+**Implementation Logic**:
+In `hatch/engine.py`: `read_place(place)` reads a host location with `file_layer.read_file` and the codec's `decode`, or a profile with `profile_store.load`; an unreadable file or profile is a `Failed` or load error for that place only (errors are values; one host failing never aborts the others). `plan(verb, sources, targets, options)` builds each target's `Target` from its codec and calls `planner.plan_place` per place, with `native_name` per target. Nothing reads Hatch state besides profiles (Inv 1, Inv 2); `environments.json` is never read.
+**Deliverables**: `hatch/engine.py`: `read_place`, `plan`, `PlanOptions`
+**Consistency Checks**: `uv run pytest -q` (expected: PASS)
+**Commit**: `feat(engine): read places and build plans`
+
+## Step 4: Execute plans in one batch
+**Goal**: A confirmed plan writes every changed file of the command in one batch, and a plan that changes nothing writes nothing.
+**Implementation Logic**:
+In `hatch/engine.py`: `execute(plan, *, argv, backup=True)` opens one `BatchWriter` for the command; for each host file, builds the `write_merge` batch from the plan's actions, merges it with the codec's `MergeContext`, renders with `file_layer` and writes; for each profile, dumps with `profile_store` into the same batch (N7). `unchanged` outcomes write nothing and take no backup; a refused or failed file is reported and the others proceed. It returns `Applied` per place and the batch id. The exit code follows R02 and D17: 0 on success, 2 when any file failed or a refusal stopped the command.
+**Deliverables**: `hatch/engine.py`: `execute`, `ExecutionResult`
+**Consistency Checks**: `uv run pytest -q` (expected: PASS)
+**Commit**: `feat(engine): write a command's plan in one batch`
