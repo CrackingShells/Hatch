@@ -1,0 +1,10 @@
+# Spec manifest for the projection law. Fields: formalizing-specs assets/spec-manifest.schema.md.
+
+module = "Projection"
+spec = "Projection.ProjectionSpec"
+model = "Projection.model"
+existence = "Projection.projection_exists"
+uniqueness = "Projection.projection_unique"
+freedom = ["F1"]
+files = ["Projection.lean", "lakefile.toml", "lean-toolchain"]
+axiom_exceptions = []

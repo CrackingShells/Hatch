@@ -1,0 +1,5 @@
+name = "write_merge"
+defaultTargets = ["WriteMerge"]
+
+[[lean_lib]]
+name = "WriteMerge"

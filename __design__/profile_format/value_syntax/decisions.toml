@@ -1,0 +1,34 @@
+# Decision log: the value syntax of a profile file.
+#
+# The PI's sitting decisions (P2, P8, N4) are the request and are quoted in intent.toml. This log
+# holds the choices the request did not make. Their holder is the profile format sitting
+# (Claude, with the design delegated by the PI); each is acked or overturned by the PI with
+# 04-profile_format_v0.md.
+
+[[decision]]
+id = "VD1"
+kind = "ambiguity"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "P2 says how `$` and `}` are escaped inside a default or an expression, and says env names never contain `:`. Two cases are left. (1) A name: OpenCode's `{env:([^}]+)}` accepts any character but `}`, so `a:b` is a variable name a profile saved from OpenCode can hold; written raw, `${a:b}` would read as a host reference to host `a`. Names therefore escape `$`, `}` and `:` with the same `$` escape P2 gives inside references (`${a$:b}`). P2's statement that env names never contain `:` stays true of the names users write; the escape only keeps the grammar total. (2) A host expression starting with `-`: `${vscode:-x}` would read as an EnvRef named `vscode` with default `x`. A leading `-` in an expression is written `$-`. No known host expression starts with `-` (VS Code's are `input:`, `command:`, `config:`), so this is never seen in practice and costs nothing. The alternative, forbidding such names and expressions, would make some host values unsaveable without a stated loss."
+taken = 2026-12-18
+
+[[decision]]
+id = "VD2"
+kind = "ambiguity"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "P2 says the printer escapes every literal `$`, and does not say whether it may escape anything else. A printer could escape more (`$}` in literal text, which the grammar rejects, or `$-` anywhere in an expression, which it accepts), so without a rule two implementations could write one value differently. The canonical string escapes exactly what the grammar needs: `$` everywhere, `}` and `$` inside references, `:` in names, a leading `-` in an expression. This is what makes N4 (same profile, same bytes) hold across implementations, and makes `print_parse` true. Since VD4 the reader accepts one non-canonical spelling only, `$-` later in an expression, and Hatch rewrites it canonically at its next write."
+taken = 2026-12-18
+
+[[decision]]
+id = "VD3"
+kind = "assumption"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "`${dir:…}` is reserved for directory references, so a host reference to a host named `dir` cannot be written. This holds when no HostId is `dir`: the HostIds of the IR spec are the host names (claude-code, cursor, vscode, opencode, …, the full list in 03-ir_spec_v0_host_facts.md) and none is `dir`. A future host named `dir` would need a new reserved word here. Instance: every HostRef in the IR spec's host facts (vscode, opencode, augment) is in scope."
+taken = 2026-12-18
+
+[[decision]]
+id = "VD4"
+kind = "ambiguity"
+holder = "Profile format sitting (Claude), for PI ack with 04-profile_format_v0"
+justification = "P2 names the escapes inside a reference (`$$`, `$}`) but not what any other `$` there means, nor whether a name may be empty. The first draft read `$` before any character as that character, which made `${X:-${Y}}` an environment reference with the default `{Y` followed by a literal `}`, and `${X:-pa$ss}` the default `pass`, both silently (review 2026-12-18, F9). Read now as: inside a reference only the escapes the printer writes are accepted (`$$`, `$}` everywhere, `$:` in a name, `$-` in a host expression, VD1), and any other `$` is a load error, as a lone `$` is outside (V5). A reference with an empty name (`${}`, `${:x}`, `${:-}`) is a load error too: no host has an environment variable or a host id that is empty (review F10). Nested references are not part of the template (D2), so rejecting them loses nothing. Whether a host reference names a known HostId is checked by the profile codec against the closed HostId set, not by the grammar, which treats host names as text as the template does."
+taken = 2026-12-18

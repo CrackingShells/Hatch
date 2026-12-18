@@ -1,0 +1,64 @@
+# Decision log: the plan relation.
+#
+# The PI's sitting decisions (D3, D7, D15, D16, I9), R02's verb decisions and R01's guard G5
+# are the request and are quoted in intent.toml. This log holds the choices the request did not
+# make. Their holder is the IR sitting (Claude, with the design delegated by the PI); each is
+# acked or overturned by the PI with 03-ir_spec_v0.md.
+
+[[decision]]
+id = "M4"
+kind = "ambiguity"
+holder = "PI (acked 2026-12-17)"
+justification = "I9 says two names that map to one native name are refused, without saying whether the refusal covers the entries or the whole place. Chosen: the colliding entries are `!` and skipped, the rest of the place proceeds. This follows D3 (best effort: write what can be written, state what cannot) and the per-entry skips of D15 and D16. Refusing the whole place would make one unlucky pair of names in a profile block every other server for that host."
+taken = 2026-12-17
+
+[[decision]]
+id = "D17"
+kind = "ambiguity"
+holder = "PI (2026-12-17)"
+justification = "R01's G5 said diff after apply exits 0; R02's diff exited 1 on any `·` or `!`, so G5 failed whenever the target held another entry (gate line R10x). Asked what a user wants from diff's exit, the PI chose the set relation of the two sides: 0 equal, 1 left strictly inside right, 3 right strictly inside left, 4 overlap, 5 disjoint, 2 error. A script can then ask whether a profile is fully applied (0 or 1) without parsing output. G5 becomes: after an apply with no `!`, diff exits 0 or 1 (diff_after_apply). How `~` and `!` count is this sitting's reading (line X1b), acked with the table."
+taken = 2026-12-17
+
+[[decision]]
+id = "D18"
+kind = "ambiguity"
+holder = "PI (2026-12-17)"
+justification = "R02 said save merges and --replace mirrors, at the level of servers. The first review showed that apply then save lost what the host cannot hold (finding R-1): the host decodes a concept it lacks as the default, and save wrote that back over the profile. Asked, the PI chose: save merges at the concept level too (cornerstone 1's put, so a host's view never erases what it cannot see), and --replace copies the host exactly, at both levels, for a user who wants the profile to be the host and nothing more."
+taken = 2026-12-17
+
+[[decision]]
+id = "D21"
+kind = "ambiguity"
+holder = "PI (2026-12-17: Same name is overlap)"
+justification = "D17 fixed the exit codes but not how an entry of one name defined differently on each side counts. The first reading counted `~` on both sides and as nothing common, so a profile and a host sharing one server name, edited on one side, exited 5 (disjoint). Asked, the PI chose that a shared name is overlap: `~` counts as common and on both sides (exit 4), and so does `!` when the right holds that name. Exit 0 still needs identical content; an empty left side still exits 1."
+taken = 2026-12-17
+
+[[decision]]
+id = "M6"
+kind = "ambiguity"
+holder = "PI (2026-12-17: Merge, --replace copies)"
+justification = "Apply between two hosts: whether the target keeps what the source host cannot express. The PI chose merge, like save (D18), with --replace copying exactly. Formalized by `Target.ofHosts` (the lens `transfer`) and `verbMode` (apply --replace is exact). The same rule as M5 in cornerstone 1: the source wins on conflict, compatible values are kept."
+taken = 2026-12-17
+
+[[decision]]
+id = "M7"
+kind = "ambiguity"
+holder = "PI (acked 2026-12-17)"
+justification = "Whether apply --replace, like save --replace, also removes the target's entries that the source does not have. Inferred no (V2d): a host file holds servers from many sources, and removing stays with unapply and remove. The PI acked the report with this reading."
+taken = 2026-12-17
+
+[[decision]]
+id = "S1"
+kind = "spec-change"
+holder = "PI (acked 2026-12-17)"
+justification = "Records the PI's ack of V2d after the freeze: line V2d changes origin from inferred to stated and names M7. No Lean statement changes."
+evidence = "The PI's answer to the ack question, 2026-12-17: 'Ack as written' to 'Do you ack the IR spec v0, with apply --replace removing no other entry?'. Plan.lean is unchanged (its spec.lock hash still matches); only intent.toml and decisions.toml differ."
+taken = 2026-12-17
+
+[[decision]]
+id = "S2"
+kind = "spec-change"
+holder = "agent (formatting only)"
+justification = "The repository's pre-commit hook end-of-file-fixer removed one trailing blank line from intent.toml when the spec was first committed. No line, origin or Lean statement changes."
+evidence = "git diff of intent.toml shows a single deleted empty line at the end of the file; the Lean sources and their spec.lock hashes are unchanged."
+taken = 2026-12-18

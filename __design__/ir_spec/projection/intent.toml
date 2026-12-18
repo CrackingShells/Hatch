@@ -1,0 +1,391 @@
+# Intent form: the projection law (IR spec v0, cornerstone 1 of 4).
+#
+# Request: the PI's decisions in the IR types sitting of 2026-12-17, recorded in
+# __reports__/future_direction/03-ir_spec_v0.md. The ones this cornerstone carries:
+#   D3  "Write it by default ... we must state what could not be ported because the target
+#        does not support" (best effort, stated losses; only a missing transport blocks).
+#   D6  host-only keys ride in a per-host bag, for same-host fidelity.
+#   D7  the law is a projection, not an inverse: decode_B(encode_B(s)) = pi_B(s);
+#       "Host A --> Host B --> Host A is not idempotent ... Would anyone expect otherwise?"
+#   D15 args is required, like command and url.
+#   D18 save keeps what the source host cannot hold; save --replace makes an exact copy
+#       (decided after the first review, 2026-12-17).
+# Lines born `stated` quote those decisions. Lines born `inferred` are this sitting's
+# reading, to be acked with the report.
+
+# --- Q1: what does it let us distinguish? -------------------------------------
+
+[[line]]
+id = "P1"
+question = "Q1"
+zone = "formal"
+text = "Writing a server s to host H and reading it back gives pi_H s, the part of s that H carries (D7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["proj", "CodecLaw.written"]
+
+[[line]]
+id = "P2"
+question = "Q1"
+zone = "formal"
+text = "A concept is a field path of the kind's spec type, bag keys included. A host that drops a concept whatever the server, as every host drops the other hosts' bag keys, states it as lost wherever the server has it (D6)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Universe", "dropped_is_loss"]
+
+[[line]]
+id = "P3"
+question = "Q1"
+zone = "formal"
+text = "Every concept on which s and pi_H s differ is stated as a loss (D3)."
+origin = "stated"
+status = "resolved"
+traces_to = ["losses", "CodecLaw.written", "CodecLaw.refused", "mem_losses_iff", "losses_nil_iff"]
+
+[[line]]
+id = "P5"
+question = "Q1"
+zone = "formal"
+text = "A server that is not blocked is written (D3: write by default)."
+origin = "stated"
+status = "resolved"
+traces_to = ["CodecLaw.written"]
+
+[[line]]
+id = "P7"
+question = "Q1"
+zone = "formal"
+text = "A server is blocked, and so Inexpressible, exactly when the host would drop a required concept that the server has (D3, T7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["blocked", "CodecLaw.refused", "CodecLaw.written"]
+
+[[line]]
+id = "P8"
+question = "Q1"
+zone = "formal"
+text = "A transport the host lacks makes the server Inexpressible, its losses stated (D3, as an example)."
+origin = "stated"
+status = "resolved"
+traces_to = ["missing_transport_inexpressible"]
+
+[[line]]
+id = "P8r"
+question = "Q1"
+zone = "rationale"
+text = "For MCP servers the required concepts are the transport kind and protocol, command, args and url (D3, T7, D15). The Lean keeps `required` abstract because which concepts are required is a fact of the kind, not of the law. D15 (one unprintable argument makes the server Inexpressible) is carried by how a host's projection of args is built from the template carry, all-or-nothing over the list: see Template line T15."
+origin = "stated"
+status = "resolved"
+
+[[line]]
+id = "P12"
+question = "Q1"
+zone = "formal"
+text = "A value the host changes is a loss, as a dropped value is. Example: protocol auto written as http. Protocol is required and has no default, so auto is a value, not an absence (A1 does not apply)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["mem_losses_iff", "Host"]
+
+# --- Q2: what should follow, and what must not? -------------------------------
+
+[[line]]
+id = "P13"
+question = "Q2"
+zone = "formal"
+text = "It must not follow that A -> B -> A gives back s (D7, the PI's example)."
+origin = "stated"
+status = "resolved"
+traces_to = ["round_trip_not_identity"]
+
+[[line]]
+id = "P14"
+question = "Q2"
+zone = "formal"
+text = "A disabled server sent to a host without enabled is written, with enabled stated as lost (D3, the PI's example)."
+origin = "stated"
+status = "resolved"
+traces_to = ["disabled_server_written"]
+
+# --- Q3: what does it assume about the world? ---------------------------------
+
+[[line]]
+id = "P16"
+question = "Q3"
+zone = "formal"
+text = "The IR stores a concept at its default as absent, so absent and default are one value."
+origin = "inferred"
+status = "resolved"
+decision = "A1"
+traces_to = ["Spec"]
+
+[[line]]
+id = "P17"
+question = "Q3"
+zone = "formal"
+text = "A host carries what it carries unchanged and never invents a concept: projecting twice is projecting once, and an absent concept stays absent."
+origin = "inferred"
+status = "resolved"
+decision = "A2"
+traces_to = ["Host.idem", "Host.absent", "Host.ofCarry", "H0", "Hall"]
+
+[[line]]
+id = "P18"
+question = "Q3"
+zone = "rationale"
+text = "The abstract universe admits a spec with no transport; there it is harmless (written with no loss on a host that carries nothing). The IR type always has a transport, so the case does not arise, and a host entry without one is Undecodable before any codec law applies."
+origin = "inferred"
+status = "resolved"
+
+# --- Q4: does it have a witness and a non-witness? ----------------------------
+
+[[line]]
+id = "P10"
+question = "Q4"
+zone = "formal"
+text = "At least one codec family satisfies the law."
+origin = "inferred"
+status = "resolved"
+traces_to = ["projection_exists", "model"]
+
+[[line]]
+id = "P15a"
+question = "Q4"
+zone = "formal"
+text = "A codec that writes what the host carries but states no loss is excluded."
+origin = "inferred"
+status = "resolved"
+traces_to = ["silentCodec_excluded"]
+
+[[line]]
+id = "P15b"
+question = "Q4"
+zone = "formal"
+text = "A codec that refuses every server that would lose something is excluded (D3 rejected that split)."
+origin = "stated"
+status = "resolved"
+traces_to = ["strictCodec_excluded"]
+
+[[line]]
+id = "P15c"
+question = "Q4"
+zone = "formal"
+text = "A codec that writes only the required concepts and drops what the host could carry is excluded."
+origin = "inferred"
+status = "resolved"
+traces_to = ["requiredOnlyCodec_excluded"]
+
+# --- Q5: what is its role? -----------------------------------------------------
+
+[[line]]
+id = "P19"
+question = "Q5"
+zone = "rationale"
+text = "The bag is load-bearing: without host-only keys as concepts, same-host fidelity (P6) fails for every key Hatch does not share across hosts."
+origin = "inferred"
+status = "resolved"
+
+# --- Q6: state and time --------------------------------------------------------
+
+[[line]]
+id = "P21"
+question = "Q6"
+zone = "formal"
+text = "A codec has no state: what it writes depends on the host and the server only (codecs are built per platform, T5, so the platform is fixed per codec)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Codec", "ProjectionSpec"]  # carried by the signatures
+
+# --- Q7: relations between calls ----------------------------------------------
+
+[[line]]
+id = "P4"
+question = "Q7"
+zone = "formal"
+text = "Projecting twice to one host is projecting once (D7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["proj_idem", "Host.idem"]
+
+[[line]]
+id = "P4b"
+question = "Q7"
+zone = "formal"
+text = "A -> B -> A reads back as pi_A(pi_B s) (D7)."
+origin = "stated"
+status = "resolved"
+traces_to = ["round_trip"]
+
+[[line]]
+id = "P6"
+question = "Q7"
+zone = "formal"
+text = "An entry decoded from a host and written back to the same host reads back unchanged, with no loss (D6, guard G1)."
+origin = "stated"
+status = "resolved"
+traces_to = ["CodecLaw.decode_carried", "same_host_fidelity"]
+
+# --- Q8: observable and free ---------------------------------------------------
+
+[[line]]
+id = "P9"
+question = "Q8"
+zone = "formal"
+text = "Losses are listed in IR concept order, computed from the concepts of the kind."
+origin = "inferred"
+status = "resolved"
+traces_to = ["losses", "Universe"]
+
+[[line]]
+id = "P11"
+question = "Q8"
+zone = "formal"
+text = "Any two codecs that satisfy the law agree on whether a server is written, on its losses and on what it reads back as."
+origin = "inferred"
+status = "resolved"
+traces_to = ["projection_unique", "observe_of_law"]
+
+[[line]]
+id = "P20"
+question = "Q8"
+zone = "formal"
+text = "How a codec spells a native entry is free, and is observed only through decode."
+origin = "inferred"
+status = "resolved"
+decision = "F1"
+traces_to = ["SameUpToSpelling", "sameUpToSpelling_equivalence", "silent_on_foreign_natives"]
+
+# --- Q9: budgets ----------------------------------------------------------------
+
+[[line]]
+id = "P22"
+question = "Q9"
+zone = "rationale"
+text = "No budget is stated."
+origin = "inferred"
+status = "resolved"
+
+# --- Added after the first review and the PI's D18 (2026-12-17) ------------------
+
+[[line]]
+id = "P23"
+question = "Q3"
+zone = "formal"
+text = "Whether a host carries a concept may depend on the server's transport (Claude Code's ws carries no oauth). The codec law holds for any host, an idempotent map on whole servers; moves between places are stated on per-transport hosts, whose carriage of a concept depends only on its value and the transport (assumption A5). Claude Code's case is such a host."
+origin = "inferred"
+status = "resolved"
+decision = "A5"
+traces_to = ["Host", "THost", "THost.toHost", "THost.ofCarry", "Hws", "THws", "Hws_is_THws", "cross_concept_loss"]
+
+[[line]]
+id = "P23b"
+question = "Q3"
+zone = "rationale"
+text = "Dependencies between two concepts of one entry other than the transport (Codex: oauth.client_secret requires client_id, token_endpoint_auth_method requires auth = ema_auth; Mistral Vibe: client_id excludes client_metadata_url) are not per-transport and have no THost (third review, F3). They are the codec's: the target codec's encode applies them to the moved entry, and the codec law states what it drops (D3). The move itself is computed on the host's per-transport part."
+origin = "inferred"
+status = "resolved"
+decision = "A5"
+[[line]]
+id = "P24"
+question = "Q7"
+zone = "formal"
+text = "Saving a host entry into a profile entry keeps what the host cannot hold and what the host leaves unset: saving right after an apply changes nothing, and every value of the host entry is in the saved entry as the host shows it (D18, M5). A value removed on the host stays in the profile under merge; save --replace removes it."
+origin = "stated"
+status = "resolved"
+decision = "M5"
+traces_to = ["put", "get_put", "put_get_some", "example_save_keeps_enabled", "example_save_bridge"]
+[[line]]
+id = "P24b"
+question = "Q7"
+zone = "formal"
+text = "Saving the same host entry twice is saving it once, and a save never writes a concept outside its transport."
+origin = "inferred"
+status = "resolved"
+traces_to = ["put_idem", "put_wf", "transfer_to_profile"]
+[[line]]
+id = "P24c"
+question = "Q2"
+zone = "formal"
+text = "It must not follow that saving one host entry and then another equals saving the second alone: when a host changes a value, the profile's original is lost once the host's value has moved away. This follows from the PI's rule (M5) and is not a law."
+origin = "gate"
+status = "resolved"
+decision = "M5"
+traces_to = ["put_put_fails"]
+
+[[line]]
+id = "P24d"
+question = "Q7"
+zone = "formal"
+text = "There is no fallback and no exception: one rule, the source wins where source and target conflict and both are kept where they are compatible, decides every concept of every move (M5, the PI: much simpler than to handle all exceptions)."
+origin = "stated"
+status = "resolved"
+decision = "M5"
+traces_to = ["LensLaw", "LensSpec", "lens_exists", "lens_unique", "lens_is_transfer"]
+
+[[line]]
+id = "P25"
+question = "Q7"
+zone = "formal"
+text = "Every move of an entry onto another follows the same rule, a merge: apply from a profile, save into a profile (D18), apply between two hosts (M6). The target keeps a value the source leaves unset, or that the source host shows as the source's, when the target host holds it under the result's transport; the source's value is written elsewhere. The exact mode (--replace) writes the source's projection instead."
+origin = "stated"
+status = "resolved"
+decision = "M6"
+traces_to = ["transfer", "transfer_to_profile", "example_apply_keeps_unset", "example_apply_keeps_disabled", "example_source_wins", "example_transport_change", "overwriteUnset_excluded", "replaceAll_excluded", "targetWins_excluded"]
+[[line]]
+id = "P26"
+question = "Q7"
+zone = "formal"
+text = "Running a move twice is running it once, and an entry freshly written from the source is left as it is (guard G5)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["transfer_idem", "transfer_fresh"]
+
+[[line]]
+id = "P27"
+question = "Q7"
+zone = "formal"
+text = "Whether a move is written, and the losses it states, are computed on the source entry alone (blocked and losses of the source on the target host). That is sound: a move writes each value of the source as the target host holds it, or keeps the target's compatible value; every value it does not write is a loss of the source on the target host, and a required value is dropped only when the source is blocked there."
+origin = "inferred"
+status = "resolved"
+traces_to = ["compat", "transfer_ne", "transfer_carries", "shown", "move_loss_stated", "move_drop_stated"]
+[[line]]
+id = "P27b"
+question = "Q7"
+zone = "formal"
+text = "The target keeps its own transport only when the source host shows it as the source's (a profile's auto that Claude Code shows as http) and the target host holds every value of the source under it as under the source's own transport (third review, F2: an sse entry that holds no headers does not stay sse when the source has headers)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["keepTr", "under", "resTr", "keepTr_under", "example_transport_not_kept", "example_transport_kept", "example_required_kept", "resTrOld_excluded"]
+[[line]]
+id = "P28"
+question = "Q3"
+zone = "formal"
+text = "A concept exists only under the transports whose IR type has it: url and headers only on a remote server, command, args, env and cwd only on stdio. A server is well formed when it has no concept outside its transport; a decoded entry is. A move never writes a concept outside the result's transport (second review, P2-1: a url left on a stdio bridge)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Universe.scope", "wf", "put_wf", "LensLaw", "keepAcross_excluded", "example_save_bridge"]
+
+[[line]]
+id = "P25b"
+question = "Q8"
+zone = "formal"
+text = "A target value the move removes (a concept the result's transport lacks, or one the target host holds only under the old transport) is never removed silently: an entry with such a drop is never `=` (fourth review, W4-1)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["targetDrops", "drop_means_changed", "example_target_drop", "example_transport_change"]
+
+[[line]]
+id = "P25c"
+question = "Q8"
+zone = "rationale"
+text = "The plan shows each target drop in the entry's `changed`, beside the source's losses; a concept can be in both (a header the source has and neither side's transport holds). The plan's Lean has no changes field, so this is the codec leaf's and renderer's to test (fifth pass)."
+origin = "inferred"
+status = "resolved"
+
+[[line]]
+id = "P24e"
+question = "Q8"
+zone = "rationale"
+text = "On a host that maps several values to one (a clamp, a collapsed default), the target's value is kept whenever the source host shows it as the source's, so merge cannot carry an edit made inside the collapsed range; only --replace can (fourth review, W4-4). This is D18's rule, the same mechanism as put_put_fails. No host in the companion is known to collapse values of a shared concept other than the transport's protocol; codec leaves check."
+origin = "inferred"
+status = "resolved"
+decision = "M5"

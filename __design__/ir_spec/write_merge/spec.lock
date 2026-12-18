@@ -1,0 +1,14 @@
+{
+  "files": {
+    "WriteMerge.lean": "c39f5e05ce272ee40a959c66f4399f8ad3ead0d002b87d131c8d7dc1f7155622",
+    "decisions.toml": "8cff4ef63fb524e44dca0e7b827314227c4884abf09c6e24ffc3f9f40f30431b",
+    "intent.toml": "7ba617667a84524cc9ab680a66b3523d7692f1d7f567ada00463d1082a6f7587",
+    "lakefile.toml": "2953015f5b6d038b77eb62351fa584561f64ee7e87655a31b418b2f8b0a6b2f1",
+    "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "spec.toml": "733ef00ade90d6b1682c5acaebd9b6db6ee104641aa431a79e0fafe20aa5e1a1"
+  },
+  "decisions": [
+    "M2",
+    "M3"
+  ]
+}

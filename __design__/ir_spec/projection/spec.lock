@@ -1,0 +1,19 @@
+{
+  "files": {
+    "Projection.lean": "2c4cc120ab4b0256c0c93f073267b1a15d81d60c299f6285cc750d31a600f9e7",
+    "decisions.toml": "a40c24b8ddad4b361cd236309f9bc80cab581d277fe9ab8ce0712c818e2d8986",
+    "intent.toml": "41838260f7ec6c6c7641c664bd726842814f628e500e6d0450c0666f42dcb86a",
+    "lakefile.toml": "27c9383f8fe0dc0e3d51c5074e1b6e1f5bc2c86fb04bf743544b5cbd0ccb0496",
+    "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "spec.toml": "bd09cf9836854bb6e4b8f9044566a8ed224de1defe2d4267f6c67e0157018ede"
+  },
+  "decisions": [
+    "A1",
+    "A2",
+    "A5",
+    "F1",
+    "M5",
+    "M6",
+    "S1"
+  ]
+}

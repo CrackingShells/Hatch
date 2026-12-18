@@ -1,0 +1,56 @@
+# Decision log: the projection law.
+#
+# The PI's sitting decisions (D3, D6, D7, D15) are the request itself and are quoted in
+# intent.toml. This log holds the choices the request did not make. Their holder is the
+# IR sitting (Claude, with the design delegated by the PI); each is acked or overturned by
+# the PI with 03-ir_spec_v0.md.
+
+[[decision]]
+id = "F1"
+kind = "freedom"
+holder = "IR sitting (Claude), for PI ack with 03-ir_spec_v0"
+justification = "Two codecs for one host may spell a server differently: `$X` or `${X}` on Gemini, key order in a JSON object, `transport: sse` beside `type`. No consumer relies on the spelling. Hatch itself reads every entry back through decode, which is what diff, plan and the G1 guard compare. The host reads the entry with its own parser, and a spelling it reads differently is a per-host defect that the codec's G1 tests against real-shaped files catch. Users can tell the difference in a hand-diff of the file, but Hatch makes no promise about the text beyond what decode reads. The equivalence `SameUpToSpelling` compares exactly what decode makes observable: whether a server is written, its losses, its read-back. The same freedom leaves decode of entries that encode never produced to the host facts: how a host reads its own hand-written entries is checked against that host, not fixed by this law."
+taken = 2026-12-17
+
+[[decision]]
+id = "A1"
+kind = "assumption"
+holder = "IR sitting (Claude), for PI ack with 03-ir_spec_v0"
+justification = "The IR types store a concept at its default as absent: `enabled = True` is the default, timeouts are `None` for the host default (T10: defaults are never materialised), tool lists are empty. Then a host without a concept and a host that holds the default read back the same, and projection can only drop to the default. Guaranteed by the Pydantic models: defaults are normalised at the edge (validation only at edges)."
+taken = 2026-12-17
+
+[[decision]]
+id = "A2"
+kind = "assumption"
+holder = "IR sitting (Claude), for PI ack with 03-ir_spec_v0"
+justification = "A host carries what it carries unchanged and never invents a concept. If it writes protocol `auto` as `http`, it reads `http` back as `http`, not as something else; a concept the server lacks stays absent. Every host in the host-facts companion has this property for the concepts it holds. A host that coerced values in a cycle (http to sse to http) would make pi non-idempotent, and the D7 law would not hold for it. Carriage may depend on other concepts (Claude Code drops `oauth` on `ws`, from the bundle pass), so the assumption is stated on whole servers: an idempotent map that never invents. Instances: `H0`, `Hall`, `Hchg` (per concept, built by `Host.ofCarry`) and `Hws` (across concepts)."
+taken = 2026-12-17
+
+[[decision]]
+id = "A5"
+kind = "assumption"
+holder = "IR sitting (Claude), for PI ack with 03-ir_spec_v0"
+justification = "What a host keeps of a concept depends only on that concept's value and on the server's transport. The PI's merge rule (M5) needs it to be well defined without exceptions, and it is what makes a save read back the host's values (put_get_some) and a second move write nothing (transfer_idem). Every cross-concept dependency in the host-facts companion is on the transport: Claude Code drops oauth on ws (Hws_is_THws), LM Studio and Copilot hold some keys on one transport only. Copilot's oauthScopes requiring oauthClientId was relaxed in CLI 1.0.124. Codex and Mistral Vibe have oauth dependencies between two non-transport concepts (third review, F3); those are applied by the target codec's encode, whose losses the codec law states (P23b), so the move is computed on the per-transport part. A host that broke A5 otherwise would show as a codec whose G1 round-trip test fails after a save."
+taken = 2026-12-17
+
+[[decision]]
+id = "M5"
+kind = "ambiguity"
+holder = "PI (answered 2026-12-17)"
+justification = "The PI's answer, verbatim in substance: the priority goes to applying the source to the target, because the user runs the command willingly and dry runs and backups mitigate mistakes; incompatible source and target, the source wins and we write; that is what merging is: if they are compatible they keep both, if not the source takes priority; much simpler than to handle all exceptions. The current code does the same in `hatch mcp configure` (cli_mcp.py: new fields over existing ones, the old transport's fields dropped on a transport switch). Asked after the third review whether a value the source leaves unset overwrites the target's, the PI restated it: apply is a merge, --replace is the strict application of the source to the target. Merge therefore keeps the target's value where the source leaves a concept unset, as `{**existing, **new}` does in the code; otherwise merge and --replace would coincide (overwriteUnset_excluded). Formalized as LensLaw: transport from the source unless the target's reads the same through the source host and costs the source nothing (keepTr); concepts the result's transport lacks dropped; the target's value kept where the source leaves it unset or shows it as its own; the source's elsewhere. No fallback. PutPut and full PutGet are not laws under this rule (put_put_fails; a value removed on the host stays in the profile until save --replace); GetPut, a weak PutGet (put_get_some) and saving twice equals saving once hold."
+taken = 2026-12-17
+
+[[decision]]
+id = "M6"
+kind = "ambiguity"
+holder = "PI (answered 2026-12-17: Merge, --replace copies)"
+justification = "Apply from one host to another merges like save (D18): the target keeps what the source host cannot express, so a server the user disabled on the target stays disabled (example_apply_keeps_disabled); `--replace` writes the source's projection (replaceAll, the exact mode). Accepted consequence: unapply without --force removes a target entry that matches the source on everything the source can say, extra target-only values included."
+taken = 2026-12-17
+
+[[decision]]
+id = "S1"
+kind = "spec-change"
+holder = "agent (formatting only)"
+justification = "The repository's pre-commit hook end-of-file-fixer removed one trailing blank line from intent.toml when the spec was first committed. No line, origin or Lean statement changes."
+evidence = "git diff of intent.toml shows a single deleted empty line at the end of the file; the Lean sources and their spec.lock hashes are unchanged."
+taken = 2026-12-18

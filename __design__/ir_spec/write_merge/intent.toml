@@ -1,0 +1,398 @@
+# Intent form: the write merge (IR spec v0, cornerstone 3 of 4).
+#
+# Request: the PI's decisions in the IR types sitting of 2026-12-17, recorded in
+# __reports__/future_direction/03-ir_spec_v0.md, and R01's write guards. The ones this
+# cornerstone carries:
+#   D11 layouts follow the file: an entry stays in its layout, a new one joins the file's
+#       layout, an empty file gets the codec's default (OpenCode: native mcp.servers).
+#   I4  a replaced entry keeps its position, a new one is appended, a removed one disappears;
+#       nothing else moves (inferred in the plan, approved with it).
+#   G4  (R01) write safety: only targeted entries change; keys Hatch does not model pass
+#       through; an unparseable file is never overwritten.
+#   G5  (R01) apply twice changes nothing.
+#   D19 (PI, after the first review) a new entry takes the layout of the entries that remain
+#       after the batch's removals, not of the file before them.
+#   D20 (PI, after the first review) new entries are appended in alphabetical order of name;
+#       existing entries do not move.
+# Lines born `stated` quote those decisions. Lines born `inferred` are this sitting's reading,
+# to be acked with the report.
+
+# --- Q1: what does it let us distinguish? --------------------------------------
+
+[[line]]
+id = "W1"
+question = "Q1"
+zone = "formal"
+text = "Entries the batch does not name are unchanged in value and layout and keep their relative order (G4)."
+origin = "stated"
+status = "resolved"
+traces_to = ["untargeted_unchanged", "MergeLaw.write", "merged"]
+
+[[line]]
+id = "W2"
+question = "Q1"
+zone = "formal"
+text = "A replaced entry keeps its layout (D11)."
+origin = "stated"
+status = "resolved"
+traces_to = ["step", "step_layout", "replaced_keeps_layout"]
+
+[[line]]
+id = "W3"
+question = "Q1"
+zone = "formal"
+text = "A replaced entry keeps its position: a batch without removals leaves every existing entry at its index (I4)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["step", "no_remove_no_move"]
+
+[[line]]
+id = "W4"
+question = "Q1"
+zone = "formal"
+text = "A removed entry disappears and closes its gap (I4)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["step", "example_remove"]
+
+[[line]]
+id = "W4b"
+question = "Q1"
+zone = "formal"
+text = "Removing a name the file does not hold changes nothing."
+origin = "inferred"
+status = "resolved"
+traces_to = ["remove_absent"]
+
+[[line]]
+id = "W5"
+question = "Q1"
+zone = "formal"
+text = "New entries are appended after the existing ones, in name order whatever the batch order (D20)."
+origin = "stated"
+status = "resolved"
+traces_to = ["sortedPuts", "sortBy", "new_sorted", "example_sorted_new", "batchOrder_excluded", "batch_order_free"]
+
+[[line]]
+id = "W6"
+question = "Q1"
+zone = "formal"
+text = "A new entry joins the layout of the entries that remain after the batch's removals, when they share one (D11, D19)."
+origin = "stated"
+status = "resolved"
+traces_to = ["layoutFor", "merged", "new_joins_layout", "example_flat_file", "example_layout_after_removal", "layoutBefore_excluded"]
+
+[[line]]
+id = "W6b"
+question = "Q1"
+zone = "formal"
+text = "A new entry gets the codec's default layout when no entry remains after the batch's removals, in particular in an empty or missing file (D11, D19)."
+origin = "stated"
+status = "resolved"
+traces_to = ["layoutFor", "example_missing_file", "example_layout_after_removal"]
+
+[[line]]
+id = "W6c"
+question = "Q1"
+zone = "formal"
+text = "A new entry gets the codec's default layout when the entries that remain use more than one layout."
+origin = "open"
+status = "resolved"
+decision = "M2"
+traces_to = ["layoutFor", "example_mixed_file"]
+
+[[line]]
+id = "W7"
+question = "Q1"
+zone = "formal"
+text = "A missing file behaves as an empty file holding only the codec's rest; it is created only if the batch changes something (W17)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["MergeLaw.missing", "emptyFile"]
+
+[[line]]
+id = "W8"
+question = "Q1"
+zone = "formal"
+text = "A batch that names one entry twice is refused."
+origin = "open"
+status = "resolved"
+decision = "M3"
+traces_to = ["refused", "MergeLaw.refuse"]
+
+[[line]]
+id = "W9"
+question = "Q1"
+zone = "formal"
+text = "A batch that names an entry the file holds twice (a flat and a native OpenCode entry of one name) is refused."
+origin = "open"
+status = "resolved"
+decision = "M3"
+traces_to = ["refused", "MergeLaw.refuse", "example_name_twice"]
+
+[[line]]
+id = "W10"
+question = "Q1"
+zone = "formal"
+text = "A file that does not parse is never written (G4)."
+origin = "stated"
+status = "resolved"
+traces_to = ["MergeLaw.unparseable", "example_unparseable"]
+
+[[line]]
+id = "W10b"
+question = "Q1"
+zone = "formal"
+text = "What is not an entry passes through unchanged (G4)."
+origin = "stated"
+status = "resolved"
+traces_to = ["merged", "dropRest_excluded"]
+
+# --- Q2: what should follow, and what must not? --------------------------------
+
+[[line]]
+id = "E1"
+question = "Q2"
+zone = "formal"
+text = "A new entry in a flat OpenCode file is written flat (D11)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_flat_file"]
+
+[[line]]
+id = "E2"
+question = "Q2"
+zone = "formal"
+text = "A new entry in a missing OpenCode file is written native (D11)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_missing_file"]
+
+[[line]]
+id = "E3"
+question = "Q2"
+zone = "formal"
+text = "In a mixed OpenCode file a replaced flat entry stays flat and a new entry is native."
+origin = "inferred"
+status = "resolved"
+traces_to = ["example_mixed_file"]
+
+[[line]]
+id = "E4"
+question = "Q2"
+zone = "formal"
+text = "Removing the middle of three entries leaves the other two in order and the rest of the file as it was (I4, G4)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["example_remove"]
+
+# --- Q3: what does it assume about the world? ----------------------------------
+
+[[line]]
+id = "A5"
+question = "Q3"
+zone = "rationale"
+text = "The codec's file layer reads a file into its entries and an opaque rest and writes them back without changing the rest; how far formatting and comments survive is a per-format fact for the codec leaves."
+origin = "inferred"
+status = "resolved"
+
+[[line]]
+id = "A6"
+question = "Q3"
+zone = "formal"
+text = "Which keys are entries, and in which layout, is the codec's test (plan type Layout); the merge sees names, layouts and entries only."
+origin = "stated"
+status = "resolved"
+traces_to = ["File", "Merger"]  # carried by the signatures: names, layouts, entries and rest are abstract types
+
+# --- Q4: does it have a witness and a non-witness? -----------------------------
+
+[[line]]
+id = "W11"
+question = "Q4"
+zone = "formal"
+text = "At least one merge satisfies the spec."
+origin = "inferred"
+status = "resolved"
+traces_to = ["merge_exists", "model"]
+
+[[line]]
+id = "W11a"
+question = "Q4"
+zone = "formal"
+text = "A merge that replaces by removing and appending, so the entry moves to the end, is excluded (I4)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["removeAppend_excluded"]
+
+[[line]]
+id = "W11b"
+question = "Q4"
+zone = "formal"
+text = "A merge that rewrites written entries in the default layout, so flat entries become native, is excluded (D11)."
+origin = "stated"
+status = "resolved"
+traces_to = ["rewriteDefault_excluded"]
+
+[[line]]
+id = "W11c"
+question = "Q4"
+zone = "formal"
+text = "A merge that treats an unparseable file as empty and writes over it is excluded (G4)."
+origin = "stated"
+status = "resolved"
+traces_to = ["overwriteUnparseable_excluded"]
+
+[[line]]
+id = "W11d"
+question = "Q4"
+zone = "formal"
+text = "A merge that rebuilds the file from its entries and drops the other keys is excluded (G4)."
+origin = "stated"
+status = "resolved"
+traces_to = ["dropRest_excluded"]
+
+# --- Q5: what is its role? -----------------------------------------------------
+
+[[line]]
+id = "W14"
+question = "Q5"
+zone = "rationale"
+text = "Every write verb ends in this merge: the batch is what the plan (cornerstone 4) decided to put and remove at one address."
+origin = "inferred"
+status = "resolved"
+
+# --- Q6: state and time --------------------------------------------------------
+
+[[line]]
+id = "W15"
+question = "Q6"
+zone = "formal"
+text = "The merge has no state: the result depends on the source, the batch and the codec's context only; the backup G4 requires is taken before the merge and is not part of it."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Merger", "MergeSpec"]  # carried by the signatures: a pure function of context, source and batch
+
+# --- Q7: relations between calls -----------------------------------------------
+
+[[line]]
+id = "W13"
+question = "Q7"
+zone = "formal"
+text = "Writing the same batch twice: the second write changes nothing and writes nothing (G5)."
+origin = "stated"
+status = "resolved"
+traces_to = ["merge_idem", "second_write_unchanged"]
+
+# --- Q8: observable and free ---------------------------------------------------
+
+[[line]]
+id = "W12"
+question = "Q8"
+zone = "formal"
+text = "Any two merges that satisfy the spec produce the same result on every input; nothing is left free."
+origin = "inferred"
+status = "resolved"
+traces_to = ["merge_unique"]
+
+# --- Q9: budgets ---------------------------------------------------------------
+
+[[line]]
+id = "W16"
+question = "Q9"
+zone = "rationale"
+text = "No budget is stated."
+origin = "inferred"
+status = "resolved"
+
+# --- Added after the first review (2026-12-17) ------------------------------------
+
+[[line]]
+id = "W17"
+question = "Q1"
+zone = "formal"
+text = "A batch that leaves the file as it was writes nothing: the outcome is `unchanged`, and at a missing address no file is created (G4: only targeted entries change, and a no-op targets none)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Outcome", "outcomeOf", "MergeLaw.write", "remove_absent_unchanged", "example_noop_missing", "alwaysWrite_excluded"]
+
+[[line]]
+id = "W18"
+question = "Q1"
+zone = "formal"
+text = "The merge reports one of four outcomes per file: failed (unparseable), refused (ambiguous name), unchanged, or the file to write; these are the per-place outcomes of the plan's Applied."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Outcome", "MergeLaw"]
+
+[[line]]
+id = "E5"
+question = "Q4"
+zone = "formal"
+text = "One batch removes the only flat entry of a file and adds another: the new entry is written native, since nothing remains to join (D19)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_layout_after_removal"]
+
+[[line]]
+id = "E6"
+question = "Q4"
+zone = "formal"
+text = "Adding 3 then 2 to a file holding 9 appends 2 then 3 after 9; 9 does not move (D20)."
+origin = "stated"
+status = "resolved"
+traces_to = ["example_sorted_new"]
+
+[[line]]
+id = "E7"
+question = "Q4"
+zone = "formal"
+text = "Removing a name from a host with no file creates no file."
+origin = "inferred"
+status = "resolved"
+traces_to = ["example_noop_missing"]
+
+[[line]]
+id = "W11e"
+question = "Q6"
+zone = "formal"
+text = "A merge that always writes, so that a no-op creates a missing file, is excluded (W17)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["alwaysWrite_excluded"]
+
+[[line]]
+id = "W11f"
+question = "Q6"
+zone = "formal"
+text = "A merge that takes the new entries' layout from the file before the batch's removals is excluded (D19)."
+origin = "stated"
+status = "resolved"
+traces_to = ["layoutBefore_excluded"]
+
+[[line]]
+id = "W11g"
+question = "Q6"
+zone = "formal"
+text = "A merge that appends new entries in batch order is excluded (D20)."
+origin = "stated"
+status = "resolved"
+traces_to = ["batchOrder_excluded"]
+
+[[line]]
+id = "W5b"
+question = "Q8"
+zone = "rationale"
+text = "The order on names is the codec's (Ctx.le): alphabetical by native name, and linear (total, transitive, and no two distinct names compare equal). A case-insensitive order is not linear (`a` and `A` tie); the codec breaks such ties by code point."
+origin = "inferred"
+status = "resolved"
+traces_to = ["Ctx", "new_sorted", "batch_order_free"]
+
+[[line]]
+id = "W5c"
+question = "Q7"
+zone = "formal"
+text = "Two batches holding the same changes in different orders write the same file, given a linear order on names. Without antisymmetry the batch's order leaks into the file (second review, M2-1)."
+origin = "inferred"
+status = "resolved"
+traces_to = ["batch_order_free", "merged_perm", "sorted_perm_eq", "lookup_perm", "refused_perm", "batch_order_leaks_without_linear_order"]

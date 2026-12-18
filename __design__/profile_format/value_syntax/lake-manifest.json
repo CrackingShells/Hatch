@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "template",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../ir_spec/template",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "value_syntax",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
