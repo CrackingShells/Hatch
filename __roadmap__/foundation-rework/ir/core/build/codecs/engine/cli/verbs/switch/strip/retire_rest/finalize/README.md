@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U5 0.9.0, level L12 (the campaign's last level). Three sibling leaves on disjoint files: release metadata, user docs, agent-facing docs. Closing this level closes U5 and the campaign: run the landing procedure, which releases 0.9.0.
+Checkpoint unit U5 0.9.0, level L12 (the campaign's last level). Three sibling leaves on disjoint files: release metadata, user docs, agent-facing docs. Closing this level closes U5 and the campaign: run its checkpoint and consolidation interlude, then the landing, which releases 0.9.0.
 
 ## Goal
 

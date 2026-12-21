@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U2 core, level L2. Runs after `uv_toolchain` and `oracle_probe`. Produces the IR types and codec protocol (`hatch/ir/`), the Lean oracle harness (`tests/oracle/`), and G3's copy rows on today's `mcp sync --from-host --to-host`, so host-to-host copy is guarded before anything changes.
+Checkpoint unit U2 core, level L2. Runs after `uv_toolchain` and `oracle_probe`. Produces the IR types and codec protocol (`hatch/ir/`), the Lean oracle harness (`tests/oracle/`), and G3's copy rows on today's `mcp sync --from-host --to-host`, so host-to-host copy is guarded before anything changes.
 
 ## Goal
 

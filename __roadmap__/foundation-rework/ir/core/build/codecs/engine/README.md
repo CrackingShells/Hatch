@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U4 new CLI beside, level L6. Joins planner, codecs, write merge, file layer and profile store into plans over places, batches and refusals. Nothing in the entry point reaches it yet.
+Checkpoint unit U4 new CLI beside, level L6. Joins planner, codecs, write merge, file layer and profile store into plans over places, batches and refusals. Nothing in the entry point reaches it yet.
 
 ## Goal
 

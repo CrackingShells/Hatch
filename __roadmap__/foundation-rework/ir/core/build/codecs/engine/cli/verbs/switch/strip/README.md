@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U5 0.9.0, level L10. Once the old CLI is gone, nothing imports the environment stack; its deletion and the package docs' retirement run as siblings.
+Checkpoint unit U5 0.9.0, level L10. Once the old CLI is gone, nothing imports the environment stack; its deletion and the package docs' retirement run as siblings.
 
 ## Goal
 

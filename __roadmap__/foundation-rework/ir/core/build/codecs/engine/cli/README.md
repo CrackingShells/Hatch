@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U4 new CLI beside, level L7. `cli_frame` builds the parser, the verb registry and the one renderer that the verb leaves plug into, as new modules beside the old `hatch/cli/cli_*.py`.
+Checkpoint unit U4 new CLI beside, level L7. `cli_frame` builds the parser, the verb registry and the one renderer that the verb leaves plug into, as new modules beside the old `hatch/cli/cli_*.py`.
 
 ## Goal
 

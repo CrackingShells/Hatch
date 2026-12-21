@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U2 core, level L4 (the unit's last level). Needs the move's lens (`planner`, `profile_store`), the value syntax (`profile_store`) and the template syntaxes and file formats (`codec_registry`). Closing this level closes U2: run the landing procedure.
+Checkpoint unit U2 core, level L4 (the unit's last level). Needs the move's lens (`planner`, `profile_store`), the value syntax (`profile_store`) and the template syntaxes and file formats (`codec_registry`). Closing this level closes U2: run its checkpoint, then its consolidation interlude.
 
 ## Goal
 

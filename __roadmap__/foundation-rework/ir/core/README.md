@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U2 core, level L3. Five sibling leaves, one module each: four cornerstones checked against their Lean models (O1, O2, O3, O5) and the file layer (G4). They share no file; the engine joins them at L6.
+Checkpoint unit U2 core, level L3. Five sibling leaves, one module each: four cornerstones checked against their Lean models (O1, O2, O3, O5) and the file layer (G4). They share no file; the engine joins them at L6.
 
 ## Goal
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U4 new CLI beside, level L8 (the unit's last level). Four sibling leaves, one module each under `hatch/cli/verbs/`, each registering its verbs in `cli_frame`'s registry. Closing this level closes U4.
+Checkpoint unit U4 new CLI beside, level L8 (the unit's last level). Four sibling leaves, one module each under `hatch/cli/verbs/`, each registering its verbs in `cli_frame`'s registry. Closing this level closes U4: run its checkpoint, then its consolidation interlude.
 
 ## Goal
 

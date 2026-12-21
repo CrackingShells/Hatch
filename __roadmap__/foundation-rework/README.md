@@ -3,7 +3,7 @@
 ## Context
 
 Hatch 0.8 is a package manager whose host layer translates MCP server entries between twelve agent hosts by matching field names, so synonyms are lost (a Kiro server with `disabled: true` arrives enabled on Codex). This campaign replaces it with a canonical IR (R03) read and written by one codec per host, profiles stored as TOML files (R04), and a CLI of verbs over places (R02); it then deletes the environment, package and registry system (R01). Every decision of R01–R04 is mapped to a leaf in R06's decision ledger; six frozen Lean models (R07, R08) are the oracles of the host-independent logic.
-The new code is built beside the old one (L2–L8), the entry point switches to it (L9), and the old code is removed in import order (L10–L12). The work lands on `main` in five release units; the last one releases 0.9.0.
+The new code is built beside the old one (L2–L8), the entry point switches to it (L9), and the old code is removed in import order (L10–L12). The work accumulates on `umbod-main` behind one draft PR, is checked and consolidated at five checkpoint units, and lands on `main` once, releasing 0.9.0.
 
 ## Reference Documents
 
@@ -25,6 +25,7 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 - [x] R03 and R04 accepted by the PI and their Lean models frozen (merged in CrackingShells/Hatch#57)
 - [ ] The PI acked this roadmap
 - [ ] umbod installed from crates.io and the `foundation-rework` topic set up by the PI (INTENT, interview, cadence)
+- [ ] `.commitlintrc.json` and `.releaserc.json` on `CrackingShells/main` accept umbod's commits and release nothing for them (`pi-ack`, `feat(<slug>): scaffold topic`)
 - [ ] The pooled reminder "Hatch IR: shared-concept candidates" exists in list Hatch, seeded with R03's four candidates
 - [ ] `uv` and `elan`/`lake` are installed on the machine that runs the campaign
 
@@ -35,7 +36,8 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 - ⬜ `uv run pytest` passes; `uv run pytest -m oracle` passes on a machine with `lake`; the suite has fewer tests than the 683 it started with
 - ⬜ No test carries `@pytest.mark.confirm`, and every probe's answer is recorded in a report the leaf names
 - ⬜ `pyproject.toml` runtime dependencies are `pydantic` and `tomli-w` only, and the description reads "Cross agent-system configuration tool"
-- ⬜ Five landing PRs merged with merge commits; PyPI has 0.9.0 from the U5 landing
+- ⬜ Each checkpoint unit U1–U5 has its consolidation report, and every finding in it is fixed or deferred with a stated reason
+- ⬜ One PR from `umbod-main` into `main` merged with a merge commit; PyPI has 0.9.0 from it
 
 ## Gotchas
 
@@ -43,7 +45,7 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 - Depth is order. Siblings share no file; at L5 run at most 4 codec leaves at once, Kiro first as the exemplar.
 - Each leaf works in its own worktree with its own `.venv` from `uv sync --frozen`, and runs everything through `uv run`. uv's cache is shared, so a `.venv` costs little disk. From L1 on, nothing uses the `forHatch-dev` conda environment.
 - Give back at each merge: remove the leaf's worktree, delete its task branch, stop any process it started. Every dispatch brief repeats this rule.
-- A leaf runs the tests it touches. The full suite runs at the end of each release unit.
+- A leaf runs the tests it touches. The full suite runs at the end of each checkpoint unit.
 - Real host files are read only by probe PR3, on a temporary copy, and only key shapes are recorded, never values. Tests use a temporary `HOME` and temporary XDG directories.
 - Module layout and data on disk follow R06 "Module and data layout". The old suite stays green until `switch`, because nothing before it edits an old module (except `file_layer` moving `jsonc.py`).
 **Tests (designing-tests, software).**
@@ -52,25 +54,37 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 - O guards are differential tests against the frozen models through `tests/oracle/`. They carry `@pytest.mark.oracle`, run locally and at the end of each unit, and are skipped in CI with a stated reason. Each is seen red by applying, one at a time and locally only, each implementation its model excludes (R06 "Guards" table); mutants are not committed.
 - Confirms are plain pytest marked `@pytest.mark.confirm` (registered by `uv_toolchain`), deleted or promoted before the leaf closes. Wobble is deprecated: new tests do not use it.
 - Generators are Hypothesis strategies, in the dev group only. No expected value for O1–O6 is written by hand.
-- Probes are steps. Each answers its question in a report under `__reports__/foundation_rework/` (`findings` or `observation`), and its throwaway test is not committed. Reports are numbered by level (`01`–`02` U1, `03` codecs, `04` switch, `05` L10, `06` L11); sibling leaves do not edit that folder's `README.md`, and each level's merge lists its reports there.
+- Probes are steps. Each answers its question in a report under `__reports__/foundation_rework/` (`findings` or `observation`), and its throwaway test is not committed. Reports are numbered by level (`01`–`02` U1, `03` codecs, `04` switch, `05` L10, `06` L11; `11`–`15` the consolidation interludes of U1–U5); sibling leaves do not edit that folder's `README.md`, and each level's merge lists its reports there.
 - A guard file imports the module it guards inside the test, never at the top, so a guard committed before its module fails as expected instead of breaking collection.
 - Guard rows that several sibling leaves turn green (G1 per codec, G3 per verb, G9 and G11 through the CLI) compute their marker at collection from whether the module or verb exists, so no sibling edits the guard file.
 **Shared concepts.** A codec leaf that finds two hosts meaning the same thing by bag keys keeps the bag keys, writes an `observation` report under `__reports__/foundation_rework/`, and adds its path to the reminder "Hatch IR: shared-concept candidates". Promoting a candidate to an IR field is an amendment after U3.
-**Release units.** Each unit ends with the full suite green and a shippable package.
-| Unit | Levels | Nodes | Release |
+**You are never alone.** Every leaf builds on the leaves before it and is the base of the leaves after it, written by other agents. Every implementer and verifier brief repeats these rules.
+- Before writing a helper, search `hatch/` and the merged leaves for one that exists (colgrep), and reuse or extend it. A second implementation of a concern the codebase already has is a defect.
+- Before the leaf closes, delete what failed attempts left: dead functions, unused fixtures and helpers, commented-out code, stray scripts and scratch files.
+- Prefer the integrated solution to the accreting one: one rule over a growing list of special cases, one read of a file per command, imports lazy per command, no work the command does not need. A performance claim is measured, not asserted.
+- The verifier checks these alongside the leaf's Success Gates and reports what it finds; it does not fix.
+**Checkpoint units** (amended 2026-12-21: no release per unit; they are checkpoints on `umbod-main`). Each unit ends with the full suite green (oracle guards included), its gates met, and a consolidation interlude.
+| Unit | Levels | Nodes | Consolidation focus |
 |:--|:--|:--|:--|
-| U1 toolchain | L1 | `uv_toolchain`, `oracle_probe` | none expected (`build`, `ci`, `test`, `report` types) |
-| U2 core | L2–L4 | `ir/` down to `build/` leaves | patch; code the entry point does not reach |
-| U3 codecs | L5 | `codecs/*` | patch; inert |
-| U4 new CLI beside | L6–L8 | `engine/`, `cli/`, `verbs/` leaves | patch; inert |
-| U5 0.9.0 | L9–L12 | `switch/` and below | minor, from the `!` on the `switch` commit |
-**Landing procedure** (writing-release Reviewed PR; R06 "Release units and landing").
-1. During a unit nobody pushes `main`: a push releases a partial unit. An urgent fix branches from `CrackingShells/main` and lands through its own PR.
-2. The cycle that finishes a unit's last leaf runs the full suite (oracle guards included) and the unit's gates, prepares the landing, and asks `umbod ask --hard "land U<n>?"` naming the PR. The cycle ends `blocked-on-questions`.
-3. Preparing the landing: sync the local `main` with `CrackingShells/main` by fast-forward, or by a merge if a fix landed; never rebase, because umbod's tags and snapshot refs hang from the cycle merges. Push the local `main` to `land/foundation-rework/u<n>` and open a PR titled `merge(foundation-rework): land U<n> <name>`, body with the why, the gates and the guards. The coordinator pushes and opens the PR only if the PI's INTENT authorizes it; otherwise the PI does.
-4. The PI merges with a merge commit, never a squash.
-5. The PI runs `git pull --ff-only` on `main`, deletes the landing branch, answers the question and runs `umbod ack`. The next `begin-cycle` merges `main`, bump commit included, into the topic.
-Deviation from writing-release: "merge-sync before landing" replaces "rebase before merge". The landing branch already contains `CrackingShells/main`, so CI's verdict holds for what `main` will contain.
+| U1 toolchain | L1 | `uv_toolchain`, `oracle_probe` | one way to run everything (`uv run`); no conda or mamba reference left |
+| U2 core | L2–L4 | `ir/` down to `build/` leaves | one write and merge path, one value-syntax parser, IR types declared once; profile store reuses the file layer |
+| U3 codecs | L5 | `codecs/*` | code repeated across codecs extracted once all twelve exist; no codec-local file I/O; bag handling shared |
+| U4 new CLI beside | L6–L8 | `engine/`, `cli/`, `verbs/` leaves | verbs go through the engine, no verb-local I/O or printing rules; imports lazy per verb |
+| U5 0.9.0 | L9–L12 | `switch/` and below | nothing of the old stack left: dead imports, unused fixtures and test helpers, docs references; final size against v0.8.5 |
+**Consolidation interlude.** The cycle that finishes a unit's last leaf runs the full suite and the unit's gates and records the result in its HANDOFF. The next cycle is an interlude: no leaf work.
+1. A read-only reviewer sub-agent gets the unit's diff (from the previous unit's last cycle tag, or `v0.8.5` for U1, to `umbod-main`) and this section, not the implementers' reports. It lists duplicated helpers and reimplementations of existing code, leftovers of failed attempts, naive or accreting solutions (repeated reads, loops that grow with hosts times entries, eager imports, special cases where one rule fits), and growth no leaf asked for. Each finding names the place, its cost, and the fix.
+2. The coordinator writes the findings report `__reports__/foundation_rework/1<n>-consolidation_u<n>_v0.md` and applies the fixes that are refactors: no behaviour change, the 14 guards green, the old suite green before `switch`, one commit per fix.
+3. A fix that would change behaviour, a guard, an R03 or R04 decision, or the roadmap is asked (`umbod ask`), not applied. A fix too large for the interlude is deferred with its reason in the report.
+4. The verifier checks that every finding is fixed or deferred with a reason. U5's interlude is the last cycle before the PR is marked ready.
+**Landing** (writing-release Reviewed PR for a campaign branch; amended 2026-12-21: one draft PR from `umbod-main`, merged once at the end; this replaces R06 "Release units and landing").
+1. umbod's PI branch is `umbod-main` (`git config --local umbod.pi.branch umbod-main`), cut from `main` before `umbod init`. Cycles merge into `umbod-main`, never into `main`. Local `main` stays a mirror of `CrackingShells/main` and keeps serving work in the Direct lane; nobody merges `umbod-main` into it by hand. An urgent fix branches from `CrackingShells/main` and lands through its own PR.
+2. Once the topic is set up, `umbod-main` is pushed to `CrackingShells` and a draft PR from `umbod-main` into `main` is opened, titled `merge(foundation-rework): land the foundation rework`, body with the why, a link to this roadmap, and the checkpoint units with their status. CI runs on every push to `umbod-main` (tests, commitlint over the range, title check) and releases nothing; a draft cannot be merged.
+3. `umbod-main` is pushed after every cycle's merge-back, never with force. A red CI run on the PR is the next cycle's first item.
+4. When `CrackingShells/main` moves (a fix, a Direct-lane push), the next cycle fetches it and merges it into `umbod-main` before `begin-cycle`; never rebase, because umbod's tags and snapshot refs hang from the cycle merges.
+5. After U5's interlude, the cycle runs the full suite and every Success Gate, updates the PR body, and asks `umbod ask --hard "mark the PR ready and merge?"`. The cycle ends `blocked-on-questions`.
+6. The PI marks the PR ready and merges it with a merge commit, never a squash; semantic-release cuts 0.9.0 from the `!` on the `switch` commit. The PI runs `git pull --ff-only` on `main`, answers the question, runs `umbod ack`, and closes the topic.
+Who pushes `umbod-main` and opens the draft PR is set by the PI's INTENT; without its authorization the coordinator prepares them and the PI does it.
+Deviation from writing-release: "merge-sync" replaces "rebase before merge". `umbod-main` contains `CrackingShells/main` whenever a cycle starts, so CI's verdict on the PR holds for what `main` will contain. Every commit umbod writes passes `.commitlintrc.json` (`pi-ack` type, hyphenated types parsed) and releases nothing (`feat(<slug>): scaffold topic` is a no-release rule in `.releaserc.json`).
 **Commits.** Types and scopes from `.commitlintrc.json`; header ≤ 72 characters. Release-type commits (`feat`, `fix`, `refactor`) only under `hatch/`, `pyproject.toml` dependencies or `README.md`; guards are `test`, probes `report`, tooling `build` or `ci`. The only breaking marker of the campaign is on the `switch` commit.
 **Non-goals.** Skills, plugins, hooks or any resource kind beyond MCP servers; a snapshot store or undo history; `hatch migrate`; modelling host precedence; security scanning; Hatch-Validator re-adoption; local-scope privacy; `--resolve-env`, GUI hosts' environment, extending the secret name list, `headers_helper`/`env_file` as secret places (R04 open items, PI 2026-12-18); deleting the PI's on-disk leftovers (PR4 lists them, the README says what can go); archiving any external registry repository.
 

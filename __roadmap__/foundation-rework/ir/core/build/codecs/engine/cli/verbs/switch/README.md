@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U5 0.9.0, level L9. The first leaf that removes anything: the entry point serves the new verbs, the old CLI modules go, and the commit carries the campaign's only breaking marker.
+Checkpoint unit U5 0.9.0, level L9. The first leaf that removes anything: the entry point serves the new verbs, the old CLI modules go, and the commit carries the campaign's only breaking marker.
 
 ## Goal
 

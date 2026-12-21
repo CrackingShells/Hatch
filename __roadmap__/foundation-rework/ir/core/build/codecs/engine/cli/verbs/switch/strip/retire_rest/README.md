@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U5 0.9.0, level L11. With the environment manager gone, nothing imports the registry, the package loader or the old host layer; the two deletions share no file.
+Checkpoint unit U5 0.9.0, level L11. With the environment manager gone, nothing imports the registry, the package loader or the old host layer; the two deletions share no file.
 
 ## Goal
 

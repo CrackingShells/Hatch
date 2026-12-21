@@ -2,7 +2,7 @@
 
 ## Context
 
-Release unit U3 codecs, level L5 (the whole unit). Twelve sibling leaves, one module and one fixture file each under `hatch/codecs/` and `tests/test_data/codecs/`; at most four run at once, `kiro` first as the exemplar whose pattern the others follow. Each leaf cites its section of R05. Closing this level closes U3.
+Checkpoint unit U3 codecs, level L5 (the whole unit). Twelve sibling leaves, one module and one fixture file each under `hatch/codecs/` and `tests/test_data/codecs/`; at most four run at once, `kiro` first as the exemplar whose pattern the others follow. Each leaf cites its section of R05. Closing this level closes U3: run its checkpoint, then its consolidation interlude.
 
 ## Goal
 
