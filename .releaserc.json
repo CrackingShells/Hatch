@@ -20,7 +20,8 @@
           { "type": "report", "release": false },
           { "type": "roadmap", "release": false },
           { "type": "canon", "release": false },
-          { "type": "merge", "release": false }
+          { "type": "merge", "release": false },
+          { "type": "feat", "subject": "scaffold topic", "release": false }
         ]
       }
     ],
