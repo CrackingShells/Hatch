@@ -62,7 +62,11 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 - Before writing a helper, search `hatch/` and the merged leaves for one that exists (colgrep), and reuse or extend it. A second implementation of a concern the codebase already has is a defect.
 - Before the leaf closes, delete what failed attempts left: dead functions, unused fixtures and helpers, commented-out code, stray scripts and scratch files.
 - Prefer the integrated solution to the accreting one: one rule over a growing list of special cases, one read of a file per command, imports lazy per command, no work the command does not need. A performance claim is measured, not asserted.
-- The verifier checks these alongside the leaf's Success Gates and reports what it finds; it does not fix.
+- The verifiers check these alongside the leaf's Success Gates and report what they find; they do not fix.
+**Verification** (PI, 2026-12-21). Layered, never one verifier for a whole level:
+- Each implementer is paired with its own read-only verifier, which checks the leaf against its spec, its Success Gates and the rules above before the leaf merges; the implementer fixes what it reports.
+- At each level merge the coordinator dispatches several read-only verifiers, each with one lens: harmonization across the level's sibling leaves (same patterns, names and error handling, no parallel helpers; critical at L5, where twelve codecs written independently must read as one), sustainability, scalability, efficiency. Findings are fixed before the merge or deferred with a stated reason.
+- umbod's drift-from-INTENT verifier runs before every `finish-cycle`. The number of verifiers is sized to the level and to what the machine has free.
 **Checkpoint units** (amended 2026-12-21: no release per unit; they are checkpoints on `umbod-main`). Each unit ends with the full suite green (oracle guards included), its gates met, and a consolidation interlude.
 | Unit | Levels | Nodes | Consolidation focus |
 |:--|:--|:--|:--|
