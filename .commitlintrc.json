@@ -1,5 +1,12 @@
 {
   "extends": ["@commitlint/config-conventional"],
+  "parserPreset": {
+    "parserOpts": {
+      "headerPattern": "^([\\w-]*)(?:\\((.*)\\))?!?: (.*)$",
+      "breakingHeaderPattern": "^([\\w-]*)(?:\\((.*)\\))?!: (.*)$",
+      "headerCorrespondence": ["type", "scope", "subject"]
+    }
+  },
   "rules": {
     "type-enum": [
       2,
@@ -14,6 +21,7 @@
         "fix",
         "merge",
         "perf",
+        "pi-ack",
         "refactor",
         "report",
         "revert",
