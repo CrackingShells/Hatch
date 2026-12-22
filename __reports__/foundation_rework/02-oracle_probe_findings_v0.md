@@ -9,7 +9,7 @@ date: 2026-12-22
 version: v0
 prior-version: none
 key-metric: oracle round trip (persistent process, median): 16 µs (prior: N/A, delta: N/A)
-decision-required: confirm
+decision-required: none
 ---
 
 Probe PR1 of R06 `[source: __reports__/future_direction/05-roadmap_design_v1.md]`, leaf
@@ -38,7 +38,7 @@ before and after]`.
 | Item | Value |
 |---|---|
 | Scratch project | `oracle_concrete`, under the session scratchpad (outside the repository), deleted after this report |
-| Toolchain | `leanprover/lean4:v4.36.0` pinned in the scratch `lean-toolchain`, the frozen projects' own; Lake 5.0.0-src+611c117 `[source: __design__/ir_spec/template/lean-toolchain; lake --version]` |
+| Toolchain | `leanprover/lean4:v4.36.0` pinned in the scratch `lean-toolchain`, the frozen projects' own; Lake 5.0.0-src+611c117 (Lean version 4.36.0), the same when `lake --version` runs inside a frozen project `[source: __design__/ir_spec/template/lean-toolchain; lake --version in __design__/ir_spec/template, 2026-12-22]` |
 | Requires | `template` and `value_syntax` by absolute `path` (`value_syntax` itself requires `template` by its relative path; Lake resolves both to one package) |
 | Targets | one `lean_lib` (`OracleJson`: JSON ⇄ `Template.Value`, and the line loop) and two `lean_exe`: `oracle_template`, `oracle_value_syntax` |
 | Driver | a throwaway Python script (not committed): 500 seeded random cases over the alphabet `a b $ } { : - _ X space`, one persistent process, timed per round trip with `perf_counter`; then 10 runs of one process per case |
@@ -178,6 +178,18 @@ the instance needed no change to it.
 A spec `s` is a JSON object concept → value (absent = `none`, line P16); a side is `null`,
 `"bad"` or `{"ok": s}`. Template and ValueSyntax keep step 1's requests, with `"model"` added.
 
+The probe did not wire every op that `oracle_harness` names
+`[source: __roadmap__/foundation-rework/ir/oracle_harness.md, steps 1–2]`; each is one more
+branch on the same pattern (decode the case's types, call the model's function, encode the
+result), with these shapes:
+
+| Model | Op not wired in the probe | Request | Answer |
+|---|---|---|---|
+| Template | `litsOK` | `{"op":"litsOK","syntax":Σ,"value":V}` | `{"ok": bool}` |
+| Projection | `proj` | `{"op":"proj","universe":U,"host":H,"spec":s}` | `{"spec": s}` (`proj h.toHost s`) |
+| Projection | `losses`, `blocked` | `{"op":"losses"\|"blocked","universe":U,"host":H,"spec":s}` | `{"losses":[c…]}`, `{"blocked": bool}` (`encode` already returns both: losses, and `written: null` exactly when blocked) |
+| Projection | `decode` | `{"op":"decode","universe":U,"host":H,"native":s}` | `{"spec": s}` (the model's native type is `Spec U`, and `decode n = some (proj h n)`) |
+
 ### Build and cost, one executable for all six models
 
 | Measure | Value | Source |
@@ -219,14 +231,21 @@ A `conftest.py` hook registers `oracle` and, at collection, adds
 
 | Condition | Reason printed with `-rs` |
 |---|---|
-| `CI` is set in the environment (any non-empty value; GitHub Actions sets `CI=true`) | `O guards run locally and at each unit's end, not in CI (CI is set)` |
-| `shutil.which("lake")` is `None` | `O guards need lake (elan) on PATH to build tests/oracle/; not found` |
+| `CI` is set in the environment (any non-empty value; GitHub Actions sets `CI=true`) | scratch: `O guards run locally and at each unit's end, not in CI (CI is set)` |
+| `shutil.which("lake")` is `None` | scratch: `O guards need lake (elan) on PATH to build tests/oracle/; not found` |
+
+The harness keeps the leaf's PI-given reason, `needs lake; O guards run locally (PI
+2026-12-18)`, for both conditions `[source: __roadmap__/foundation-rework/ir/oracle_harness.md,
+step 4]`; the scratch wording only showed that each condition is reported.
 
 Seen: with neither, both tests ran (2 passed); with `CI=true`, the oracle test was skipped with
 the first reason; with `PATH=/usr/bin:/bin`, with the second; the unmarked test ran each time
 `[source: measured, scratch pytest run 2026-12-22, deleted]`. A `lake build` that fails when
-`lake` is present is a failure, not a skip: a broken harness must be red. The hook belongs next
-to the `confirm` marker that `uv_toolchain` registers, so markers are registered in one place
+`lake` is present is a failure, not a skip: a broken harness must be red. The skip hook can live
+in `tests/oracle/conftest.py`, as the leaf plans: every O guard lives in
+`tests/oracle/test_o<n>_*.py` `[source: __reports__/future_direction/05-roadmap_design_v1.md,
+§Test files]`, and the hook filters by marker. Only the marker's *registration* belongs next to
+the `confirm` marker that `uv_toolchain` registers, so markers are registered in one place
 `[source: __roadmap__/foundation-rework/README.md, Gotchas: Tests]`.
 
 ## Decision for `oracle_harness`
@@ -240,7 +259,27 @@ to the `confirm` marker that `uv_toolchain` registers, so markers are registered
 | `.gitignore` | root: `tests/oracle/.lake/` (and `tests/oracle/lake-manifest.json` unless committed); `__design__/*/*/.lake/` is already ignored by each frozen project's `.gitignore` |
 | Instance | `Fin`-indexed universe from the case's concept and value lists, hosts and secrets as tables (unlisted = kept), obligations decided per case; WriteMerge on strings and opaque JSON |
 | Generators | small universes (≤ 8 × 8); no lone surrogates; values listed in the case; `ValueSyntax.print` compared only on normal, well-formed values (its spec says nothing of the others) `[source: __design__/profile_format/value_syntax/ValueSyntax.lean, structure SyntaxSpec]` |
-| Skip | the collection hook above |
+| Skip | the collection hook above, in `tests/oracle/conftest.py`, with the leaf's reason |
+
+**Where this departs from the planned leaf.** Two points differ from
+`__roadmap__/foundation-rework/ir/oracle_harness.md` and need a roadmap amendment the PI approves
+before that leaf runs; this report does not edit the leaf.
+
+1. *One executable, one process.* The leaf plans one `lean_exe` per model (`TemplateMain.lean`,
+   `ValueSyntaxMain.lean`, …) and one driver process per model. The probe measured each
+   executable at ~101 MiB whatever it holds, so six cost ~610 MiB per worktree against 102 MiB
+   for one `oracle` exe that dispatches on `"model"`, kept as one process per session.
+2. *WriteMerge layouts and name order.* The leaf plans layouts as a small enum and a `Ctx` that
+   carries the name order. The probe used `String` layouts and a fixed code-point order. The
+   enum would refuse a misspelt layout, which a string accepts silently; either satisfies the
+   model (`DecidableEq` is all it asks). A per-case order is not needed by the O guards: D20 fixes
+   one order, the name order, for every host `[source: __reports__/future_direction/03-ir_spec_v0.md, D20]`,
+   and O3's "batch order" mutant shows under any fixed order. If a codec ever sorts differently
+   (case-insensitive, say), the case would carry `"order": "codepoint" | …` from a closed
+   vocabulary, on the `Syntax` pattern.
+
+Not departures, on a second look: the skip hook stays in `tests/oracle/conftest.py`, and the skip
+reason stays the PI's (both above).
 
 ### Cleanup
 
@@ -261,11 +300,6 @@ both scratch projects and the throwaway driver and pytest files; `git status --p
 
 ## Steering Questions
 
-- [now] Confirm the layout and instance of "Decision for `oracle_harness`": one Lake project
-  `tests/oracle/` requiring the frozen projects by path, one executable for all six models,
-  started once per pytest session, `Fin`-indexed universes with tables decided per case.
-- [now] Confirm that the `Syntax` vocabulary (`all`, `none`, `ident`, `noBrace`, `noOpener`,
-  `noDollar`, `{"in": […]}`) is the contract shape, extended by the harness per R05 field.
 - [next run] Should `.lake` inside `__design__` be cleaned by the harness at session end, or left
   as a cache (14.6 MiB for all six, measured)?
 
@@ -284,5 +318,12 @@ both scratch projects and the throwaway driver and pytest files; `git status --p
   carriage of a value outside the domain matters is not covered by the case. I believe the
   models' excluded implementations all show at the U0/U1 scale, as their own refutations do,
   but I did not run the mutants (that is `oracle_harness`'s seen-red work).
+- I assume the PI accepts the two departures listed under "Decision for `oracle_harness`" (one
+  executable and process; string layouts with a fixed order) and the instance (`Fin`-indexed
+  universes, tables decided per case) `[assumption: the coordinator raises them as one
+  amendment question; not yet answered]`.
+- I assume the `Syntax` vocabulary (`all`, `none`, `ident`, `noBrace`, `noOpener`, `noDollar`,
+  `{"in": […]}`) is the right contract shape, extended by the harness per R05 field
+  `[assumption: chosen by the probe, not reviewed]`.
 - `hostRefs` is decoded per kind only, and `Syntax` predicates from a closed vocabulary; R05 may
   need a predicate the vocabulary lacks.
