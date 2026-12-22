@@ -122,6 +122,18 @@ before any other coordinator commit, or stage everything first.
 
 ## Verifier verdict
 
+```
+verdict: aligned
+inbox-coverage:
+  - (none) INBOX.md holds only its `# Inbox` header and WORKLOG.md:5 records "INBOX and QUESTIONS empty", so no item was acked and none is owed. Work came from the roadmap level instead (L1 = U1): `uv_toolchain` → `__reports__/foundation_rework/01-uv_lock_probe_findings_v0.md`, `pyproject.toml`, `uv.lock`, `.releaserc.json`, `package.json`, `.github/workflows/publish.yml`, `docs/articles/devs/development_processes/developer_onboarding.md`; `oracle_probe` → `__reports__/foundation_rework/02-oracle_probe_findings_v0.md`; level merge → `__reports__/foundation_rework/README.md`, `__roadmap__/foundation-rework/README.md` (statuses and Progress rows)
+intent-tracking: drift-documented at __threads__/foundation-rework/cycles/cycle-000/WORKLOG.md:75 (INTENT.md:18 says leaf records go "through `dirtree-rdm` only", but the Progress rows were written by hand because `dirtree-rdm` has no command for them, and `validate` passed afterwards). Everything else follows INTENT. The cycle did one level, L1, which is all of U1 and so does not cross a unit boundary, and it ran the U1 checkpoint (WORKLOG.md:98-107). Verification was layered: each leaf had a paired verifier, and two lens verifiers ran at the merge (WORKLOG.md:78-94). Changes to the roadmap were asked as Q-001 and Q-003 and not applied (QUESTIONS.md:3,13), which matches INTENT.md:79-80. `__design__` was left untouched. The next cycle is queued as U1's consolidation interlude (WORKLOG.md:127).
+work-depth: The work goes as deep as the leaves required. Report 01 answers its question with a reproduced command table: `--locked` rejects the bumped lock, `--frozen` accepts it, and a plain `uv run` rewrites one line. It reads the plugin source at a pinned commit, states one decision, and that decision is applied in `.releaserc.json` (exec `prepareCmd: "uv lock"`, `uv.lock` added to the git assets) and in publish.yml (setup-uv added to the release job). Report 02 covers all six models: an instance and wire format for each, measured build, disk and per-case cost, the skip rule, its own departures from `ir/oracle_harness.md`, and a cleanup note. Three gaps, all disclosed rather than hidden: (1) `uv_toolchain` gate 2 ("uv.lock stays consistent across a release bump") is ticked although the release-job `uv lock` step has never run end to end; report 01 "What I am uncertain about" admits this and Q-002 asks about it. (2) Gate 3 is ticked while the `publish-test` job still uses setup-python and pip, and some contributor pages still say `python -m pytest`/`run_tests.py`; WORKLOG.md:83-85,103-105 defers both to the interlude with a reason. (3) Gate 1 is left ⬜ until Q-001 settles the stale 683 baseline (997 tests are collected now). Some figures in report 02 come from a single run on a loaded machine; the report says so in its Method row and the lens verifier noted it (WORKLOG.md:90). One more item: WORKLOG.md:12 says the U1 checkpoint result goes "in the HANDOFF", and no cycle-000 HANDOFF.md exists yet. That is expected before `finish-cycle`.
+recommended-action: proceed (at `finish-cycle`, make sure the HANDOFF carries the U1 checkpoint result and the interlude queue from WORKLOG.md:98-107 and :125-139, as INTENT and the campaign README require)
+```
+
+Coordinator response: proceed with outcome `open`. The HANDOFF's next-decision carries the
+U1 checkpoint result and points at the interlude queue in this WORKLOG's continuity notes.
+
 ## Continuity notes
 
 - Next cycle is U1's **consolidation interlude** (no leaf work): reviewer on
