@@ -242,6 +242,13 @@ to the `confirm` marker that `uv_toolchain` registers, so markers are registered
 | Generators | small universes (≤ 8 × 8); no lone surrogates; values listed in the case; `ValueSyntax.print` compared only on normal, well-formed values (its spec says nothing of the others) `[source: __design__/profile_format/value_syntax/ValueSyntax.lean, structure SyntaxSpec]` |
 | Skip | the collection hook above |
 
+### Cleanup
+
+The probe's builds wrote `.lake/` into all six `__design__/*/*/` folders (14.6 MiB, ignored, never
+shown by `git status --porcelain __design__`). They were deleted after the measurements, with
+both scratch projects and the throwaway driver and pytest files; `git status --porcelain
+--ignored __design__` printed nothing afterwards `[source: measured 2026-12-22]`.
+
 ## Contradictions & Surprises
 
 - Lake builds a path dependency inside the dependency's own folder, so the oracle build writes
