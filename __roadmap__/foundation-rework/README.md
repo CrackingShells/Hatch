@@ -96,8 +96,8 @@ Deviation from writing-release: "merge-sync" replaces "rebase before merge". `um
 ```mermaid
 graph TD
     ir[IR]:::planned
-    oracle_probe[Oracle probe]:::planned
-    uv_toolchain[uv toolchain]:::planned
+    oracle_probe[Oracle probe]:::done
+    uv_toolchain[uv toolchain]:::done
     classDef done       fill:#166534,color:#bbf7d0
     classDef inprogress fill:#854d0e,color:#fef08a
     classDef planned    fill:#374151,color:#e5e7eb
@@ -109,8 +109,8 @@ graph TD
 | Node | Type | Status |
 |:-----|:-----|:-------|
 | `ir/` | 📁 Directory | ⬜ Planned |
-| `oracle_probe.md` | 📄 Leaf Task | ⬜ Planned |
-| `uv_toolchain.md` | 📄 Leaf Task | ⬜ Planned |
+| `oracle_probe.md` | 📄 Leaf Task | ✅ Done |
+| `uv_toolchain.md` | 📄 Leaf Task | ✅ Done |
 
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
@@ -119,3 +119,5 @@ graph TD
 ## Progress
 | Node | Branch | Commits | Notes |
 |:-----|:-------|:--------|:------|
+| `uv_toolchain.md` | `task/uv_toolchain` | 8 | cycle 000; report 01: release-asset route (`uv lock` after the bump); suite under uv 971 passed, 26 skipped (997 collected); gate 1 unticked until Q-001 amends the stale 683 baseline; adds `pip` (dev group, goes with the strip) and `.python-version` 3.12 |
+| `oracle_probe.md` | `task/oracle_probe` | 6 | cycle 000; report 02: one core-Lean exe answers all six frozen models; `__design__` unchanged; two departures from `oracle_harness` asked as Q-003 |

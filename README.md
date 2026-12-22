@@ -102,11 +102,11 @@ We welcome contributions. See [How to Contribute](./docs/articles/devs/contribut
 Quick setup:
 
 1. Fork and clone the repository
-2. Install dependencies: `pip install -e .` and `npm install`
+2. Install dependencies with [uv](https://docs.astral.sh/uv/): `uv sync --frozen`, then `npm install` for the commit tooling
 3. Create a feature branch: `git checkout -b feat/your-feature`
 4. Make changes and add tests
 5. Use conventional commits: `npm run commit`
-6. Run tests: `wobble`
+6. Run tests: `uv run pytest -m "not oracle"`
 7. Open a pull request
 
 ## License

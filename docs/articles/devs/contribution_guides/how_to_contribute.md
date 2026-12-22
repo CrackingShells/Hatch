@@ -100,7 +100,7 @@ Hatch is below 1.0: `feat` and `fix` both release a patch, and breaking changes 
 ## Branches and integration
 
 1. **Fork and branch.** Fork `CrackingShells/Hatch`, and branch from an up-to-date `main` as `<type>/<topic>` (`feat/augment-host-support`, `fix/host-config-corruption`).
-2. **Set up and test.** `pip install -e ".[dev]"` and `npm install`, then run the suite with `python -m pytest` (maintainers: `mamba run -n forHatch-dev python -m pytest`). CI runs the same command on every PR.
+2. **Set up and test.** `uv sync --frozen` and `npm install`, then run the suite with `uv run pytest -m "not oracle"` ([developer onboarding](../development_processes/developer_onboarding.md#step-2-set-up-your-development-environment)). CI runs the same command on every PR.
 3. **Open a PR into `CrackingShells/Hatch:main`.** CI runs the tests, the commit-range check and the merge-message check (PR title and body). Topic-branch pushes alone run nothing, so open the PR early. A PR with merge conflicts gets no checks: rebase it.
 4. **Rebase before merge.** Rebase onto the current `main` and push with `--force-with-lease`. The head that merges must be the head CI went green on.
 5. **Merge commits only.** Squash and rebase merges are disabled: the release tool and the changelog read one commit at a time.
