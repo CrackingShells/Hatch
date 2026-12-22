@@ -69,12 +69,12 @@ The re-serialisation by `toml.stringify` was not replayed: the committed `pyproj
 
 ## Steering Questions
 
-- [now] `@semantic-release/exec` is a new release-time dependency; it lands with the rest of `uv_toolchain` on `umbod-main` and its first run is the 0.9.0 release. Accept that the route is first exercised at that release?
 - [later] `@semantic-release/exec` 8.x needs Node ≥ 26.13 and a `@semantic-release/core` peer `[source: npm view @semantic-release/exec@8.0.1]`; 7.x is pinned until `semantic-release` itself moves.
 
 ## What I am uncertain about
 
-- The `uv lock` step is first run for real at the next release; the probe exercised `uv lock` on the bumped file, not the release job end to end.
+- The first end-to-end run of the release's `uv lock` step is the 0.9.0 release; the probe ran `uv lock` on the bumped file, not the release job.
+- Side effect seen while running the suite under uv (step 2, not the probe): `test_add_package_with_mixed_dependency_types` runs `python -m pip install numpy` in the test interpreter, so numpy lands in `.venv` until the next `uv sync --frozen` removes it `[source: uv sync --frozen output after a full run, 2026-12-22]`. Agents re-run `uv sync --frozen` before trusting a `.venv`; the strip removes that test.
 - The plugin's `toml.stringify` re-serialisation of a `[dependency-groups]` table was not replayed; the plugin rewrites the whole file, so a formatting change of that table at release time is possible, but uv reads it semantically `[assumption: see Method]`.
 
 ## Pointers
