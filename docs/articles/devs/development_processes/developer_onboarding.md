@@ -27,9 +27,9 @@ Hatch is a package management system designed for MCP server packages, environme
 
 ### Prerequisites
 
-- Python 3.12+ installed
-- Conda or Mamba for Python environment management
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python 3.12 itself if your machine lacks it
 - Git for version control
+- Node.js and npm, for the commit tooling (commitlint, commitizen)
 - Code editor
 - Terminal/command line access
 
@@ -40,22 +40,36 @@ Hatch is a package management system designed for MCP server packages, environme
 git clone https://github.com/CrackingShells/Hatch.git
 cd Hatch
 
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Create .venv/ and install Hatch with the dev group, exactly as uv.lock pins it
+uv sync --frozen
 
-# Install dependencies
-pip install -e .
+# Install the commit-message hooks
+npm install
+uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 ```
+
+`uv sync` creates the environment in `.venv/` at the repository root; there is nothing to activate. Run every command through `uv run`, which uses that environment. When you change a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock` with it.
+
+### Work in Several Worktrees
+
+Each git worktree gets its own `.venv/`; uv shares its download cache between them, so an extra environment costs little disk.
+
+```bash
+git worktree add ../hatch-my-topic -b feat/my-topic
+cd ../hatch-my-topic
+uv sync --frozen
+```
+
+Removing the worktree (`git worktree remove ../hatch-my-topic`) removes its `.venv/` with it.
 
 ### Verify Installation
 
 ```bash
-# Run basic tests to verify setup
-python run_tests.py --integration
+# Run the test suite (oracle tests need Lean's `lake`; skip them without it)
+uv run pytest -m "not oracle"
 
 # Test CLI functionality
-hatch --help
+uv run hatch --help
 ```
 
 ## Step 3: Explore the Codebase

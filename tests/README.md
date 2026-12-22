@@ -9,8 +9,8 @@ Tests are organized into a hierarchical directory structure following the
 **Quick start:**
 
 ```bash
-mamba activate forHatch-dev
-python -m pytest tests/
+uv sync --frozen
+uv run pytest tests/
 ```
 
 ## Testing Strategy
@@ -104,18 +104,18 @@ package loading, registry, and non-TTY integration.
 
 ```bash
 # Run all tests
-python -m pytest tests/
+uv run pytest tests/
 
 # Run by category
-python -m pytest tests/regression/
-python -m pytest tests/integration/
-python -m pytest tests/unit/
+uv run pytest tests/regression/
+uv run pytest tests/integration/
+uv run pytest tests/unit/
 
 # Run with timing info
-python -m pytest tests/ --durations=30
+uv run pytest tests/ --durations=30
 
 # Run a specific test file
-python -m pytest tests/test_env_manip.py -v
+uv run pytest tests/test_env_manip.py -v
 ```
 
 ## Resolved Issues
