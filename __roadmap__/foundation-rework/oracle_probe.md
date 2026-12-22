@@ -2,8 +2,8 @@
 
 **Goal**: Find out how each of the six frozen Lean models can answer test cases from Python, so `oracle_harness` is designed on facts.
 **Pre-conditions**:
-- [ ] The PI acked the roadmap
-- [ ] `lake --version` works and reports the toolchain of the frozen projects (`leanprover/lean4:v4.36.0`)
+- [x] The PI acked the roadmap
+- [x] `lake --version` works and reports the toolchain of the frozen projects (`leanprover/lean4:v4.36.0`)
 **Success Gates**:
 - ✅ PR1's answer is recorded: per model, the executable, its input and output shape, the concrete instance it needs, build time and disk footprint
 - ✅ The answer names how O guards skip when `lake` is absent, and no frozen file under `__design__/` changed
