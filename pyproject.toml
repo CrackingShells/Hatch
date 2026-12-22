@@ -40,6 +40,7 @@ dependencies = [
 dev = [
   "cs-wobble>=0.2.0",
   "hypothesis>=6.0.0",
+  # Only for the env/package tests that run `python -m pip`; goes with the strip
   "pip>=23.0",
   "pytest>=8.0.0",
   "black>=23.0.0",
