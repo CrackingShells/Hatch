@@ -5,8 +5,8 @@
 - [ ] The PI acked the roadmap
 - [ ] `lake --version` works and reports the toolchain of the frozen projects (`leanprover/lean4:v4.36.0`)
 **Success Gates**:
-- ⬜ PR1's answer is recorded: per model, the executable, its input and output shape, the concrete instance it needs, build time and disk footprint
-- ⬜ The answer names how O guards skip when `lake` is absent, and no frozen file under `__design__/` changed
+- ✅ PR1's answer is recorded: per model, the executable, its input and output shape, the concrete instance it needs, build time and disk footprint
+- ✅ The answer names how O guards skip when `lake` is absent, and no frozen file under `__design__/` changed
 **References**: [R06 §Probes](../../__reports__/future_direction/05-roadmap_design_v1.md) — PR1; [R07](../../__design__/ir_spec/) and [R08](../../__design__/profile_format/) — the six projects, each with `model` named in its `spec.toml`
 
 ## Step 1: Probe the concrete models
