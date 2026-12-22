@@ -51,10 +51,67 @@ was already installed.
   in `mkdocs.yml`; `testing_standards.md` still names `run_tests.py` (U1 interlude).
 - Worktree removed, `task/uv_toolchain` deleted.
 
+### oracle_probe (merged, 4306eb0)
+
+- Implementer: step commits 54c020e, a3547da, cleanup record 7c87f8b, gate ticks a0c5228.
+  Report 02: all six frozen models answer JSON-lines cases unchanged from one core-Lean
+  executable (`C := Fin n`, `V := Fin m` from the case; THost/Secrets as tables with
+  obligations checked per case; WriteMerge over strings); 22/22 example theorems replayed.
+  Measured: ~4.4 s cold build, 0.14 s warm; ~102 MiB per exe whatever it links; Lake writes
+  path-dep output into `__design__/*/*/.lake` (14.6 MiB, covered by each frozen project's
+  `.gitignore`); 12–113 µs per case on a persistent process, 27–46 ms per process spawn.
+  Skip rule: collection hook skips `oracle` items when `CI` is set or `lake` is absent.
+  `__design__` unchanged throughout (`git status --porcelain --ignored __design__` empty).
+- Paired verifier: **pass-with-fixes**. Instance compatible with the Lean signatures (read
+  `Universe`, `THost`, `Secrets`, `Plan.specDecEq`, `Merger`); main finding: the decision
+  departs from `ir/oracle_harness.md` without saying so. Fixes applied (5aef099, 7d4fc70):
+  departures listed in the report (two real: one exe/one process; string layouts and fixed
+  name order), wire shapes for the ops not run, steering questions out of the body,
+  pre-conditions ticked. Amendment raised as Q-003.
+- Worktree removed, `task/oracle_probe` deleted.
+
+### Level merge (16b440f)
+
+- Statuses via `dirtree-rdm` (both `done`); Progress rows written by hand — `dirtree-rdm`
+  has no command for them — and `dirtree-rdm validate` passes after. Reports listed in the
+  new `__reports__/foundation_rework/README.md`.
+- Lens verifiers (two, sized to a two-leaf level), both **deferrable-only**:
+  - harmonization + sustainability: (1) CI's `-m "not oracle"` and the planned skip hook are
+    two mechanisms; (2) docs give three test commands; (5) report 02 contradicts itself on
+    where `oracle` is registered → into Q-003 before L2. (3) contributor pages still using
+    `python -m pytest`/`run_tests.py` (`how_to_contribute.md:136,165`,
+    `testing_standards.md`, `development_processes/index.md`, `.claude/skills/adding-mcp-hosts`);
+    (4) `publish-test` job still on setup-python + pip; (6) no leaf owns dropping `pip`
+    from the dev group → U1 interlude.
+  - scalability + efficiency: worktree `.venv` measured ~2–3 MiB real disk, 0.1–3 s (uv
+    clones from its cache) — fine at 4×; CI cache already on (`enable-cache: auto`);
+    release steps acceptable. (2) venvs pick miniforge's Python from PATH (no
+    `python-preference`) → U1 interlude. (5)–(7) oracle footprint, strategy cap + dense
+    tables, lazy build fixture → into Q-003 before L2. (8) a few asserted figures in report
+    02, none gating.
+  - Deferral reason for all: nothing breaks today (no test is `oracle`-marked yet; docs
+    and CI refactors are exactly the U1 interlude's focus; oracle items are the
+    `oracle_harness` leaf's and need the PI's amendment first).
+- Q-003 revised to carry the lens additions (cap, dense tables, lazy fixture, single marker
+  registry, single exclusion mechanism).
+
+### U1 checkpoint (last level of U1)
+
+- Full suite at 16b440f in a scratch worktree (`uv sync --frozen`): `971 passed, 26
+  skipped, 11 warnings, 107 subtests passed in 96.76s`. `-m oracle`: 997 deselected (no O
+  guard exists yet; first ones come with `oracle_harness`). Scratch worktree removed.
+- U1 gates: one way to run everything (`uv run`) — met for setup and CI; remaining
+  contributor-page stragglers (lens finding 3) and `publish-test` (finding 4) go to the
+  interlude. No conda/mamba contributor-setup instruction left; remaining mentions describe
+  Hatch's own Python-environment feature (out of scope until `retire_docs`).
+- Leaf gate state: `oracle_probe` 2/2 ✅; `uv_toolchain` 3/4 ✅, gate 1 waits on Q-001.
+
 ### Questions raised (soft)
 
 - Q-001: amend the 683 test baseline to 997 (leaf gate, campaign gate, INTENT Done).
 - Q-002: accept that the release `uv lock` step is first exercised by the 0.9.0 release.
+- Q-003: amend `ir/oracle_harness.md` (one exe/one process, string layouts, plus the lens
+  additions); open choice on cleaning `__design__/*/*/.lake`.
 
 ### Incident
 
@@ -66,3 +123,17 @@ before any other coordinator commit, or stage everything first.
 ## Verifier verdict
 
 ## Continuity notes
+
+- Next cycle is U1's **consolidation interlude** (no leaf work): reviewer on
+  `v0.8.5..umbod-main`, report `__reports__/foundation_rework/11-consolidation_u1_v0.md`,
+  refactor-only fixes. Already queued from this cycle: contributor pages still on
+  `python -m pytest`/`run_tests.py`; `publish-test` job on pip; `pip` dev-dep owner (ask an
+  amendment to `release_metadata`); `python-preference = "managed"` so worktree venvs do not
+  depend on miniforge; "costs little disk" claim → the measured figure; pre-existing
+  `mkdocs.yml` `print-site` order breaking `--strict`.
+- L2 (`oracle_harness` among others) should not be dispatched before Q-003 is answered;
+  Q-001 decides whether `uv_toolchain` gate 1 gets ticked as amended.
+- `umbod ask` leaves a trailing blank line in `QUESTIONS.md` that the end-of-file-fixer
+  hook strips: re-stage and commit again after each ask.
+- Elan's default toolchain is now 4.37.1 (downloaded on first `lake --version` outside a
+  frozen project); the frozen projects pin 4.36.0.
