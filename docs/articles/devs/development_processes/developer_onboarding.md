@@ -128,15 +128,15 @@ Hatch uses a three-tier testing approach:
 ### Running Tests
 
 ```bash
-# Run all tests
-python run_tests.py
+# Run all tests (oracle tests need Lean's `lake`; skip them without it)
+uv run pytest -m "not oracle"
 
-# Run specific test types
-python run_tests.py --regression
-python run_tests.py --feature
+# Run one directory or file
+uv run pytest tests/regression/
+uv run pytest tests/test_env_manip.py -v
 
-# Run tests for specific component
-python run_tests.py --pattern "*environment*"
+# Run tests whose name matches an expression
+uv run pytest -k environment
 ```
 
 ### Code Quality Standards
