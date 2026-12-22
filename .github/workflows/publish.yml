@@ -119,6 +119,11 @@ jobs:
       - name: Verify npm audit
         run: npm audit signatures
 
+      # The release's prepare step runs `uv lock` after the version bump
+      # (`.releaserc.json`), so the bump commit carries a fresh uv.lock.
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
       - name: Release
         id: semantic_release
         env:
