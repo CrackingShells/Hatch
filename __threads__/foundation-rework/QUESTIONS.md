@@ -9,3 +9,8 @@
 *asked: cycle-000*
 *priority: soft*
 *answer:*
+
+## Q-003 Amend ir/oracle_harness.md per report 02 (oracle probe)? Two departures from the planned leaf: (a) one 'oracle' lean_exe dispatching on "model", started once per pytest session, instead of one lean_exe per model (TemplateMain.lean, ...) and one driver process per model: each exe measures ~101 MiB whatever it holds (libLean), so six cost ~610 MiB vs ~102 MiB; (b) layouts as strings and name order fixed to code-point order instead of a layout enum and a Ctx carrying the order (D20 fixes name order for every host; an enum would refuse a misspelt layout, a string accepts it silently). Also: should the harness delete the .lake that Lake writes inside __design__/*/*/ (14.6 MiB, already gitignored by each frozen project) at session end, or keep it as a build cache? The skip hook (tests/oracle/conftest.py) and the PI's skip reason stay as planned. The coordinator would draft the amendment for your approval; L2 (oracle_harness) needs the answer.
+*asked: cycle-000*
+*priority: soft*
+*answer:*
