@@ -96,6 +96,21 @@ paired read-only verifier (above), and umbod's drift verifier runs below.
 
 ## Verifier verdict
 
+```
+verdict: aligned
+inbox-coverage:
+  - INBOX.md is empty and no `umbod inbox-ack` was made (WORKLOG.md:7 says "INBOX empty, so nothing to `inbox-ack`"). The cycle's inputs were the PI's answers to Q-001–Q-003 (QUESTIONS.md:3–17), and each one has an artifact:
+  - Q-001 (test baseline 683 → 997, plus the progressive designing-tests frame) → __roadmap__/foundation-rework/uv_toolchain.md:8 (gate 1 ticked at 997); __roadmap__/foundation-rework/README.md (campaign gate "fewer than the 997", new Tests gotcha, row A1 in the Amendment Log); __roadmap__/foundation-rework/ir/core/build/codecs/engine/cli/verbs/switch/strip/retire_rest/finalize/release_metadata.md:9,23,25 (997 in all three places); __reports__/foundation_rework/10-test_suite_triage_v0.md (the first concrete step of the frame)
+  - Q-002 (release `uv lock` step; the PI asked to package uv.lock with the version-bump commit) → __threads__/foundation-rework/cycles/cycle-001/WORKLOG.md:35–42 (from reading `.releaserc.json`: uv.lock already rides in the single `chore(release)` commit; no file change needed)
+  - Q-003 (oracle_harness amendment, PI gave a free hand as long as the frozen models do not change) → __roadmap__/foundation-rework/ir/oracle_harness.md (rewritten in 4 steps); __roadmap__/foundation-rework/ir/README.md (row A2 in the Amendment Log); __roadmap__/foundation-rework/ir/core/README.md (row A2); __roadmap__/foundation-rework/ir/core/write_merge.md (O3 no longer generates a name order; `MergeContext` drops `order`)
+intent-tracking: drift-documented at __threads__/foundation-rework/cycles/cycle-001/WORKLOG.md:10
+work-depth: The work goes as deep as the cycle committed to. Both amendments had PI approval before they were applied, as INTENT's rule "drafted by the cycle and asked, never applied unasked" requires. Each was checked by its own paired verifier, whose fixes are traceable in commits 4e3e79f and 8edeb35. I re-checked one of those fixes: release_metadata.md no longer says 683 anywhere. The rewritten oracle_harness.md turns the PI's condition "frozen models unchanged and verified" into checkable gates (the six projects build unchanged; `git status --porcelain __design__` prints nothing). It also settles the open `.lake` choice with measured figures: 0.14 s warm vs ~4.4 s cold, 14.6 MiB. Report 10 is grounded in evidence, not a stub. It gives per-file counts that sum to 997, a measured `--durations` run, file:line pointers, and obs/inf tags. It is honest about what it cannot claim: "do not claim a time saving" for test_field_filtering_v2, and roles for some files are marked as sampled. Its two roadmap-changing ideas are asked as Q-004 and Q-005 rather than applied. The cycle names three corners it left open. (1) The Q-002 answer is inferred from config and the semantic-release lifecycle, not run end to end (WORKLOG.md:41–42, which the PI accepted). (2) Gitignoring `tests/oracle/lake-manifest.json` rests on an assumption that the leaf's implementer must verify (WORKLOG.md:56–57). (3) INTENT.md's Done definition still says "fewer than 683" and is flagged for the PI instead of being edited (WORKLOG.md:30–31, :109). One small gap: the answer to the PI's Q-002 ask exists only in WORKLOG, not in QUESTIONS.md or a report, so HANDOFF's next_decision should relay it. INTENT allows the cycle to skip the U1 interlude because this is a review-iteration cycle. The WORKLOG states this explicitly and requeues the interlude as cycle-002 (WORKLOG.md:10–12, :101–107).
+recommended-action: proceed
+```
+
+Coordinator response: proceed with outcome `open`; the next-decision relays the Q-002 answer
+and the INTENT 683 → 997 edit for the PI.
+
 ## Continuity notes
 
 - Next cycle (002) is U1's **consolidation interlude**, no leaf work: reviewer on
