@@ -16,3 +16,12 @@ Now, this is a big work chunk. I am not asking to have dedicated leaves or full 
 *priority: soft*
 *answer:* As long as the frozen Lean models specs do not change and are indeed verified, you are free to do it the way you want. Indeed, as we preach sustainability, scalability and efficiency, if you foudn a way to drive the Lean verifications to be more sustainable, then don't hesitate to do it. — PI, 2026-12-23
 
+## Q-004 Move the cull of tests/test_non_tty_integration.py (8 tests, L10 retire_envs_packages) forward to the U1 consolidation interlude? Report 10 (test-suite triage) measured it at ~113 s of a 139 s full run (82 %), one run on a shared machine; every U2-U4 unit-end full run would then take ~25 s instead of ~2.3 min. It tests the env system the strip deletes, so no guard is lost; the cost is a roadmap amendment (L10's cull list loses one file). Default if unanswered: keep it until L10.
+*asked: cycle-001*
+*priority: soft*
+*answer:*
+
+## Q-005 Guard 'hatch --version' in the new CLI? tests/test_cli_version.py (5 tests, imports hatch.cli_hatch) dies at L9 switch and none of R06's 14 guards covers --version (report 10). Options: (a) add it as a G3 row (the verb/CLI guard), which is an amendment widening an existing guard, not a 15th guard; (b) leave --version unguarded, as R06 leaves rendering. Default if unanswered: (b), revisit at the L6-L8 CLI leaves.
+*asked: cycle-001*
+*priority: soft*
+*answer:*
