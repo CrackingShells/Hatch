@@ -4,7 +4,7 @@
 **Pre-conditions**:
 - [x] `oracle_probe` done; its report gives the instance, the executable shape and the skip rule
 **Success Gates**:
-- ⬜ `cd tests/oracle && lake build oracle` builds one executable against the frozen projects, which answer unchanged: no Lean file under `tests/oracle/` restates a model's function, and `git status --porcelain __design__` prints nothing
+- ⬜ `cd tests/oracle && lake build oracle` builds one executable against the frozen projects, which answer unchanged: the six frozen projects build as they are, so their theorems check; no Lean file under `tests/oracle/` restates a model's function, and `git status --porcelain __design__` prints nothing
 - ⬜ Each of the six models answered a case from Python through the one session process (recorded in the Progress notes; the smoke checks are confirms and are culled)
 - ⬜ Tests marked `oracle` are skipped with the PI's reason when `lake` is absent or `CI` is set, by the conftest hook alone: CI runs plain `uv run pytest`, and no contributor doc says `-m "not oracle"`
 - ⬜ A run that selects no `oracle` test never calls `lake` (the build fixture is requested only by `oracle` tests)
@@ -29,7 +29,7 @@ Root `.gitignore`: `tests/oracle/.lake/` and `tests/oracle/lake-manifest.json` (
 
 Wire `Projection.model` (`proj`, `encode`, `decode`, `losses`, `blocked`, `put`, `transfer`), `Plan.model` (`relation`, `action`, `planNames`, `exitCode`; targets built with `Target.ofHosts a b`, as `Plan.lean` runs the plan), `WriteMerge.model` (`outcomeOf`) and `Redaction.model` (`modelSave` per `Mode` and the replace flag) into `Oracle/Main.lean`, with report 02's wire format. WriteMerge runs on `N = L = String` and opaque compact JSON for entries and rest: layouts are strings, and the name order is fixed to code-point order (`decide (a ≤ b)` on `String`, Python's `str` order), because D20 gives every host the same order. There is no layout enum and no `Ctx` field for the order; if a codec ever needs another order, the case gains an `"order"` field from a closed vocabulary, as `Syntax` does.
 **Deliverables**: `tests/oracle/Oracle/Universe.lean`; `tests/oracle/Oracle/Main.lean` (the four parametric models)
-**Consistency Checks**: `cd tests/oracle && lake build oracle` succeeds; report 02's 22 example cases, replayed by hand, answer as the models' theorems state; `git status --porcelain __design__` prints nothing (expected: PASS)
+**Consistency Checks**: `cd tests/oracle && lake build oracle` succeeds; the 22 cases of report 02 (16 example theorems, 6 others) answer as report 02 records; `git status --porcelain __design__` prints nothing (expected: PASS)
 **Commit**: `test(oracle): answer the four parametric models from one exe`
 
 ## Step 3: Call the oracle from pytest
@@ -47,7 +47,7 @@ A smoke check per model (one case answered) is a confirm, marked `confirm`, dele
 ## Step 4: Leave one exclusion mechanism
 **Goal**: CI and contributors run plain `uv run pytest`, and the skip hook is the only thing that keeps O guards out of CI.
 **Implementation Logic**:
-In `.github/workflows/publish.yml`, the tests job runs `uv run --frozen pytest` without `-m "not oracle"`, and its comment says the conftest hook skips O guards in CI (CI sets `CI=true`) with the PI's reason. The contributor pages that tell readers to pass `-m "not oracle"` say plain `uv run pytest` and that O guards skip themselves without `lake`. A workflow change is release machinery: its first CI run is seen on the draft PR after the level's merge.
-**Deliverables**: `.github/workflows/publish.yml` (tests job); `docs/articles/devs/development_processes/developer_onboarding.md`, `docs/articles/devs/contribution_guides/how_to_contribute.md`, `docs/articles/devs/contribution_guides/release_policy.md` (test commands)
-**Consistency Checks**: `CI=true uv run --frozen pytest -q -rs` passes and lists the `oracle` skips; `git grep -n 'not oracle' -- .github docs` prints nothing; the workflow parses (`actionlint` if installed) (expected: PASS)
+In `.github/workflows/publish.yml`, the tests job runs `uv run --frozen pytest` without `-m "not oracle"`, and its comment says the conftest hook skips O guards in CI (CI sets `CI=true`) with the PI's reason. The contributor pages and the root `README.md` that tell readers to pass `-m "not oracle"` say plain `uv run pytest` and that O guards skip themselves without `lake`. A workflow change is release machinery: its first CI run is seen on the draft PR after the level's merge.
+**Deliverables**: `.github/workflows/publish.yml` (tests job); `docs/articles/devs/development_processes/developer_onboarding.md`, `docs/articles/devs/contribution_guides/how_to_contribute.md`, `docs/articles/devs/contribution_guides/release_policy.md`, root `README.md` (test commands)
+**Consistency Checks**: `CI=true uv run --frozen pytest -q -rs` passes and lists the `oracle` skips; `git grep -n 'not oracle' -- .github docs README.md` prints nothing; the workflow parses (`actionlint` if installed) (expected: PASS)
 **Commit**: `ci(oracle): skip O guards by the conftest hook alone`

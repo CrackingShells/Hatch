@@ -43,7 +43,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
-| A2 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-003; `__reports__/foundation_rework/02-oracle_probe_findings_v0.md` | [] | `oracle_harness` rewritten to PR1's decision and the L1 lens findings: one `oracle` exe and one process per session (~102 MiB vs ~610 MiB), string layouts in code-point order (D20), 8×8 strategies and dense tables, lazy build fixture, one marker registry, the skip hook as the only exclusion (CI drops `-m "not oracle"`); `__design__/*/*/.lake` kept as build cache |
+| A2 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-003; `__reports__/foundation_rework/02-oracle_probe_findings_v0.md` | [] | `oracle_harness` rewritten to PR1's decision and the L1 lens findings: one `oracle` exe and one process per session (~102 MiB vs ~610 MiB), string layouts in code-point order (D20), 8×8 strategies and dense tables, lazy build fixture, one marker registry, the skip hook as the only exclusion (CI drops `-m "not oracle"`); `__design__/*/*/.lake` kept as build cache; `core/write_merge` follows (O3 no longer generates a name order, row A2 in `core/README.md`) |
 
 ## Progress
 | Node | Branch | Commits | Notes |
