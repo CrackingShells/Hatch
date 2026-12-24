@@ -32,6 +32,57 @@ than editing it.
 
 ## Work executed
 
+### Q-002 (no change needed)
+
+`.releaserc.json`: `@semantic-release/exec` (`prepareCmd: "uv lock"`) runs in the prepare
+phase before `@semantic-release/git`, whose assets are `CHANGELOG.md`, `pyproject.toml` and
+`uv.lock` under one message `chore(release): ${nextRelease.version} [skip ci]`. So the lock
+already rides in the single version-bump commit the PI asked for; there is no extra automated
+commit. [obs: config read; inf: phase order per semantic-release's plugin lifecycle, not
+exercised end to end until 0.9.0, as Q-002 accepted]
+
+### Amendments A1, A2 (roadmap only)
+
+- Implementer sub-agent, commits 5352fc6 (A1), e125981 (A2).
+  - A1: `uv_toolchain` gate 1 reads 997 and is ticked (evidence: cycle-000 U1 checkpoint at
+    16b440f); campaign gate "fewer than the 997"; a Tests gotcha carries the PI's progressive
+    designing-tests frame (no dedicated leaves; interludes review the unit's tests).
+  - A2: `ir/oracle_harness.md` rewritten (4 steps): one `oracle` exe dispatching on
+    `"model"`, one process per session; string layouts, code-point name order (D20); dense
+    tables, ~8×8 strategy cap; non-autouse lake fixture; `pyproject.toml` single marker
+    registry; skip hook as the only exclusion, step 4 drops CI's `-m "not oracle"` and the
+    docs' variants. Open choice settled: `__design__/*/*/.lake` kept as a build cache (0.14 s
+    warm vs ~4.4 s cold, 14.6 MiB, gitignored, given back with the worktree). The implementer
+    also gitignores `tests/oracle/lake-manifest.json` [assumption: path deps pin nothing
+    beyond the lakefile; the leaf's implementer verifies].
+- Paired verifier: **pass-with-fixes**, no figure misquoted, `__design__` untouched,
+  `dirtree-rdm validate` OK. Fixes applied by the implementer (4e3e79f, 8edeb35):
+  `release_metadata.md` still said 683 (×3); step 4 missed the root `README.md`'s
+  `-m "not oracle"`; `ir/core/write_merge.md` O3 still generated a name order (now default
+  layout and rest only, `MergeContext` drops `order`; A2 row in `ir/core/README.md`); the
+  "22 cases" wording; the PI's "verified" condition made explicit (the six frozen projects
+  build unchanged, so their theorems check); `10` added to the report-numbering rule.
+  Deferred: "the driver" wording in `move.md`, `template.md`, `profile_store.md` (harmless;
+  the next amendment touching those leaves aligns it).
+
+### Test-suite triage (report 10)
+
+- Read-only sub-agent; report `__reports__/foundation_rework/10-test_suite_triage_v0.md`
+  (25b7465), listed in the reports README.
+- Headline: all 997 collected tests are on R06's strip cull lists (L9 178, L10 190, L11 629),
+  so cleanup buys runtime during U2–U4 and removes tests that look like guards but are not.
+  One full run with `--durations`: 971 passed, 26 skipped, 138.6 s wall;
+  `test_non_tty_integration.py` (L10) is ~113 s of it.
+- Interlude candidates 1–4 (≈447 tests: two permanently skipped "Deprecated" files,
+  `test_field_filtering_v2.py` whose expectations are derived from the table the filter
+  reads, `test_host_configuration.py` duplicating `test_cross_host_sync`'s diagonal, ≈43
+  tautological rows). No question: the PI's Q-001 answer already asks for this.
+- Raised soft: Q-004 (move the non-TTY env tests' cull from L10 to U1, ~113 s per full run);
+  Q-005 (`hatch --version` has no successor guard after L9: G3 row or unguarded). The
+  report's own steering section was rewritten to point at them, and its frontmatter moved to
+  the top.
+- Side finding for the interlude: `tests/README.md:134` still says "683 passed".
+
 ## Verifier verdict
 
 ## Continuity notes
