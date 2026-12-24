@@ -54,7 +54,7 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 - O guards are differential tests against the frozen models through `tests/oracle/`. They carry `@pytest.mark.oracle`, run locally and at the end of each unit, and are skipped in CI with a stated reason. Each is seen red by applying, one at a time and locally only, each implementation its model excludes (R06 "Guards" table); mutants are not committed.
 - Confirms are plain pytest marked `@pytest.mark.confirm` (registered by `uv_toolchain`), deleted or promoted before the leaf closes. Wobble is deprecated: new tests do not use it.
 - Generators are Hypothesis strategies, in the dev group only. No expected value for O1–O6 is written by hand.
-- Probes are steps. Each answers its question in a report under `__reports__/foundation_rework/` (`findings` or `observation`), and its throwaway test is not committed. Reports are numbered by level (`01`–`02` U1, `03` codecs, `04` switch, `05` L10, `06` L11; `11`–`15` the consolidation interludes of U1–U5); sibling leaves do not edit that folder's `README.md`, and each level's merge lists its reports there.
+- Probes are steps. Each answers its question in a report under `__reports__/foundation_rework/` (`findings` or `observation`), and its throwaway test is not committed. Reports are numbered by level (`01`–`02` U1, `03` codecs, `04` switch, `05` L10, `06` L11; `10` the test-suite triage; `11`–`15` the consolidation interludes of U1–U5); sibling leaves do not edit that folder's `README.md`, and each level's merge lists its reports there.
 - A guard file imports the module it guards inside the test, never at the top, so a guard committed before its module fails as expected instead of breaking collection.
 - Guard rows that several sibling leaves turn green (G1 per codec, G3 per verb, G9 and G11 through the CLI) compute their marker at collection from whether the module or verb exists, so no sibling edits the guard file.
 - The suite is brought toward designing-tests progressively (PI 2026-12-23). A leaf or interlude that touches tests and spots a duplicated or tautological test, or one that was a probe or confirm of past development rather than a guard of logic we own, refactors or deletes it in the same change. A past bug alone does not keep a test: suite size costs dev-cycle time. No dedicated leaves; each consolidation interlude reviews its unit's tests with this lens. Running inventory: `__reports__/foundation_rework/10-test_suite_triage_v0.md`.
@@ -116,7 +116,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
-| A1 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-001 | [] | Test baseline 683 was stale (an old `tests/README.md` line); measured 997 collected under uv in cycle-000, so `uv_toolchain` gate 1 and the campaign gate use 997; adds the progressive test-triage rule |
+| A1 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-001 | [] | Test baseline 683 was stale (an old `tests/README.md` line); measured 997 collected under uv in cycle-000, so `uv_toolchain` gate 1, the campaign gate and `release_metadata` (gate, logic, check) use 997; adds the progressive test-triage rule |
 
 ## Progress
 | Node | Branch | Commits | Notes |
