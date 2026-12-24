@@ -15,7 +15,7 @@ Put the types, the oracle and the host-copy guard in place before any logic is w
 ## Success Gates
 
 - ⬜ `hatch.ir.types` and `hatch.ir.codec` import, and the old suite still passes
-- ⬜ Each of the six oracle drivers answered a case from Python (Progress notes of `oracle_harness`)
+- ⬜ Each of the six models answered a case from Python through the one `oracle` executable (Progress notes of `oracle_harness`)
 - ⬜ G3's copy rows pass on today's command
 
 ## Status
@@ -43,6 +43,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A2 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-003; `__reports__/foundation_rework/02-oracle_probe_findings_v0.md` | [] | `oracle_harness` rewritten to PR1's decision and the L1 lens findings: one `oracle` exe and one process per session (~102 MiB vs ~610 MiB), string layouts in code-point order (D20), 8×8 strategies and dense tables, lazy build fixture, one marker registry, the skip hook as the only exclusion (CI drops `-m "not oracle"`); `__design__/*/*/.lake` kept as build cache; `core/write_merge` follows (O3 no longer generates a name order, row A2 in `core/README.md`) |
 
 ## Progress
 | Node | Branch | Commits | Notes |

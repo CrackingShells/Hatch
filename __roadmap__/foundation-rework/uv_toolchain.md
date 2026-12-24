@@ -5,7 +5,7 @@
 - [ ] The PI acked the roadmap
 - [ ] `uv --version` works on the machine
 **Success Gates**:
-- ⬜ `uv sync --frozen && uv run pytest` passes with the current 683 tests
+- ✅ `uv sync --frozen && uv run pytest` passes with the current 997 tests (baseline amended from 683 by A1; U1 checkpoint at 16b440f: 971 passed, 26 skipped)
 - ✅ `uv.lock` stays consistent with `pyproject.toml` across a release bump (answer of step 1 applied)
 - ✅ CI's test and build jobs run on `astral-sh/setup-uv`; no doc or workflow tells a contributor to use conda or mamba
 - ✅ The `confirm` and `oracle` pytest markers are registered, and Hypothesis is in the dev group
