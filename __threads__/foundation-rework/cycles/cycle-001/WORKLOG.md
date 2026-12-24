@@ -73,7 +73,7 @@ exercised end to end until 0.9.0, as Q-002 accepted]
   so cleanup buys runtime during U2–U4 and removes tests that look like guards but are not.
   One full run with `--durations`: 971 passed, 26 skipped, 138.6 s wall;
   `test_non_tty_integration.py` (L10) is ~113 s of it.
-- Interlude candidates 1–4 (≈447 tests: two permanently skipped "Deprecated" files,
+- Interlude candidates 1–4 (≈446 tests after the paired verifier kept AP06: two permanently skipped "Deprecated" files,
   `test_field_filtering_v2.py` whose expectations are derived from the table the filter
   reads, `test_host_configuration.py` duplicating `test_cross_host_sync`'s diagonal, ≈43
   tautological rows). No question: the PI's Q-001 answer already asks for this.
@@ -82,6 +82,12 @@ exercised end to end until 0.9.0, as Q-002 accepted]
   report's own steering section was rewritten to point at them, and its frontmatter moved to
   the top.
 - Side finding for the interlude: `tests/README.md:134` still says "683 passed".
+- Paired verifier: **pass-with-fixes**. Counts re-collected for 7 files (match, 997 total);
+  cull attribution matches R06; tautology of `test_field_filtering_v2` confirmed (cases and
+  filter both read the `fields.py` sets). Fixes applied by the coordinator: AP06 is a guard
+  (all 11 hosts → adapter class; AR02 covers 9), so it leaves candidate 4 (≈ −446 total);
+  filter citation corrected to `base.py:243–258`; "one row per host" instead of "a single
+  row"; AP04's duplication made conditional on every host being a `to_host`.
 
 ## Verifier verdict
 

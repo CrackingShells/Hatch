@@ -30,7 +30,7 @@ interludes of U1–U5. Each level's merge lists its reports here.
 ### Test-suite triage (cycle 001, 2026-12-24)
 
 3. `10-test_suite_triage_v0.md` — every one of the 997 collected tests is on R06's strip
-   cull list; for the U1 interlude, ≈447 tautological, duplicated or dead tests can go with no
+   cull list; for the U1 interlude, ≈446 tautological, duplicated or dead tests can go with no
    guard lost; `test_non_tty_integration.py` is 113 s of a 139 s run (Q-004); `hatch
    --version` has no successor guard (Q-005). Running inventory for the PI's progressive
    cleanup frame
