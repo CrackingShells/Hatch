@@ -89,6 +89,25 @@ exercised end to end until 0.9.0, as Q-002 accepted]
   filter citation corrected to `base.py:243–258`; "one row per host" instead of "a single
   row"; AP04's duplication made conditional on every host being a `to_host`.
 
+### Verification layers
+
+No level merge this cycle (no leaf work), so no lens verifiers: each of the two units had its
+paired read-only verifier (above), and umbod's drift verifier runs below.
+
 ## Verifier verdict
 
 ## Continuity notes
+
+- Next cycle (002) is U1's **consolidation interlude**, no leaf work: reviewer on
+  `v0.8.5..umbod-main`, report `11-consolidation_u1_v0.md`, refactor-only fixes. Queue:
+  cycle-000's continuity list (contributor pages on `python -m pytest`/`run_tests.py`;
+  `publish-test` on pip; `pip` dev-dep owner; `python-preference = "managed"`; the "costs
+  little disk" claim → measured ~2–3 MiB; `mkdocs.yml` `print-site` order) plus report 10's
+  candidates 1–4 (≈ −446 tests) and `tests/README.md:134` "683 passed"; candidate 5 only if
+  Q-004 says so.
+- L2 (`oracle_harness` and siblings) may be dispatched after the interlude: A2 settles its shape.
+- INTENT.md Done definition still reads "fewer than 683 tests"; A1 makes it 997. The PI's file.
+- Optional wording alignment ("the driver" → "the `oracle` fixture") in `move.md`,
+  `template.md`, `profile_store.md` with the next amendment touching them.
+- `dirtree-rdm.sh` with a binary: managing-roadmaps 1.3.0 plugin cache
+  (`~/.claude/plugins/cache/cracking-shells/managing-roadmaps/1.3.0/skills/managing-roadmaps/scripts/dirtree-rdm.sh`).
