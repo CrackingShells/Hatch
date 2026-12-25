@@ -3,8 +3,7 @@
 ## Overview
 
 The Hatch test suite validates the package manager for the Cracking Shells ecosystem.
-Tests are organized into a hierarchical directory structure following the
-[CrackingShells Testing Standard](https://github.com/CrackingShells/cracking-shells-playbook/blob/main/instructions/testing.instructions.md).
+Tests are organized into a hierarchical directory structure.
 
 **Quick start:**
 
@@ -30,8 +29,6 @@ Tests use `unittest.mock` to isolate units from external dependencies:
 ### Mock Patching Rule
 
 Always patch where a function is **used**, not where it is **defined**.
-See the [testing standard](https://github.com/CrackingShells/cracking-shells-playbook/blob/main/instructions/testing.instructions.md)
-§4.4 for detailed guidance.
 
 ### Integration Tests
 
@@ -70,7 +67,7 @@ per test class, avoiding redundant setup across individual tests:
 
 ## Test Categories
 
-Tests follow the three-tier categorization from the CrackingShells Testing Standard:
+Tests fall into three tiers:
 
 ### Regression Tests (`tests/regression/`)
 
@@ -117,18 +114,3 @@ uv run pytest tests/ --durations=30
 # Run a specific test file
 uv run pytest tests/test_env_manip.py -v
 ```
-
-## Resolved Issues
-
-All previously known test issues have been fixed:
-
-| Issue | Resolution |
-|---|---|
-| `test_cli_version.py` collection error | Fixed: obsolete `handle_mcp_show` import removed from `cli_hatch.py` |
-| `test_color_enum_total_count` assertion | Fixed: expected count updated to 15 (AMBER color added) |
-| `test_get_environment_activation_info_windows` on macOS | Fixed: test skipped on non-Windows platforms |
-| `test_handler_shows_prompt_before_confirmation` assertion | Fixed: updated for new exit code behavior |
-| `test_mcp_show_invalid_subcommand_error` assertion | Fixed: updated for new error message format |
-| `test_hatch_installer.py` setup errors | Fixed: tests skip when `Hatching-Dev` directory is missing |
-
-**Current status**: 683 passed, 26 skipped, 0 failures, 0 errors (100% pass rate).
