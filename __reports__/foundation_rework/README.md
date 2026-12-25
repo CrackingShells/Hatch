@@ -1,0 +1,41 @@
+# Foundation Rework Reports
+
+Probe, observation and consolidation reports of the umbod topic `foundation-rework`, which
+implements the roadmap `__roadmap__/foundation-rework/` (design in
+`__reports__/future_direction/`, R01–R08). Numbering follows the campaign README: `01`–`02`
+U1, `03` codecs, `04` switch, `05` L10, `06` L11; `10` the test-suite triage; `11`–`15` the consolidation
+interludes of U1–U5. Each level's merge lists its reports here.
+
+## Status
+
+- Latest uv lock probe: `01-uv_lock_probe_findings_v0.md` (L1, `uv_toolchain` step 1)
+- Latest oracle probe: `02-oracle_probe_findings_v0.md` (L1, `oracle_probe`, PR1)
+- Latest test-suite triage: `10-test_suite_triage_v0.md` (cycle 001, PI frame of Q-001)
+- Latest consolidation: `11-consolidation_u1_v0.md` (cycle 002, U1)
+- Current assessment: U1 (L1) implemented in cycle 000 and consolidated in cycle 002; L2 is next
+
+## Documents
+
+### L1 — U1 toolchain (cycle 000, 2026-12-22)
+
+1. `01-uv_lock_probe_findings_v0.md` — the sr-uv-plugin bump leaves `uv.lock` stale
+   (`--locked` rejects, `--frozen` accepts); decision: refresh it with `uv lock` in the
+   release job and commit it as a release asset
+2. `02-oracle_probe_findings_v0.md` — all six frozen Lean models answer JSON-lines cases
+   unchanged from one core-Lean executable; instance per model, wire format, build cost
+   (~4 s cold, ~102 MiB per exe), per-case cost (12–113 µs on a persistent process), the
+   skip rule, and two departures from `oracle_harness` that need an amendment
+
+### Test-suite triage (cycle 001, 2026-12-24)
+
+3. `10-test_suite_triage_v0.md` — every one of the 997 collected tests is on R06's strip
+   cull list; for the U1 interlude, ≈446 tautological, duplicated or dead tests can go with no
+   guard lost; `test_non_tty_integration.py` is 113 s of a 139 s run (Q-004); `hatch
+   --version` has no successor guard (Q-005). Running inventory for the PI's progressive
+   cleanup frame
+
+### U1 consolidation interlude (cycle 002, 2026-12-25)
+
+4. `11-consolidation_u1_v0.md` — independent review of U1, each finding fixed, asked or deferred;
+   suite cut from 997 to 525 tests and from ~139 s to ~15 s with the guards kept; amendments A3
+   and A4 applied; Q-006 to Q-011 raised

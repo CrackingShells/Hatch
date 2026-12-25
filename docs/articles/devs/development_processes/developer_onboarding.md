@@ -27,9 +27,9 @@ Hatch is a package management system designed for MCP server packages, environme
 
 ### Prerequisites
 
-- Python 3.12+ installed
-- Conda or Mamba for Python environment management
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python 3.12 itself if your machine lacks it
 - Git for version control
+- Node.js and npm, for the commit tooling (commitlint, commitizen)
 - Code editor
 - Terminal/command line access
 
@@ -40,22 +40,36 @@ Hatch is a package management system designed for MCP server packages, environme
 git clone https://github.com/CrackingShells/Hatch.git
 cd Hatch
 
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Create .venv/ and install Hatch with the dev group, exactly as uv.lock pins it
+uv sync --frozen
 
-# Install dependencies
-pip install -e .
+# Install the commit tooling and the git hooks (pre-commit and commit-msg)
+npm install
+uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 ```
+
+`uv sync` creates the environment in `.venv/` at the repository root; there is nothing to activate. Run every command through `uv run`, which uses that environment. When you change a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock` with it.
+
+### Work in Several Worktrees
+
+Each git worktree gets its own `.venv/`; uv shares its download cache between them, so an extra environment costs little disk.
+
+```bash
+git worktree add ../hatch-my-topic -b feat/my-topic
+cd ../hatch-my-topic
+uv sync --frozen
+```
+
+Removing the worktree (`git worktree remove ../hatch-my-topic`) removes its `.venv/` with it.
 
 ### Verify Installation
 
 ```bash
-# Run basic tests to verify setup
-python run_tests.py --integration
+# Run the test suite (oracle tests need Lean's `lake`; skip them without it)
+uv run pytest -m "not oracle"
 
 # Test CLI functionality
-hatch --help
+uv run hatch --help
 ```
 
 ## Step 3: Explore the Codebase
@@ -85,20 +99,13 @@ hatch/
     └── [specific installers]
 ```
 
-### Explore by Running Examples
+### Explore the Command Line
+
+Every command and subcommand documents itself with `--help`:
 
 ```bash
-# Create a test environment
-python -m hatch env create test-env
-
-# List environments
-python -m hatch env list
-
-# Install a package (if available)
-python -m hatch install example-package
-
-# Clean up
-python -m hatch env remove test-env
+uv run hatch mcp --help
+uv run hatch mcp configure --help
 ```
 
 ## Step 4: Understand the Development Workflow
@@ -107,22 +114,22 @@ python -m hatch env remove test-env
 
 Hatch uses a three-tier testing approach:
 
-- **Development tests** (`dev_test_*.py`) - Temporary validation during development
-- **Regression tests** (`regression_test_*.py`) - Permanent tests preventing regressions
-- **Feature tests** (`feature_test_*.py`) - Permanent tests for new features
+- **Development tests** - Temporary validation during development
+- **Regression tests** - Permanent tests preventing regressions
+- **Feature tests** - Permanent tests for new features
 
 ### Running Tests
 
 ```bash
-# Run all tests
-python run_tests.py
+# Run all tests (oracle tests need Lean's `lake`; skip them without it)
+uv run pytest -m "not oracle"
 
-# Run specific test types
-python run_tests.py --regression
-python run_tests.py --feature
+# Run one directory or file
+uv run pytest tests/regression/
+uv run pytest tests/test_env_manip.py -v
 
-# Run tests for specific component
-python run_tests.py --pattern "*environment*"
+# Run tests whose name matches an expression
+uv run pytest -k environment
 ```
 
 ### Code Quality Standards

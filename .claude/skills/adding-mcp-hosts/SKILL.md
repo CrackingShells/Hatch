@@ -179,16 +179,15 @@ Add host registry entries in `tests/test_data/mcp_adapters/host_registry.py`:
 2. Add `FIELD_SETS` entry: `"your-host": YOUR_HOST_FIELDS`.
 3. Add `adapter_map` entry in `HostSpec.get_adapter()`.
 4. Add reverse mappings if the host has field name mappings.
-5. Add the new field set to `all_possible_fields` in `generate_unsupported_field_test_cases()`.
 
 Verify:
 
 ```bash
-python -m pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
+uv run pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
 ```
 
 All existing tests must pass. The new host auto-generates test cases for cross-host sync
-(N x N matrix), field filtering, transport validation, and property checks.
+(N x N matrix, including field filtering), transport validation, and property checks.
 
 ---
 

@@ -202,3 +202,7 @@ yarn-error.log*
 
 # Semantic-release
 .semantic-release/
+
+# >>> umbod-managed (do not edit between these markers) >>>
+.umbod/
+# <<< umbod-managed <<<

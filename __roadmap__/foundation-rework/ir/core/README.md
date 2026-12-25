@@ -46,6 +46,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A2 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-003; `__reports__/foundation_rework/02-oracle_probe_findings_v0.md` | [] | Part of A2 (logged in `ir/README.md`): the oracle fixes name order to code-point order (D20), so `write_merge`'s O3 generates only the default layout and empty rest, and `MergeContext` drops its order parameter |
 
 ## Progress
 | Node | Branch | Commits | Notes |

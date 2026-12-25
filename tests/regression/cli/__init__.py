@@ -11,6 +11,6 @@ ensuring the infrastructure works correctly regardless of UX iteration.
 
 Test Groups:
     test_result_reporter.py: ResultReporter state management, Consequence nesting
-    test_consequence_type.py: ConsequenceType enum completeness and properties
-    test_color_logic.py: Color enum and enable/disable decision logic
+    test_consequence_type.py: ConsequenceType labels and colours
+    test_color_logic.py: Color enable/disable decision logic
 """

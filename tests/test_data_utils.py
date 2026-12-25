@@ -157,15 +157,6 @@ class NonTTYTestDataLoader(TestDataLoader):
         config = self.get_non_tty_config()
         return config["environment_variables"]["test_scenarios"]
 
-    def get_user_input_scenarios(self) -> Dict[str, List[str]]:
-        """Get user input test scenarios.
-
-        Returns:
-            Dictionary of user input scenarios
-        """
-        config = self.get_non_tty_config()
-        return config["user_input_scenarios"]
-
     def get_logging_messages(self) -> Dict[str, str]:
         """Get expected logging messages.
 

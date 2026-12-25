@@ -1,11 +1,11 @@
 """Data-driven cross-host sync integration tests.
 
-Tests all host pair combinations (8×8 = 64) using a single generic test
-function. Test cases are generated from canonical_configs.json fixture
-with metadata derived from fields.py.
+Tests every (from, to) host pair, including each host to itself, using a
+single generic test function. Test cases are generated from the
+canonical_configs.json fixture, with metadata derived from fields.py.
 
 Architecture:
-    - ONE test function handles ALL 64 combinations
+    - ONE test function handles ALL pairs
     - Assertions verify against fields.py (not hardcoded expectations)
     - Adding a host: update fields.py + add fixture entry → tests auto-generated
 """
@@ -17,6 +17,7 @@ import pytest
 from hatch.mcp_host_config.models import MCPServerConfig
 from tests.test_data.mcp_adapters.assertions import (
     assert_excluded_fields_absent,
+    assert_field_mappings_applied,
     assert_only_supported_fields,
     assert_transport_present,
 )
@@ -88,3 +89,4 @@ class TestCrossHostSync:
         assert_only_supported_fields(result, test_case.to_host)
         assert_excluded_fields_absent(result, test_case.to_host)
         assert_transport_present(result, test_case.to_host)
+        assert_field_mappings_applied(result, test_case.to_host)

@@ -3,14 +3,13 @@
 ## Overview
 
 The Hatch test suite validates the package manager for the Cracking Shells ecosystem.
-Tests are organized into a hierarchical directory structure following the
-[CrackingShells Testing Standard](https://github.com/CrackingShells/cracking-shells-playbook/blob/main/instructions/testing.instructions.md).
+Tests are organized into a hierarchical directory structure.
 
 **Quick start:**
 
 ```bash
-mamba activate forHatch-dev
-python -m pytest tests/
+uv sync --frozen
+uv run pytest tests/
 ```
 
 ## Testing Strategy
@@ -30,8 +29,6 @@ Tests use `unittest.mock` to isolate units from external dependencies:
 ### Mock Patching Rule
 
 Always patch where a function is **used**, not where it is **defined**.
-See the [testing standard](https://github.com/CrackingShells/cracking-shells-playbook/blob/main/instructions/testing.instructions.md)
-§4.4 for detailed guidance.
 
 ### Integration Tests
 
@@ -70,7 +67,7 @@ per test class, avoiding redundant setup across individual tests:
 
 ## Test Categories
 
-Tests follow the three-tier categorization from the CrackingShells Testing Standard:
+Tests fall into three tiers:
 
 ### Regression Tests (`tests/regression/`)
 
@@ -78,7 +75,7 @@ Permanent tests that prevent breaking changes to existing functionality.
 Decorated with `@regression_test`.
 
 - `regression/cli/` — CLI output formatting, color logic, table formatting
-- `regression/mcp/` — MCP field filtering, validation bug guards
+- `regression/mcp/` — MCP validation bug and Claude transport guards
 
 ### Integration Tests (`tests/integration/`)
 
@@ -86,7 +83,7 @@ Tests that validate component interactions and end-to-end workflows.
 Decorated with `@integration_test(scope=...)`.
 
 - `integration/cli/` — CLI reporter integration, MCP sync workflows
-- `integration/mcp/` — Adapter serialization, cross-host sync, host configuration
+- `integration/mcp/` — Cross-host sync, host config file writes
 
 ### Unit Tests (`tests/unit/`)
 
@@ -98,37 +95,22 @@ Tests that validate individual components in isolation.
 
 Legacy tests not yet migrated to the hierarchical structure.
 These cover core functionality: installers, environment management,
-package loading, registry, and non-TTY integration.
+package loading, registry, and install consent.
 
 ## Running Tests
 
 ```bash
 # Run all tests
-python -m pytest tests/
+uv run pytest tests/
 
 # Run by category
-python -m pytest tests/regression/
-python -m pytest tests/integration/
-python -m pytest tests/unit/
+uv run pytest tests/regression/
+uv run pytest tests/integration/
+uv run pytest tests/unit/
 
 # Run with timing info
-python -m pytest tests/ --durations=30
+uv run pytest tests/ --durations=30
 
 # Run a specific test file
-python -m pytest tests/test_env_manip.py -v
+uv run pytest tests/test_env_manip.py -v
 ```
-
-## Resolved Issues
-
-All previously known test issues have been fixed:
-
-| Issue | Resolution |
-|---|---|
-| `test_cli_version.py` collection error | Fixed: obsolete `handle_mcp_show` import removed from `cli_hatch.py` |
-| `test_color_enum_total_count` assertion | Fixed: expected count updated to 15 (AMBER color added) |
-| `test_get_environment_activation_info_windows` on macOS | Fixed: test skipped on non-Windows platforms |
-| `test_handler_shows_prompt_before_confirmation` assertion | Fixed: updated for new exit code behavior |
-| `test_mcp_show_invalid_subcommand_error` assertion | Fixed: updated for new error message format |
-| `test_hatch_installer.py` setup errors | Fixed: tests skip when `Hatching-Dev` directory is missing |
-
-**Current status**: 683 passed, 26 skipped, 0 failures, 0 errors (100% pass rate).

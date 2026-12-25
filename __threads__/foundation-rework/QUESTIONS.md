@@ -1,0 +1,57 @@
+# Questions
+
+## Q-001 Amend the stale test baseline? The roadmap's uv_toolchain gate and campaign gate ('fewer than 683 tests') and INTENT's Done definition use 683, taken from an old line in tests/README.md. Under uv the suite collects 997 (971 passed, 26 skipped, 107 subtests) with no test file changed. Proposed amendment: baseline = 997 collected; uv_toolchain gate 1 reads 'passes with the current 997 tests'; campaign/INTENT gate reads 'fewer than 997'. Until answered, uv_toolchain gate 1 stays unticked (the suite does pass).
+*asked: cycle-000*
+*priority: soft*
+*answer:* Sure, you can ammend. The important part is to progressively make the test suite compliant with /designing-tests for software. In particular, we shouldn't hesitate to refactor duplicated tests and scratch tautological tests. We must categorize between the tests that were added only because they were probes or confirmations for verifying the development cycle and the tests that are true guards of the logic implemented in our codebase and that we own. It's not because we had a bug once that we should have a test staying in the test suite: big test suite means slower dev cycle. This is breaking both sustainability and efficiency; while scalability of the test suite make it easier to maintain.
+Now, this is a big work chunk. I am not asking to have dedicated leaves or full roadmap tree to it, but I want to clean up progressively every time we spot something we can fix and put in that frame. — PI, 2026-12-23
+
+## Q-002 Accept that the release job's new 'uv lock' step (semantic-release exec prepareCmd after sr-uv-plugin bumps pyproject; uv.lock added to git assets; decision of report 01) is first exercised end to end by the 0.9.0 release? Alternative: a dry-run check before the PR is marked ready (e.g. a semantic-release --dry-run on a scratch branch), at the cost of one more cycle item.
+*asked: cycle-000*
+*priority: soft*
+*answer:* I agree; I find it sound and risks for bugs are small given the CI is rather well exercised already and that add is small. But if possible, could we package the uv.lock with the git modifications of the version bump? Simply to avoid too many automated commits and make it just a tiny bit more leaner. If it's not worth the cost then ignore my comment. — PI, 2026-12-23
+
+## Q-003 Amend ir/oracle_harness.md per report 02 (oracle probe) and the L1 lens verifiers? Departures from the planned leaf: (a) one 'oracle' lean_exe dispatching on "model", started once per pytest session, instead of one lean_exe per model (TemplateMain.lean, ...) and one driver process per model: each exe measures ~101 MiB whatever it holds (libLean), so six cost ~610 MiB per worktree (~2.4 GiB at four parallel leaves) vs ~102 MiB; (b) layouts as strings and name order fixed to code-point order instead of a layout enum and a Ctx carrying the order (D20 fixes name order for every host; an enum would refuse a misspelt layout, a string accepts it silently). Additions the amendment would write into the leaf: universes capped at about 8x8 in the strategies and dense-array tables in the Lean driver (list lookup measured 0.77 s/case vs 4 ms); the lake-build session fixture requested only by oracle-marked tests (never autouse); pyproject.toml stays the single registry of the 'oracle' marker (the conftest only skips); one exclusion mechanism: the collection-time skip hook with the PI's reason, and CI drops -m 'not oracle' once it exists (contributor docs then say plain 'uv run pytest'). Open choice: should the harness delete the .lake Lake writes inside __design__/*/*/ (14.6 MiB, gitignored) at session end, or keep it as a build cache? The coordinator drafts the amendment for your approval; L2 (oracle_harness) needs the answer.
+*asked: cycle-000*
+*priority: soft*
+*answer:* As long as the frozen Lean models specs do not change and are indeed verified, you are free to do it the way you want. Indeed, as we preach sustainability, scalability and efficiency, if you foudn a way to drive the Lean verifications to be more sustainable, then don't hesitate to do it. — PI, 2026-12-23
+
+## Q-004 Move the cull of tests/test_non_tty_integration.py (8 tests, L10 retire_envs_packages) forward to the U1 consolidation interlude? Report 10 (test-suite triage) measured it at ~113 s of a 139 s full run (82 %), one run on a shared machine; every U2-U4 unit-end full run would then take ~25 s instead of ~2.3 min. It tests the env system the strip deletes, so no guard is lost; the cost is a roadmap amendment (L10's cull list loses one file). Default if unanswered: keep it until L10.
+*asked: cycle-001*
+*priority: soft*
+*answer:* Yes, move it forward, it wil be a big gain to the dev cycle time. — PI, 2026-12-25
+
+## Q-005 Guard 'hatch --version' in the new CLI? tests/test_cli_version.py (5 tests, imports hatch.cli_hatch) dies at L9 switch and none of R06's 14 guards covers --version (report 10). Options: (a) add it as a G3 row (the verb/CLI guard), which is an amendment widening an existing guard, not a 15th guard; (b) leave --version unguarded, as R06 leaves rendering. Default if unanswered: (b), revisit at the L6-L8 CLI leaves.
+*asked: cycle-001*
+*priority: soft*
+*answer:* Seems reasonable and seems like you have it figured out so you can proceed with option a): widening an existing one (or refactoring existing tests) to guard version behavior. — PI, 2026-12-25
+
+## Q-006 Pin uv's Python and uv itself in pyproject.toml? .python-version fixes 3.12 but not its source: with miniforge active, uv built this checkout's .venv on ~/miniforge3 although a uv-managed 3.12.12 is installed. Proposed: [tool.uv] python-preference = "only-managed" (checked: it picks the managed build) and required-version, so CI's setup-uv and contributors use one uv. Cost: machines without a managed 3.12 download one, and each .venv is recreated. Related, on your machine only: .git/hooks still runs pre-commit from forHatch-dev, and .kiro/steering/project-specific.md still says mamba activate; if you agree, the next cycle reinstalls the hooks from the uv venv, keeping umbod's chained wrapper, and you can then delete forHatch-dev. Default if unanswered: nothing changes; keep forHatch-dev.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-007 Make the release workflow's publish-test job test the wheel? It is the only job still on setup-python and pip install -e ., and it imports an editable checkout, so a packaging fault in the wheel reaches PyPI. Proposed: uv build, install the wheel in a clean environment, import hatch, run hatch --version. It changes the release process, so it is asked. Default if unanswered: unchanged until L12 release_metadata, then asked again before 0.9.0.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-008 Keep one version of black and ruff? The pre-commit hooks pin black 23.12.1 and ruff 0.1.9; the dev group locks 26.12.0 and 0.17.8, which no doc or CI step runs, and locked black would reformat 4 files the hook accepts. Options: (a) drop both from the dev group and lint through uv run pre-commit run; (b) make the hooks run the locked versions, plus one reformat commit. Recommended: (a), nothing is reformatted. Default if unanswered: unchanged.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-009 Keep one docs dependency list? The docs extra in pyproject.toml lacks the material theme and print-site plugin that mkdocs.yml needs (only docs/requirements.txt has them, unpinned), so the L10 (retire_docs) and L12 checks that build with the extra cannot pass as written; the extra also ships to PyPI users, and Read the Docs uses Python 3.13 against the project's 3.12. Proposed: a locked docs dependency group replaces both the extra and docs/requirements.txt, and Read the Docs installs from it on 3.12. Default if unanswered: asked again before L10.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-010 Approve amendment A5, five roadmap corrections from the U1 interlude? (1) cli_frame: G3's rows 'diff exits 2 on an unknown place' and 'piped output has no ANSI escape' would pass while the verb is missing, because a missing verb also exits 2 without color; under xfail(strict) that fails step 2's own check. Fix: those rows also assert something only the real verb prints. (2) release_metadata: also drop the dev dependency pip, which only the env and package tests use. (3) agent_docs: include developer_onboarding.md's testing-tier section. (4) retire_docs: also remove the issue templates environment_issue.yml and package_issue.yml, and the environment, package and registry parts of bug_report.yml, feature_request.yml and documentation.yml. (5) codecs/codex step 2: one hand-written HTTP fixture row with a static http_headers table, since a wrong native key would encode and decode consistently and pass the generated cases. Needed by L5 for (5), L7 for (1). Default if unanswered: not applied, asked again before L5.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-011 Hotfix a silent tool-list loss in 0.8.x? Copying a server from Gemini to Codex drops includeTools and excludeTools without a word, so a deny list disappears and the denied tools become available on Codex. Cause: CODEX_FIELD_MAPPINGS maps both names, but CODEX_FIELDS lacks them, so they are filtered out before the mapping (checked: command plus both lists serializes to the command only). The new codecs replace this code at L5 and reach users with 0.9.0. Options: (a) leave it to the codecs; (b) a small fix through its own PR to main. Recommended: (b) if anyone uses 0.8.x for this copy, else (a). Default if unanswered: (a).
+*asked: cycle-002*
+*priority: soft*
+*answer:*

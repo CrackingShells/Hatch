@@ -1,7 +1,7 @@
 """Unit tests for adapter registry.
 
-Test IDs: AR-01 to AR-08 (per 02-test_architecture_rebuild_v0.md)
-Scope: Registry initialization, adapter lookup, registration.
+Test IDs: AR-01 to AR-03 (per 02-test_architecture_rebuild_v0.md)
+Scope: Registry initialization, adapter lookup.
 """
 
 import unittest
@@ -10,7 +10,6 @@ from hatch.mcp_host_config.adapters import (
     AdapterRegistry,
     get_adapter,
     get_default_registry,
-    BaseAdapter,
     ClaudeAdapter,
     CodexAdapter,
     CursorAdapter,
@@ -23,7 +22,7 @@ from hatch.mcp_host_config.adapters import (
 
 
 class TestAdapterRegistry(unittest.TestCase):
-    """Tests for AdapterRegistry class (AR-01 to AR-08)."""
+    """Tests for AdapterRegistry class (AR-01 to AR-03)."""
 
     def setUp(self):
         """Create a fresh registry for each test."""
@@ -76,67 +75,6 @@ class TestAdapterRegistry(unittest.TestCase):
 
         self.assertIn("unknown-host", str(context.exception))
         self.assertIn("Supported hosts", str(context.exception))
-
-    def test_AR04_has_adapter_returns_true_for_registered(self):
-        """AR-04: has_adapter() returns True for registered hosts."""
-        for host_name in self.registry.get_supported_hosts():
-            with self.subTest(host=host_name):
-                self.assertTrue(self.registry.has_adapter(host_name))
-
-    def test_AR05_has_adapter_returns_false_for_unknown(self):
-        """AR-05: has_adapter() returns False for unknown hosts."""
-        self.assertFalse(self.registry.has_adapter("unknown-host"))
-
-    def test_AR06_register_adds_new_adapter(self):
-        """AR-06: register() adds a new adapter to registry."""
-
-        # Create a custom adapter for testing
-        class CustomAdapter(BaseAdapter):
-            @property
-            def host_name(self):
-                return "custom-host"
-
-            def get_supported_fields(self):
-                return frozenset({"command", "args"})
-
-            def validate(self, config):
-                pass
-
-            def validate_filtered(self, filtered):
-                pass
-
-            def serialize(self, config):
-                return {"command": config.command}
-
-        custom = CustomAdapter()
-        self.registry.register(custom)
-
-        self.assertTrue(self.registry.has_adapter("custom-host"))
-        self.assertIs(self.registry.get_adapter("custom-host"), custom)
-
-    def test_AR07_register_raises_for_duplicate(self):
-        """AR-07: register() raises ValueError for duplicate host name."""
-        # Try to register another Claude adapter
-        duplicate = ClaudeAdapter(variant="desktop")
-
-        with self.assertRaises(ValueError) as context:
-            self.registry.register(duplicate)
-
-        self.assertIn("claude-desktop", str(context.exception))
-        self.assertIn("already registered", str(context.exception))
-
-    def test_AR08_unregister_removes_adapter(self):
-        """AR-08: unregister() removes adapter from registry."""
-        self.assertTrue(self.registry.has_adapter("claude-desktop"))
-
-        self.registry.unregister("claude-desktop")
-
-        self.assertFalse(self.registry.has_adapter("claude-desktop"))
-
-    def test_unregister_raises_for_unknown(self):
-        """unregister() raises KeyError for unknown host."""
-        with self.assertRaises(KeyError):
-            self.registry.unregister("unknown-host")
 
 
 class TestGlobalRegistryFunctions(unittest.TestCase):

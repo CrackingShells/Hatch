@@ -54,11 +54,11 @@ tests ─┐
 commits┘
 ```
 
-- **`tests`**: `pip install -e ".[dev]"` and `python -m pytest` on Python 3.12.
+- **`tests`**: `uv sync --frozen` and `uv run pytest -m "not oracle"` on Python 3.12 (from `.python-version`). Oracle tests need Lean's `lake`, which CI does not install; they run locally.
 - **`commits`**: commitlint over the PR's commits, or over the pushed range on `main`.
-- **`release`**: runs only on `main`, after both gates succeed. It mints a GitHub App token (secrets `SEMANTIC_RELEASE_APP_ID` and `SEMANTIC_RELEASE_PRIVATE_KEY`) and runs semantic-release. When the commits warrant a release, it writes `pyproject.toml` and `CHANGELOG.md`, commits them as `chore(release): <version> [skip ci]`, tags `v<version>` and creates the GitHub Release.
+- **`release`**: runs only on `main`, after both gates succeed. It mints a GitHub App token (secrets `SEMANTIC_RELEASE_APP_ID` and `SEMANTIC_RELEASE_PRIVATE_KEY`) and runs semantic-release. When the commits warrant a release, it writes `pyproject.toml` and `CHANGELOG.md`, runs `uv lock` so `uv.lock` carries the new version, commits the three files as `chore(release): <version> [skip ci]`, tags `v<version>` and creates the GitHub Release.
 - **`publish-test`**: installs the tagged commit and checks that `hatch` imports.
-- **`publish-pypi`**: builds the tagged commit and uploads it with trusted publishing (OIDC, `pypi` environment). `skip-existing: true` makes a retry harmless.
+- **`publish-pypi`**: builds the tagged commit with `uv build` and uploads it with trusted publishing (OIDC, `pypi` environment). `skip-existing: true` makes a retry harmless.
 - **`notify-discord`**: announces the release.
 
 A second workflow, `.github/workflows/pr-title.yml`, lints the merge commit a PR will produce: the title with GitHub's ` (#<number>)` suffix appended, then the PR body. It re-runs when the title or body is edited.

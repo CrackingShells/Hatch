@@ -64,7 +64,7 @@ feat!: change package configuration format
 
 commitlint checks every message against `.commitlintrc.json`:
 
-- **Locally**, through the `commit-msg` hook in `.pre-commit-config.yaml` (`pre-commit install --hook-type commit-msg`).
+- **Locally**, through the `commit-msg` hook in `.pre-commit-config.yaml` ([developer onboarding](../development_processes/developer_onboarding.md#clone-and-setup) installs it).
 - **In CI**, on every pull request (all commits in the PR, plus the merge message the PR will produce: its title and body) and on every push to `main` (the pushed range).
 
 For guided messages, `npm install` then `npm run commit` prompts with the types from `.commitlintrc.json`.
@@ -100,7 +100,7 @@ Hatch is below 1.0: `feat` and `fix` both release a patch, and breaking changes 
 ## Branches and integration
 
 1. **Fork and branch.** Fork `CrackingShells/Hatch`, and branch from an up-to-date `main` as `<type>/<topic>` (`feat/augment-host-support`, `fix/host-config-corruption`).
-2. **Set up and test.** `pip install -e ".[dev]"` and `npm install`, then run the suite with `python -m pytest` (maintainers: `mamba run -n forHatch-dev python -m pytest`). CI runs the same command on every PR.
+2. **Set up and test.** `uv sync --frozen` and `npm install`, then run the suite with `uv run pytest -m "not oracle"` ([developer onboarding](../development_processes/developer_onboarding.md#step-2-set-up-your-development-environment)). CI runs the same command on every PR.
 3. **Open a PR into `CrackingShells/Hatch:main`.** CI runs the tests, the commit-range check and the merge-message check (PR title and body). Topic-branch pushes alone run nothing, so open the PR early. A PR with merge conflicts gets no checks: rebase it.
 4. **Rebase before merge.** Rebase onto the current `main` and push with `--force-with-lease`. The head that merges must be the head CI went green on.
 5. **Merge commits only.** Squash and rebase merges are disabled: the release tool and the changelog read one commit at a time.
@@ -133,7 +133,7 @@ Never put a skip marker (`[skip ci]` and the like) in a PR body: it would land i
 ### Checklist
 
 - [ ] Commits and PR title follow the conventions above
-- [ ] `python -m pytest` passes
+- [ ] The test suite passes ([how to run it](#branches-and-integration))
 - [ ] Tests added for new behaviour
 - [ ] Documentation updated where needed
 - [ ] Breaking changes declared on the commits that make them
@@ -161,11 +161,7 @@ Never put a skip marker (`[skip ci]` and the like) in a PR body: it would land i
 
 ## Testing
 
-```bash
-python -m pytest
-```
-
-See [Testing Standards](../development_processes/testing_standards.md) for how tests are organised and written.
+Run the suite as in step 2 of [Branches and integration](#branches-and-integration). See [Testing Standards](../development_processes/testing_standards.md) for how tests are organised and written.
 
 ## Getting help
 
