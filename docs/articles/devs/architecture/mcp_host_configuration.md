@@ -604,7 +604,7 @@ The test architecture uses a data-driven approach with property-based assertions
 | Tier | Location | Purpose | Approach |
 |------|----------|---------|----------|
 | Unit | `tests/unit/mcp/` | Adapter protocol, model validation, registry | Traditional |
-| Integration | `tests/integration/mcp/` | Cross-host sync (64 pairs), host config (8 hosts) | Data-driven |
+| Integration | `tests/integration/mcp/` | Sync between every pair of hosts, each host to itself included | Data-driven |
 | Regression | `tests/regression/mcp/` | Validation bugs (transport exclusion, tool lists) | Data-driven |
 
 ### Data-Driven Infrastructure
@@ -708,4 +708,4 @@ Adding a new host does not require changes to any test files. The generators aut
 2. Add the host's field set to the `FIELD_SETS` mapping in `host_registry.py` (mapping the host name to the corresponding constant from `fields.py`)
 3. Update `fields.py` with the new host's field set constant
 
-No changes to actual test files (`test_cross_host_sync.py`, `test_host_configuration.py`, etc.) are needed -- the generators pick up the new host automatically via the registry.
+No changes to actual test files (`test_cross_host_sync.py`, `test_validation_bugs.py`) are needed -- the generators pick up the new host automatically via the registry.

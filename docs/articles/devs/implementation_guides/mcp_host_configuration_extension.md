@@ -478,8 +478,7 @@ tests/
 │   ├── test_adapter_registry.py      # Registry operations
 │   └── test_config_model.py          # Unified model validation
 ├── integration/mcp/
-│   ├── test_cross_host_sync.py       # N×N cross-host sync (data-driven)
-│   └── test_host_configuration.py    # Per-host serialization (data-driven)
+│   └── test_cross_host_sync.py       # N×N cross-host sync (data-driven)
 ├── regression/mcp/
 │   └── test_validation_bugs.py       # Validation edge cases
 └── test_data/mcp_adapters/

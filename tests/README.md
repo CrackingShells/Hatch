@@ -86,7 +86,7 @@ Tests that validate component interactions and end-to-end workflows.
 Decorated with `@integration_test(scope=...)`.
 
 - `integration/cli/` — CLI reporter integration, MCP sync workflows
-- `integration/mcp/` — Cross-host sync, host configuration, host config file writes
+- `integration/mcp/` — Cross-host sync, host config file writes
 
 ### Unit Tests (`tests/unit/`)
 

@@ -102,12 +102,11 @@ Adding one host (going from 8 to 9 hosts) produces these new test cases without 
 
 | Test file | Generator | Current (8 hosts) | New cases added |
 |---|---|---|---|
-| `test_host_configuration.py` | `ALL_HOSTS` parametrize | 8 | +1 (serialization roundtrip) |
 | `test_cross_host_sync.py` | `generate_sync_test_cases` | 64 (8x8) | +17 (9x9 - 8x8 = 17 new pairs) |
 | `test_validation_bugs.py` (transport) | `generate_validation_test_cases` | 8 | +1 (transport mutual exclusion) |
 | `test_validation_bugs.py` (tool lists) | `generate_validation_test_cases` | 2 (gemini, codex) | +1 if host has tool lists, else +0 |
 
-**Minimum new test cases**: 1 + 17 + 1 + 0 = **19**.
+**Minimum new test cases**: 17 + 1 + 0 = **18**.
 
 ## 4. Verification commands
 
@@ -116,11 +115,6 @@ Run from the repository root.
 Full MCP test suite:
 ```
 python -m pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
-```
-
-Quick smoke (host configuration roundtrip only):
-```
-python -m pytest tests/integration/mcp/test_host_configuration.py -v
 ```
 
 Protocol compliance (adapter contract checks):
@@ -135,7 +129,7 @@ python -m pytest tests/integration/mcp/test_cross_host_sync.py -v
 
 ## 5. Expected results
 
-- The new host name appears in parametrized test IDs (e.g., `test_configure_host[newhost]`, `sync_claude-desktop_to_newhost`).
+- The new host name appears in parametrized test IDs (e.g., `sync_claude-desktop_to_newhost`, `sync_newhost_to_newhost`).
 - All tests pass. Zero failures, zero errors.
 - Existing test IDs remain unchanged. No regressions in prior host tests.
 - Total test count increases by the amounts in section 3.
