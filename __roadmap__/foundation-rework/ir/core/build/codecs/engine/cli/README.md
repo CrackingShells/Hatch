@@ -15,7 +15,7 @@ Give the new verbs a frame: parser, global flags, registry, renderer.
 ## Success Gates
 
 - ⬜ `hatch.cli.frame.main(["--help"])` prints R02's top-level help
-- ⬜ G3's new-CLI rows exist and are red
+- ⬜ G3's new-CLI rows exist; the `version` row passes and the verb rows are expected-fail
 
 ## Status
 ```mermaid
@@ -38,6 +38,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005; `__reports__/foundation_rework/10-test_suite_triage_v0.md` | [] | G3 widened, still 14 guards: `cli_frame` step 1 adds a `version` row (`hatch <version>` from the package metadata, exit 0), xfail until step 2 builds the frame; R06 left `--version` unguarded once `switch` deletes `tests/test_cli_version.py` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

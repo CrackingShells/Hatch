@@ -43,13 +43,13 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 
 **Execution.**
 - Depth is order. Siblings share no file; at L5 run at most 4 codec leaves at once, Kiro first as the exemplar.
-- Each leaf works in its own worktree with its own `.venv` from `uv sync --frozen`, and runs everything through `uv run`. uv's cache is shared, so a `.venv` costs little disk. From L1 on, nothing uses the `forHatch-dev` conda environment.
+- Each leaf works in its own worktree with its own `.venv` from `uv sync --frozen`, and runs everything through `uv run`. uv clones from its shared cache, so a `.venv` takes about 2–3 MiB of real disk (measured in cycle-000). From L1 on, nothing uses the `forHatch-dev` conda environment.
 - Give back at each merge: remove the leaf's worktree, delete its task branch, stop any process it started. Every dispatch brief repeats this rule.
 - A leaf runs the tests it touches. The full suite runs at the end of each checkpoint unit.
 - Real host files are read only by probe PR3, on a temporary copy, and only key shapes are recorded, never values. Tests use a temporary `HOME` and temporary XDG directories.
 - Module layout and data on disk follow R06 "Module and data layout". The old suite stays green until `switch`, because nothing before it edits an old module (except `file_layer` moving `jsonc.py`).
 **Tests (designing-tests, software).**
-- Guards are the 14 of R06 and no others. A leaf that wants a new guard names the plausible bug no existing guard catches, and asks the PI by amendment.
+- Guards are the 14 of R06 and no others; G3 also guards the output of `--version` (A4). A leaf that wants a new guard names the plausible bug no existing guard catches, and asks the PI by amendment.
 - A guard is committed before the code it guards, marked `@pytest.mark.xfail(strict=True, reason="G<n> before <module>")`. Its leaf's check runs it with `--runxfail` (expected: FAIL). The commit that makes it pass removes the marker. Seen-red evidence goes in the Progress notes.
 - O guards are differential tests against the frozen models through `tests/oracle/`. They carry `@pytest.mark.oracle`, run locally and at the end of each unit, and are skipped in CI with a stated reason. Each is seen red by applying, one at a time and locally only, each implementation its model excludes (R06 "Guards" table); mutants are not committed.
 - Confirms are plain pytest marked `@pytest.mark.confirm` (registered by `uv_toolchain`), deleted or promoted before the leaf closes. Wobble is deprecated: new tests do not use it.
@@ -117,6 +117,7 @@ graph TD
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
 | A1 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-001 | [] | Test baseline 683 was stale (an old `tests/README.md` line); measured 997 collected under uv in cycle-000, so `uv_toolchain` gate 1, the campaign gate and `release_metadata` (gate, logic, check) use 997; adds the progressive test-triage rule |
+| A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005 | [] | Part of A4 (logged in `ir/core/build/codecs/engine/cli/README.md`): the guard rule says G3 also guards the output of `--version`, still 14 guards |
 
 ## Progress
 | Node | Branch | Commits | Notes |

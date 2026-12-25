@@ -1225,6 +1225,29 @@ class PackageEnvironmentTests(unittest.TestCase):
         mock_isatty.assert_called()
 
     @regression_test
+    @patch("sys.stdin.isatty", return_value=True)
+    @patch("builtins.input", return_value="n")
+    def test_add_package_declined_installs_nothing(self, mock_input, mock_isatty):
+        """Declining the consent prompt fails the add and leaves the environment empty."""
+        self.env_manager.create_environment(
+            "test_env", "Test environment", create_python_env=False
+        )
+
+        from test_data_utils import TestDataLoader
+
+        base_pkg_path = TestDataLoader().packages_dir / "basic" / "base_pkg"
+
+        # An inherited HATCH_AUTO_APPROVE would skip the prompt
+        with patch.dict(os.environ, {"HATCH_AUTO_APPROVE": ""}):
+            result = self.env_manager.add_package_to_environment(
+                str(base_pkg_path), "test_env", auto_approve=False
+            )
+
+        mock_input.assert_called_once()
+        self.assertFalse(result, "A declined install should be reported as a failure")
+        self.assertEqual(self.env_manager.list_packages("test_env"), [])
+
+    @regression_test
     @patch.dict(os.environ, {"HATCH_AUTO_APPROVE": "yes"})
     def test_environment_variable_case_variations(self):
         """Test environment variable with different case variations."""
