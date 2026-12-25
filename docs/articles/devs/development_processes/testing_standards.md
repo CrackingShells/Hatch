@@ -166,7 +166,7 @@ class TestPackageInstallation(unittest.TestCase):
 
 Pytest is configured in `pyproject.toml`, under `[tool.pytest.ini_options]`. Recommended conventions:
 
-- Tests live under `tests/` and follow the file naming patterns described above (e.g. `dev_test_*.py`, `regression_test_*.py`, `feature_test_*.py`).
+- Tests live under `tests/`, in files named `test_*.py`: pytest collects no other name.
 - Use `coverage` to collect coverage and enforce thresholds (examples below).
 
 ## Testing Specific Components

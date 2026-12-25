@@ -114,9 +114,9 @@ uv run hatch mcp configure --help
 
 Hatch uses a three-tier testing approach:
 
-- **Development tests** (`dev_test_*.py`) - Temporary validation during development
-- **Regression tests** (`regression_test_*.py`) - Permanent tests preventing regressions
-- **Feature tests** (`feature_test_*.py`) - Permanent tests for new features
+- **Development tests** - Temporary validation during development
+- **Regression tests** - Permanent tests preventing regressions
+- **Feature tests** - Permanent tests for new features
 
 ### Running Tests
 
