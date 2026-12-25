@@ -1,18 +1,18 @@
 # CLI frame
 
-**Goal**: The new CLI has its parser, global flags, verb registry and one renderer, beside the old modules, and G3's new-CLI rows stand red until each verb registers.
+**Goal**: The new CLI has its parser, global flags, verb registry and one renderer, beside the old modules, G3's `version` row passes, and its verb rows stand red until each verb registers.
 **Pre-conditions**:
 - [ ] `engine` done
 **Success Gates**:
 - ⬜ `uv run python -c "from hatch.cli.frame import main; main(['--help'])"` prints R02's top-level help, with `copilot` in the host list
-- ⬜ G3's new-CLI rows exist, expected-fail while a verb they need has no module, and were seen failing with `--runxfail`
+- ⬜ G3's new-CLI rows exist and were seen failing with `--runxfail`; the verb rows are expected-fail while a verb they need has no module, and the `version` row passes with no marker left
 - ⬜ The old commands still run through `hatch`
 **References**: [R02 §The surface, §Decisions, §Output, §Appendix](../../../../../../../../__reports__/future_direction/02-cli_surface_study_v1.md) — help texts, aliases, output rules 1–7, the mocks; [R03 I10](../../../../../../../../__reports__/future_direction/03-ir_spec_v0.md) — `copilot`; [R06 §Guards, §Deliberately not tested](../../../../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — G3, rendering reviewed by the PI
 
 ## Step 1: Write G3's new-CLI rows
 **Goal**: The workflow through the new CLI is guarded before any verb exists.
 **Implementation Logic**:
-In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_guard`, add `NEW_ROWS` run through `hatch.cli.frame.main` in a temporary `HOME`: `apply claude-code --to cursor` produces the expected target file; running it again writes nothing and takes no backup; `diff claude-code cursor` then exits 0; `diff` rows exit 1, 3, 4 and 5 for the four set relations and 2 on an unknown place; output piped (not a TTY) carries no ANSI escape. Row ids start with `copy`, `noop`, `diff` or `chain` (apply then diff). Each row names the verbs it needs and is `xfail(strict=True)` while any of their modules is missing (`importlib.util.find_spec`, computed at collection, importing nothing), so the verb leaves turn rows green without editing this file; `chain` rows go green when the level's leaves are merged. Expected files are written by hand.
+In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_guard`, add `NEW_ROWS` run through `hatch.cli.frame.main` in a temporary `HOME`: `apply claude-code --to cursor` produces the expected target file; running it again writes nothing and takes no backup; `diff claude-code cursor` then exits 0; `diff` rows exit 1, 3, 4 and 5 for the four set relations and 2 on an unknown place; output piped (not a TTY) carries no ANSI escape; `--version` exits 0 and prints exactly `hatch <version>` (A4), the expected version read in the test with `importlib.metadata.version("hatch-xclam")`, unpatched and never written as a number. Row ids start with `copy`, `noop`, `diff`, `chain` (apply then diff) or `version`. Each verb row names the verbs it needs and is `xfail(strict=True)` while any of their modules is missing (`importlib.util.find_spec`, computed at collection, importing nothing), so the verb leaves turn rows green without editing this file; `chain` rows go green when the level's leaves are merged. The `version` row needs no verb, only the frame, so it carries a plain `xfail(strict=True, reason="G3 before hatch.cli.frame")` that step 2 removes. Expected files are written by hand.
 **Deliverables**: `tests/guards/test_g3_cli_workflow.py`: `NEW_ROWS`, `test_new_cli`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g3_cli_workflow.py -k new_cli` (expected: FAIL)
 **Commit**: `test(cli): guard the verbs-over-places workflow`
@@ -20,9 +20,11 @@ In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_gu
 ## Step 2: Build the parser and the verb registry
 **Goal**: Verbs plug into one parser with R02's global flags, groups and aliases.
 **Implementation Logic**:
-`hatch/cli/frame.py`: `main(argv=None) -> int`; global flags `-C, --directory`, `--profiles-dir` (else `$HATCH_PROFILES_DIR`, else `~/.hatch/profiles`), `--log-level`, `--version`; the top-level help of R02's appendix, with `copilot` added to the host list (I10) and the settled questions applied (`profile show` exists). `VERBS`: a static table of R02's verbs, written here once for all of them, each with its group (Inspect, Change hosts, Profiles, Maintenance), aliases (`ls`, `cat`, `rm`, `undo`, `del`, `mv`), one-line help and module path under `hatch.cli.verbs`. Each verb module defines `add_arguments(parser)` and `run(args) -> int`; it is imported only when the verb runs or its help is asked (a confirm, deliberately not guarded), and a verb whose module is missing answers "not available yet" with exit 2. So a verb leaf adds its module and edits no shared file. No `--kind` flag (R02 decision 10). Errors print one line and exit 2.
-**Deliverables**: `hatch/cli/frame.py`: `main`, `VERBS`, `GROUPS`; `hatch/cli/verbs/__init__.py`
-**Consistency Checks**: `uv run pytest -q` (expected: PASS)
+`hatch/cli/frame.py`: `main(argv=None) -> int`; global flags `-C, --directory`, `--profiles-dir` (else `$HATCH_PROFILES_DIR`, else `~/.hatch/profiles`), `--log-level`, `--version`; the parser sets `prog="hatch"` (today's takes it from `sys.argv[0]`), and `--version` prints `hatch <version>` as today: the metadata of the distribution `hatch-xclam` (not `hatch`, the import name), or `unknown (development mode)` when it is not installed, read in the frame and not imported from `cli_utils`, which `switch` deletes; the top-level help of R02's appendix, with `copilot` added to the host list (I10) and the settled questions applied (`profile show` exists). `VERBS`: a static table of R02's verbs, written here once for all of them, each with its group (Inspect, Change hosts, Profiles, Maintenance), aliases (`ls`, `cat`, `rm`, `undo`, `del`, `mv`), one-line help and module path under `hatch.cli.verbs`. Each verb module defines `add_arguments(parser)` and `run(args) -> int`; it is imported only when the verb runs or its help is asked (a confirm, deliberately not guarded), and a verb whose module is missing answers "not available yet" with exit 2. So a verb leaf adds its module and edits no shared file. No `--kind` flag (R02 decision 10). Errors print one line and exit 2.
+
+This commit removes the `version` row's marker. Before it, see the row red again with the frame in place, under a hard-coded `0.0.0` and under the metadata of `hatch`; record both in the Progress notes.
+**Deliverables**: `hatch/cli/frame.py`: `main`, `VERBS`, `GROUPS`; `hatch/cli/verbs/__init__.py`; `tests/guards/test_g3_cli_workflow.py`: the `version` row without its marker
+**Consistency Checks**: `uv run pytest tests/guards/test_g3_cli_workflow.py -k "new_cli and version"` and `uv run pytest -q` (expected: PASS)
 **Commit**: `feat(cli): add the parser and verb registry of the new CLI`
 
 ## Step 3: Write the renderer
