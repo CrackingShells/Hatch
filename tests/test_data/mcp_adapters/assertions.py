@@ -124,19 +124,3 @@ def assert_tool_lists_coexist(result: Dict[str, Any], host: HostSpec) -> None:
     assert (
         denylist in result
     ), f"[{host.host_name}] Denylist field '{denylist}' missing from result"
-
-
-def assert_unsupported_field_absent(
-    result: Dict[str, Any], host: HostSpec, field_name: str
-) -> None:
-    """Verify a specific unsupported field is not in result.
-
-    Args:
-        result: Serialized adapter output
-        host: HostSpec (used for error context)
-        field_name: The unsupported field that should have been filtered
-    """
-    assert field_name not in result, (
-        f"[{host.host_name}] Unsupported field '{field_name}' should have been "
-        f"filtered but is present in result"
-    )

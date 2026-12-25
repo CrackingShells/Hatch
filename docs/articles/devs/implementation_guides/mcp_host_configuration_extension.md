@@ -303,9 +303,8 @@ Once you add the fixture entry and field set mapping, the generator functions in
 
 | Generator Function | What It Generates | Coverage |
 |--------------------|-------------------|----------|
-| `generate_sync_test_cases()` | All cross-host sync pairs (N x N) | Your host syncing to/from every other host |
+| `generate_sync_test_cases()` | All cross-host sync pairs (N x N) | Your host syncing to/from every other host, with unsupported fields filtered out |
 | `generate_validation_test_cases()` | Transport mutual exclusion, tool list coexistence | Validation contract tests for your host |
-| `generate_unsupported_field_test_cases()` | One test per unsupported field | Verifies your adapter filters correctly |
 
 No changes to test files (`test_cross_host_sync.py`, `test_validation_bugs.py`, etc.) are needed. The tests consume data from the registry and assertions library.
 
@@ -453,7 +452,7 @@ def serialize(self, config: MCPServerConfig) -> Dict[str, Any]:
 |----------|:--------------:|:------------------:|
 | **Adapter protocol** (host_name, fields) | Data-driven via `host_registry.py` | -- |
 | **Validation contracts** (transport rules) | `generate_validation_test_cases()` | Complex multi-field validation |
-| **Field filtering** (unsupported fields dropped) | `generate_unsupported_field_test_cases()` | -- |
+| **Field filtering** (unsupported fields dropped) | `generate_sync_test_cases()` | -- |
 | **Cross-host sync** (N x N pairs) | `generate_sync_test_cases()` | -- |
 | **Serialization format** | Property-based assertions | Custom output structure |
 | **Strategy file I/O** | -- | Always manual (host-specific paths) |
@@ -482,7 +481,6 @@ tests/
 │   ├── test_cross_host_sync.py       # N×N cross-host sync (data-driven)
 │   └── test_host_configuration.py    # Per-host serialization (data-driven)
 ├── regression/mcp/
-│   ├── test_field_filtering_v2.py    # Unsupported field filtering (data-driven)
 │   └── test_validation_bugs.py       # Validation edge cases
 └── test_data/mcp_adapters/
     ├── canonical_configs.json         # Fixture: canonical config per host

@@ -597,7 +597,7 @@ In practice, calling `adapter.serialize(config)` is preferred since it executes 
 
 ## Testing Strategy
 
-The test architecture uses a data-driven approach with property-based assertions. Approximately 285 test cases are auto-generated from metadata in `fields.py` and fixture data in `canonical_configs.json`.
+The test architecture uses a data-driven approach with property-based assertions. Test cases are auto-generated from metadata in `fields.py` and fixture data in `canonical_configs.json`.
 
 ### Three-Tier Test Structure
 
@@ -605,7 +605,7 @@ The test architecture uses a data-driven approach with property-based assertions
 |------|----------|---------|----------|
 | Unit | `tests/unit/mcp/` | Adapter protocol, model validation, registry | Traditional |
 | Integration | `tests/integration/mcp/` | Cross-host sync (64 pairs), host config (8 hosts) | Data-driven |
-| Regression | `tests/regression/mcp/` | Validation bugs, field filtering (~285 auto-generated) | Data-driven |
+| Regression | `tests/regression/mcp/` | Validation bugs (transport exclusion, tool lists) | Data-driven |
 
 ### Data-Driven Infrastructure
 
@@ -653,15 +653,14 @@ Methods:
 
 ### Generator Functions
 
-Three generator functions create parameterized test cases from registry data. These are called at module level and fed directly to `pytest.mark.parametrize`:
+Two generator functions create parameterized test cases from registry data. These are called at module level and fed directly to `pytest.mark.parametrize`:
 
 - `generate_sync_test_cases(registry)` -- Produces one `SyncTestCase` per (from, to) host pair (64 cases for 8 hosts)
 - `generate_validation_test_cases(registry)` -- Produces `ValidationTestCase` entries for transport mutual exclusion (all hosts) and tool list coexistence (hosts with tool list support)
-- `generate_unsupported_field_test_cases(registry)` -- For each host, computes the set of fields it does NOT support (from the union of all host field sets) and produces one `FilterTestCase` per unsupported field
 
 ### Assertion Functions
 
-The `assertions.py` module contains 7 `assert_*` functions that encode adapter contracts as reusable property checks. Tests call these functions instead of writing inline assertions:
+The `assertions.py` module contains `assert_*` functions that encode adapter contracts as reusable property checks. Tests call these functions instead of writing inline assertions:
 
 | Function | Contract Verified |
 |----------|-------------------|
@@ -671,7 +670,6 @@ The `assertions.py` module contains 7 `assert_*` functions that encode adapter c
 | `assert_transport_mutual_exclusion()` | Exactly one transport field is present |
 | `assert_field_mappings_applied()` | Universal field names are replaced by host-native names (e.g., no `args` in Codex output) |
 | `assert_tool_lists_coexist()` | Both allowlist and denylist fields are present when applicable |
-| `assert_unsupported_field_absent()` | A specific unsupported field was filtered out |
 
 ### `canonical_configs.json` Structure
 

@@ -78,7 +78,7 @@ Permanent tests that prevent breaking changes to existing functionality.
 Decorated with `@regression_test`.
 
 - `regression/cli/` — CLI output formatting, color logic, table formatting
-- `regression/mcp/` — MCP field filtering, validation bug guards
+- `regression/mcp/` — MCP validation bug and Claude transport guards
 
 ### Integration Tests (`tests/integration/`)
 
