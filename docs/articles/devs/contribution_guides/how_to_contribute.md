@@ -64,7 +64,7 @@ feat!: change package configuration format
 
 commitlint checks every message against `.commitlintrc.json`:
 
-- **Locally**, through the `commit-msg` hook in `.pre-commit-config.yaml` (`pre-commit install --hook-type commit-msg`).
+- **Locally**, through the `commit-msg` hook in `.pre-commit-config.yaml` ([developer onboarding](../development_processes/developer_onboarding.md#clone-and-setup) installs it).
 - **In CI**, on every pull request (all commits in the PR, plus the merge message the PR will produce: its title and body) and on every push to `main` (the pushed range).
 
 For guided messages, `npm install` then `npm run commit` prompts with the types from `.commitlintrc.json`.
@@ -133,7 +133,7 @@ Never put a skip marker (`[skip ci]` and the like) in a PR body: it would land i
 ### Checklist
 
 - [ ] Commits and PR title follow the conventions above
-- [ ] `python -m pytest` passes
+- [ ] The test suite passes ([how to run it](#branches-and-integration))
 - [ ] Tests added for new behaviour
 - [ ] Documentation updated where needed
 - [ ] Breaking changes declared on the commits that make them
@@ -161,11 +161,7 @@ Never put a skip marker (`[skip ci]` and the like) in a PR body: it would land i
 
 ## Testing
 
-```bash
-python -m pytest
-```
-
-See [Testing Standards](../development_processes/testing_standards.md) for how tests are organised and written.
+Run the suite as in step 2 of [Branches and integration](#branches-and-integration). See [Testing Standards](../development_processes/testing_standards.md) for how tests are organised and written.
 
 ## Getting help
 
