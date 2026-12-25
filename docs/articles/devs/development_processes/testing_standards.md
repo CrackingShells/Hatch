@@ -30,25 +30,7 @@ Hatch follows comprehensive testing standards to ensure code quality, prevent re
 
 ### Test Runner
 
-All tests are executed via the central test runner: `run_tests.py` located in project roots. `run_tests.py` dispatches to the Python standard library `unittest` test discovery by default, and it provides flags for selecting test types (development/regression/feature) and verbosity.
-
-Example usage:
-
-```bash
-# Run all tests (uses unittest discovery)
-python run_tests.py
-
-# Run specific test types
-python run_tests.py --development
-python run_tests.py --regression
-python run_tests.py --feature
-
-# Run tests matching pattern (if supported by run_tests.py)
-python run_tests.py --pattern "*environment*"
-
-# Run with verbose output
-python run_tests.py --verbose
-```
+Tests run with `uv run pytest`. [Running Tests](./developer_onboarding.md#running-tests) shows how to run the whole suite, one directory or file, or tests matching a name.
 
 ### Test File Naming Conventions
 
@@ -80,8 +62,7 @@ Hatch/
 │   ├── dev_test_environment_manager.py
 │   ├── regression_test_package_installation.py
 │   └── feature_test_python_env_integration.py
-├── hatch/
-└── run_tests.py
+└── hatch/
 ```
 
 ## Test Types and Lifecycle
@@ -96,7 +77,7 @@ Characteristics by category:
 - Regression tests: permanent, cover previously fixed bugs and stable behavior. Keep these in `tests/` with a clear name and thorough assertions.
 - Feature tests: permanent, cover new feature behavior and edge cases; these can become regression tests over time.
 
-Key rule: make tests discoverable by `python -m unittest discover -s tests -p "test_*.py"` and use clear names and docstrings to describe purpose.
+Key rule: make tests discoverable by `uv run pytest` (files named `test_*.py`) and use clear names and docstrings to describe purpose.
 
 ### Repository test patterns (what you'll see)
 
@@ -183,10 +164,9 @@ class TestPackageInstallation(unittest.TestCase):
 
 ### Test Configuration
 
-Unittest does not use a central ini file; configuration is handled by `run_tests.py` and by CI job configuration. Recommended conventions:
+Pytest is configured in `pyproject.toml`, under `[tool.pytest.ini_options]`. Recommended conventions:
 
 - Tests live under `tests/` and follow the file naming patterns described above (e.g. `dev_test_*.py`, `regression_test_*.py`, `feature_test_*.py`).
-- Use `python -m unittest discover -s tests -p "*_test_*.py"` for discovery when running directly.
 - Use `coverage` to collect coverage and enforce thresholds (examples below).
 
 ## Testing Specific Components
