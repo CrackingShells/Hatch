@@ -116,7 +116,7 @@ Run from the repository root.
 
 Full MCP test suite:
 ```
-python -m pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
+uv run pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
 ```
 
 Quick smoke (host configuration roundtrip only):
@@ -126,12 +126,12 @@ python -m pytest tests/integration/mcp/test_host_configuration.py -v
 
 Protocol compliance (adapter contract checks):
 ```
-python -m pytest tests/unit/mcp/test_adapter_protocol.py -v
+uv run pytest tests/unit/mcp/test_adapter_protocol.py -v
 ```
 
 Cross-host sync (all pair combinations):
 ```
-python -m pytest tests/integration/mcp/test_cross_host_sync.py -v
+uv run pytest tests/integration/mcp/test_cross_host_sync.py -v
 ```
 
 Field filtering regression:
