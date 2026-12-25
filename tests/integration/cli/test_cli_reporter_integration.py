@@ -161,7 +161,7 @@ class TestMCPConfigureHandlerIntegration:
 
             # Verify prompt was shown (should contain command name and CONFIGURE verb)
             assert (
-                "hatch mcp configure" in output or "[CONFIGURE]" in output
+                "hatch mcp configure" in output and "[CONFIGURE]" in output
             ), "Handler should show consequence preview before confirmation"
 
     def test_mistral_vibe_maps_http_and_api_key_flags(self):
