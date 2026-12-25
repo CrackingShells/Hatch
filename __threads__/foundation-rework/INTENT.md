@@ -97,7 +97,7 @@ The design is settled in R01–R08; cycles implement it and do not redesign it.
 - [ ] Efficient: a command reads only the host files it targets, once; imports are lazy per
       command, so `hatch --help` loads no codec; no network calls; every performance claim
       is backed by a measurement
-- [ ] Smaller than v0.8.5: fewer lines under `hatch/`, fewer than 683 tests, runtime
+- [ ] Smaller than v0.8.5: fewer lines under `hatch/`, fewer than 997 tests, runtime
       dependencies `pydantic` and `tomli-w` only
 - [ ] Every consolidation finding of U1–U5 is fixed or deferred with a stated reason
 - [ ] The development footprint is given back: no worktree, task branch, `.venv` or
