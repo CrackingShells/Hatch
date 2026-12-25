@@ -40,6 +40,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A3 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-004; `__reports__/foundation_rework/10-test_suite_triage_v0.md` | [] | The cull of `tests/test_non_tty_integration.py` moves from `retire_envs_packages` to the U1 consolidation interlude (cycle-002): ~113 s of a 139 s full run (82 %, one run), and it tests only the environment system this level deletes; R06's cull list still names it |
 
 ## Progress
 | Node | Branch | Commits | Notes |
