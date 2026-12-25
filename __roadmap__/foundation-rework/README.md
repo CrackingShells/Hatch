@@ -43,7 +43,7 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 
 **Execution.**
 - Depth is order. Siblings share no file; at L5 run at most 4 codec leaves at once, Kiro first as the exemplar.
-- Each leaf works in its own worktree with its own `.venv` from `uv sync --frozen`, and runs everything through `uv run`. uv's cache is shared, so a `.venv` costs little disk. From L1 on, nothing uses the `forHatch-dev` conda environment.
+- Each leaf works in its own worktree with its own `.venv` from `uv sync --frozen`, and runs everything through `uv run`. uv clones from its shared cache, so a `.venv` takes about 2–3 MiB of real disk (measured in cycle-000). From L1 on, nothing uses the `forHatch-dev` conda environment.
 - Give back at each merge: remove the leaf's worktree, delete its task branch, stop any process it started. Every dispatch brief repeats this rule.
 - A leaf runs the tests it touches. The full suite runs at the end of each checkpoint unit.
 - Real host files are read only by probe PR3, on a temporary copy, and only key shapes are recorded, never values. Tests use a temporary `HOME` and temporary XDG directories.
