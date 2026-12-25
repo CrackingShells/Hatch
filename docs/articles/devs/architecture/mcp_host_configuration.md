@@ -711,12 +711,3 @@ Adding a new host does not require changes to any test files. The generators aut
 3. Update `fields.py` with the new host's field set constant
 
 No changes to actual test files (`test_cross_host_sync.py`, `test_host_configuration.py`, etc.) are needed -- the generators pick up the new host automatically via the registry.
-
-### Deprecated Test Files
-
-Two legacy test files are marked with `@pytest.mark.skip` and scheduled for removal in v0.9.0:
-
-- `tests/integration/mcp/test_adapter_serialization.py` -- Replaced by `test_host_configuration.py` (per-host) and `test_cross_host_sync.py` (cross-host)
-- `tests/regression/mcp/test_field_filtering.py` -- Replaced by `test_field_filtering_v2.py` (data-driven)
-
-These files remain in the codebase for reference during the migration period but are not executed in CI.

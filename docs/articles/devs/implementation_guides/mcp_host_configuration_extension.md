@@ -307,7 +307,7 @@ Once you add the fixture entry and field set mapping, the generator functions in
 | `generate_validation_test_cases()` | Transport mutual exclusion, tool list coexistence | Validation contract tests for your host |
 | `generate_unsupported_field_test_cases()` | One test per unsupported field | Verifies your adapter filters correctly |
 
-No changes to test files (`test_cross_host_sync.py`, `test_field_filtering.py`, etc.) are needed. The tests consume data from the registry and assertions library.
+No changes to test files (`test_cross_host_sync.py`, `test_validation_bugs.py`, etc.) are needed. The tests consume data from the registry and assertions library.
 
 > **When to add bespoke tests:** Only write custom unit tests if your adapter has unusual behavior not covered by the data-driven infrastructure (e.g., complex field transformations, multi-step validation, variant support like `ClaudeAdapter`'s desktop/code split).
 
@@ -480,11 +480,9 @@ tests/
 │   └── test_config_model.py          # Unified model validation
 ├── integration/mcp/
 │   ├── test_cross_host_sync.py       # N×N cross-host sync (data-driven)
-│   ├── test_host_configuration.py    # Strategy file I/O
-│   └── test_adapter_serialization.py # Serialization correctness
+│   └── test_host_configuration.py    # Per-host serialization (data-driven)
 ├── regression/mcp/
-│   ├── test_field_filtering.py       # Unsupported field filtering (data-driven)
-│   ├── test_field_filtering_v2.py    # Extended field filtering
+│   ├── test_field_filtering_v2.py    # Unsupported field filtering (data-driven)
 │   └── test_validation_bugs.py       # Validation edge cases
 └── test_data/mcp_adapters/
     ├── canonical_configs.json         # Fixture: canonical config per host
