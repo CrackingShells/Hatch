@@ -98,7 +98,7 @@ Tests that validate individual components in isolation.
 
 Legacy tests not yet migrated to the hierarchical structure.
 These cover core functionality: installers, environment management,
-package loading, registry, and non-TTY integration.
+package loading, registry, and install consent.
 
 ## Running Tests
 

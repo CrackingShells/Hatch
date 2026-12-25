@@ -1,7 +1,5 @@
 {
   "environment_variables": {
-    "valid_values": ["1", "true", "yes", "TRUE", "YES", "True"],
-    "invalid_values": ["0", "false", "no", "invalid", "maybe", ""],
     "test_scenarios": [
       {
         "name": "numeric_true",
@@ -44,22 +42,6 @@
         "expected": false
       }
     ]
-  },
-  "tty_scenarios": {
-    "interactive": {
-      "isatty": true,
-      "description": "Standard terminal environment"
-    },
-    "non_interactive": {
-      "isatty": false,
-      "description": "CI/CD pipeline or Docker container"
-    }
-  },
-  "user_input_scenarios": {
-    "approve_responses": ["y", "yes", "Y", "YES", "Yes"],
-    "deny_responses": ["n", "no", "N", "NO", "No", ""],
-    "invalid_responses": ["maybe", "sure", "ok", "1", "0", "invalid"],
-    "error_scenarios": ["EOFError", "KeyboardInterrupt"]
   },
   "logging_messages": {
     "auto_approve": "Auto-approving installation (non-interactive mode)",
