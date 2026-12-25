@@ -117,7 +117,7 @@ graph TD
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
 | A1 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-001 | [] | Test baseline 683 was stale (an old `tests/README.md` line); measured 997 collected under uv in cycle-000, so `uv_toolchain` gate 1, the campaign gate and `release_metadata` (gate, logic, check) use 997; adds the progressive test-triage rule |
-| A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005 | [] | G3 widened with a `--version` row, still 14 guards; the row is specified in `cli_frame` and replaces `tests/test_cli_version.py` at `switch` |
+| A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005 | [] | Part of A4 (logged in `ir/core/build/codecs/engine/cli/README.md`): the guard rule says G3 also guards the output of `--version`, still 14 guards |
 
 ## Progress
 | Node | Branch | Commits | Notes |
