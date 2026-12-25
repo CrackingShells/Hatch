@@ -49,7 +49,7 @@ HOST_ADAPTER_MAP = {
 }
 ```
 
-Import `NewHostAdapter` and `MCPHostType.NEW_HOST` at the top of the file alongside the existing imports. Missing either entry means the AP-01…AP-06 protocol compliance tests silently skip the new adapter — they pass without covering it.
+Import `NewHostAdapter` and `MCPHostType.NEW_HOST` at the top of the file alongside the existing imports. Missing either entry means the AP-05 and AP-06 protocol compliance tests silently skip the new adapter — they pass without covering it.
 
 ---
 

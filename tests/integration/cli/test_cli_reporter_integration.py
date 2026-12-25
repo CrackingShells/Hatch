@@ -4,11 +4,6 @@ These tests verify that CLI handlers correctly integrate with ResultReporter
 for unified output rendering. Focus is on component communication, not output format.
 
 Reference: R05 §3.7 (05-test_definition_v0.md) — CLI Handler Integration test group
-
-Test Strategy:
-- Tests verify that handlers USE ResultReporter (import and instantiate)
-- Tests fail if handlers don't import ResultReporter from cli_utils
-- Once handlers are updated, tests will pass
 """
 
 import pytest
@@ -17,14 +12,6 @@ from unittest.mock import MagicMock, patch
 import io
 
 from hatch.cli.cli_utils import EXIT_SUCCESS
-
-
-def _handler_uses_result_reporter(handler_module_source: str) -> bool:
-    """Check if handler module imports and uses ResultReporter.
-
-    This is a simple source code check to verify the handler has been updated.
-    """
-    return "ResultReporter" in handler_module_source
 
 
 class TestMCPConfigureHandlerIntegration:
@@ -69,25 +56,6 @@ class TestMCPConfigureHandlerIntegration:
         )
         data.update(overrides)
         return Namespace(**data)
-
-    def test_handler_imports_result_reporter(self):
-        """Handler module should import ResultReporter from cli_utils.
-
-        This test verifies that the handler has been updated to use the new
-        ResultReporter infrastructure instead of display_report.
-
-        Risk: R3 (ConversionReport mapping loses field data)
-        """
-        import inspect
-        from hatch.cli import cli_mcp
-
-        # Get the source code of the module
-        source = inspect.getsource(cli_mcp)
-
-        # Verify ResultReporter is imported
-        assert (
-            "from hatch.cli.cli_utils import" in source and "ResultReporter" in source
-        ), "handle_mcp_configure should import ResultReporter from cli_utils"
 
     def test_handler_uses_result_reporter_for_output(self):
         """Handler should use ResultReporter instead of display_report.
@@ -305,19 +273,6 @@ class TestMCPConfigureHandlerIntegration:
 
 class TestMCPSyncHandlerIntegration:
     """Integration tests for handle_mcp_sync → ResultReporter flow."""
-
-    def test_sync_handler_imports_result_reporter(self):
-        """Sync handler module should import ResultReporter.
-
-        Risk: R1 (Consequence data lost/corrupted)
-        """
-        import inspect
-        from hatch.cli import cli_mcp
-
-        source = inspect.getsource(cli_mcp)
-
-        # Verify ResultReporter is imported and used in sync handler
-        assert "ResultReporter" in source, "cli_mcp module should import ResultReporter"
 
     def test_sync_handler_uses_result_reporter(self):
         """Sync handler should use ResultReporter for output.
