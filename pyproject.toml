@@ -68,7 +68,6 @@ exclude = [
   "__pycache__",
   "node_modules",
   "site",
-  "py-repo-template",
   "__reports__",
   "__design__",
   "tests/test_data"
