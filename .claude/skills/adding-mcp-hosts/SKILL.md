@@ -184,7 +184,7 @@ Add host registry entries in `tests/test_data/mcp_adapters/host_registry.py`:
 Verify:
 
 ```bash
-python -m pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
+uv run pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
 ```
 
 All existing tests must pass. The new host auto-generates test cases for cross-host sync
