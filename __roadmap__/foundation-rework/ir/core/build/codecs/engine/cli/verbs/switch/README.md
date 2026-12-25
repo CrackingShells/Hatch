@@ -39,6 +39,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005 | [] | Part of A4 (logged in `cli/README.md`): `switch` step 1 lists `tests/test_cli_version.py` for the cull (it imports the old CLI) and names G3's `version` row as its replacement |
 
 ## Progress
 | Node | Branch | Commits | Notes |
