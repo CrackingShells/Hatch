@@ -26,3 +26,32 @@ Now, this is a big work chunk. I am not asking to have dedicated leaves or full 
 *priority: soft*
 *answer:* Seems reasonable and seems like you have it figured out so you can proceed with option a): widening an existing one (or refactoring existing tests) to guard version behavior. — PI, 2026-12-25
 
+## Q-006 Pin uv's Python and uv itself in pyproject.toml? .python-version fixes 3.12 but not its source: with miniforge active, uv built this checkout's .venv on ~/miniforge3 although a uv-managed 3.12.12 is installed. Proposed: [tool.uv] python-preference = "only-managed" (checked: it picks the managed build) and required-version, so CI's setup-uv and contributors use one uv. Cost: machines without a managed 3.12 download one, and each .venv is recreated. Related, on your machine only: .git/hooks still runs pre-commit from forHatch-dev, and .kiro/steering/project-specific.md still says mamba activate; if you agree, the next cycle reinstalls the hooks from the uv venv, keeping umbod's chained wrapper, and you can then delete forHatch-dev. Default if unanswered: nothing changes; keep forHatch-dev.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-007 Make the release workflow's publish-test job test the wheel? It is the only job still on setup-python and pip install -e ., and it imports an editable checkout, so a packaging fault in the wheel reaches PyPI. Proposed: uv build, install the wheel in a clean environment, import hatch, run hatch --version. It changes the release process, so it is asked. Default if unanswered: unchanged until L12 release_metadata, then asked again before 0.9.0.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-008 Keep one version of black and ruff? The pre-commit hooks pin black 23.12.1 and ruff 0.1.9; the dev group locks 26.12.0 and 0.17.8, which no doc or CI step runs, and locked black would reformat 4 files the hook accepts. Options: (a) drop both from the dev group and lint through uv run pre-commit run; (b) make the hooks run the locked versions, plus one reformat commit. Recommended: (a), nothing is reformatted. Default if unanswered: unchanged.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-009 Keep one docs dependency list? The docs extra in pyproject.toml lacks the material theme and print-site plugin that mkdocs.yml needs (only docs/requirements.txt has them, unpinned), so the L12 checks that build with the extra cannot pass as written; the extra also ships to PyPI users, and Read the Docs uses Python 3.13 against the project's 3.12. Proposed: a locked docs dependency group replaces both the extra and docs/requirements.txt, and Read the Docs installs from it on 3.12. Default if unanswered: asked again before L12.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-010 Approve amendment A5, four roadmap corrections from the U1 interlude? (1) cli_frame: G3's rows 'diff exits 2 on an unknown place' and 'piped output has no ANSI escape' would pass while the verb is missing, because a missing verb also exits 2 without color; under xfail(strict) that fails step 2's own check. Fix: those rows also assert something only the real verb prints. (2) release_metadata: also drop the dev dependency pip, which only the env and package tests use. (3) agent_docs: include developer_onboarding.md's testing-tier section. (4) retire_docs: also remove the issue templates environment_issue.yml and package_issue.yml, and the conda fields of bug_report.yml. Needed by L7 at the latest. Default if unanswered: not applied, asked again before L7.
+*asked: cycle-002*
+*priority: soft*
+*answer:*
+
+## Q-011 Hotfix a silent tool-list loss in 0.8.x? Copying a server from Gemini to Codex drops includeTools and excludeTools without a word, so a deny list disappears and the denied tools become available on Codex. Cause: CODEX_FIELD_MAPPINGS maps both names, but CODEX_FIELDS lacks them, so they are filtered out before the mapping (checked: command plus both lists serializes to the command only). The new codecs replace this code at L5 and reach users with 0.9.0. Options: (a) leave it to the codecs; (b) a small fix through its own PR to main. Recommended: (b) if anyone uses 0.8.x for this copy, else (a). Default if unanswered: (a).
+*asked: cycle-002*
+*priority: soft*
+*answer:*

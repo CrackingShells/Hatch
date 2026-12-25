@@ -11,9 +11,8 @@ interludes of U1–U5. Each level's merge lists its reports here.
 - Latest uv lock probe: `01-uv_lock_probe_findings_v0.md` (L1, `uv_toolchain` step 1)
 - Latest oracle probe: `02-oracle_probe_findings_v0.md` (L1, `oracle_probe`, PR1)
 - Latest test-suite triage: `10-test_suite_triage_v0.md` (cycle 001, PI frame of Q-001)
-- Current assessment: U1 (L1) implemented in cycle 000; cycle 001 applied the PI's answers
-  (amendments A1 baseline 997, A2 `oracle_harness` one exe) and triaged the suite; U1's
-  consolidation interlude is next (cycle 002)
+- Latest consolidation: `11-consolidation_u1_v0.md` (cycle 002, U1)
+- Current assessment: U1 (L1) implemented in cycle 000 and consolidated in cycle 002; L2 is next
 
 ## Documents
 
@@ -34,3 +33,9 @@ interludes of U1–U5. Each level's merge lists its reports here.
    guard lost; `test_non_tty_integration.py` is 113 s of a 139 s run (Q-004); `hatch
    --version` has no successor guard (Q-005). Running inventory for the PI's progressive
    cleanup frame
+
+### U1 consolidation interlude (cycle 002, 2026-12-25)
+
+4. `11-consolidation_u1_v0.md` — independent review of U1, each finding fixed, asked or deferred;
+   suite cut from 997 to 525 tests and from ~139 s to ~15 s with the guards kept; amendments A3
+   and A4 applied; Q-006 to Q-011 raised
