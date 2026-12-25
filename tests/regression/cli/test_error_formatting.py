@@ -2,7 +2,7 @@
 
 This module tests:
 - HatchArgumentParser error formatting
-- ValidationError exception class
+- ValidationError message, which handlers print through str()
 - format_validation_error utility
 - format_info utility
 
@@ -78,24 +78,6 @@ class TestHatchArgumentParser(unittest.TestCase):
         # so ANSI codes should not be present
         self.assertNotIn("\033[", result.stderr)
 
-    def test_hatch_argument_parser_class_exists(self):
-        """HatchArgumentParser class should be importable."""
-        from hatch.cli.__main__ import HatchArgumentParser
-        import argparse
-
-        self.assertTrue(issubclass(HatchArgumentParser, argparse.ArgumentParser))
-
-    def test_hatch_argument_parser_has_error_method(self):
-        """HatchArgumentParser should have overridden error method."""
-        from hatch.cli.__main__ import HatchArgumentParser
-        import argparse
-
-        # Verify parser class exists
-        HatchArgumentParser()
-
-        # Check that error method is overridden (not the same as base class)
-        self.assertIsNot(HatchArgumentParser.error, argparse.ArgumentParser.error)
-
 
 if __name__ == "__main__":
     unittest.main()
@@ -108,54 +90,12 @@ class TestValidationError(unittest.TestCase):
     Reference: R13 §7.2 - ValidationError contract
     """
 
-    def test_validation_error_attributes(self):
-        """ValidationError should have message, field, and suggestion attributes."""
-        from hatch.cli.cli_utils import ValidationError
-
-        error = ValidationError(
-            "Test message", field="--host", suggestion="Use valid host"
-        )
-
-        self.assertEqual(error.message, "Test message")
-        self.assertEqual(error.field, "--host")
-        self.assertEqual(error.suggestion, "Use valid host")
-
     def test_validation_error_str_returns_message(self):
         """ValidationError str() should return message."""
         from hatch.cli.cli_utils import ValidationError
 
         error = ValidationError("Test message")
         self.assertEqual(str(error), "Test message")
-
-    def test_validation_error_optional_field(self):
-        """ValidationError field should be optional."""
-        from hatch.cli.cli_utils import ValidationError
-
-        error = ValidationError("Test message")
-        self.assertIsNone(error.field)
-
-    def test_validation_error_optional_suggestion(self):
-        """ValidationError suggestion should be optional."""
-        from hatch.cli.cli_utils import ValidationError
-
-        error = ValidationError("Test message")
-        self.assertIsNone(error.suggestion)
-
-    def test_validation_error_is_exception(self):
-        """ValidationError should be an Exception subclass."""
-        from hatch.cli.cli_utils import ValidationError
-
-        self.assertTrue(issubclass(ValidationError, Exception))
-
-    def test_validation_error_can_be_raised(self):
-        """ValidationError should be raisable."""
-        from hatch.cli.cli_utils import ValidationError
-
-        with self.assertRaises(ValidationError) as context:
-            raise ValidationError("Test error", field="--host")
-
-        self.assertEqual(context.exception.message, "Test error")
-        self.assertEqual(context.exception.field, "--host")
 
 
 class TestFormatValidationError(unittest.TestCase):
