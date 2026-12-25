@@ -43,7 +43,7 @@ cd Hatch
 # Create .venv/ and install Hatch with the dev group, exactly as uv.lock pins it
 uv sync --frozen
 
-# Install the commit-message hooks
+# Install the commit tooling and the git hooks (pre-commit and commit-msg)
 npm install
 uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 ```
@@ -99,20 +99,13 @@ hatch/
     └── [specific installers]
 ```
 
-### Explore by Running Examples
+### Explore the Command Line
+
+Every command and subcommand documents itself with `--help`:
 
 ```bash
-# Create a test environment
-python -m hatch env create test-env
-
-# List environments
-python -m hatch env list
-
-# Install a package (if available)
-python -m hatch install example-package
-
-# Clean up
-python -m hatch env remove test-env
+uv run hatch mcp --help
+uv run hatch mcp configure --help
 ```
 
 ## Step 4: Understand the Development Workflow
