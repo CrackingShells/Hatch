@@ -38,7 +38,7 @@ machine does not yet: uv's `.venv` stands on miniforge's Python, and the git hoo
 | `how_to_contribute.md`: `python -m pytest` beside `uv run pytest`; bare `pre-commit install` for one hook type | Each command stated once; the page links to it |
 | `developer_onboarding.md`: `python -m hatch …` and `hatch install` cannot run; wrong hook comment | `uv run hatch mcp --help` and `… mcp configure --help`, both run; comment corrected |
 | `development_processes/index.md`, `testing_standards.md`: a `run_tests.py` that does not exist, `unittest discover` | `uv run pytest`; pytest's configuration located in `pyproject.toml` |
-| Same pages: `dev_test_*`, `regression_test_*`, `feature_test_*` names, which pytest does not collect | The convention line says `test_*.py`; the tier list no longer gives file names |
+| Same pages: `dev_test_*`, `regression_test_*`, `feature_test_*` names, which pytest does not collect | Both pages name only `test_*.py` |
 | `adding-mcp-hosts` skill: six `python -m pytest`, references to deleted tests | `uv run pytest`; points at `test_cross_host_sync.py` |
 | `tests/README.md`: stale "683 passed", resolved-issues log, two dead playbook links | Removed |
 | `scripts/fix_unused_test_results.py` (one-shot fixer), `wobble_results_20260210_140855.txt` (test log) | Deleted; nothing references them |
@@ -86,8 +86,8 @@ machine does not yet: uv's `.venv` stands on miniforge's Python, and the git hoo
 | `.venv` built on miniforge; uv's own version not pinned; git hooks and `.kiro/steering` on the retired environment | Q-006 |
 | `publish-test` tests an editable checkout through pip, not the wheel | Q-007 |
 | black and ruff at two versions each | Q-008 |
-| Two docs dependency lists that disagree; the L12 docs checks cannot pass with the extra | Q-009 |
-| Amendment A5: two G3 rows that would pass before their verb exists; `pip` dev dependency without an owner; onboarding test tiers; issue templates about environments | Q-010 |
+| Two docs dependency lists that disagree; the L10 and L12 docs checks cannot pass with the extra | Q-009 |
+| Amendment A5: two G3 rows that would pass before their verb exists; `pip` dev dependency without an owner; onboarding test tiers; issue templates about environments and packages; no fixture row for Codex `http_headers` | Q-010 |
 | Gemini to Codex drops tool allow and deny lists silently (0.8.x) | Q-011 |
 
 ## Deferred, with reason
@@ -97,11 +97,25 @@ machine does not yet: uv's `.venv` stands on miniforge's Python, and the git hoo
 | Rest of `testing_standards.md` (unittest style, test tiers) | The leaf rewrites the page | `agent_docs` (L12) |
 | `-m "not oracle"` repeated in six places | The leaf replaces it with one skip hook | `oracle_harness` step 4 (L2) |
 | "Install from source" with `pip install -e .` in the user pages | Not contributor setup; the pages are rewritten | `user_docs` (L12) |
-| `cs-wobble` in the dev group | 19 test files import it until the strip | `release_metadata` (L12) |
-| Codex `headers` to `http_headers` is barely guarded: a disabled mapping fails one sync row, but a missing row, a wrong name or a dropped value passes | Old host layer, replaced before release; G1 checks each codec's losses | `codecs/codex` (L5) |
+| `cs-wobble` in the dev group | 16 test files import it until the strip | `release_metadata` (L12) |
+| Codex `headers` to `http_headers` is barely guarded: a disabled mapping fails one sync row, but a missing row, a wrong name or a dropped value passes | Old host layer, replaced before release; G1 catches a dropped value, and Q-010 asks for the fixture row that catches a wrong name | `codecs/codex` (L5) |
 | Host counts in the `adding-mcp-hosts` skill and `mcp_host_configuration.md` (8 hosts; there are 11), and the latter's Codex `args` to `arguments` mapping, which does not exist | The leaf rewrites both | `agent_docs` (L12) |
 | Tests that create empty `.hatch` directories under the user's `HOME` | Old environment and CLI tests; passing `cache_dir` was tried and changes nothing | `switch` (L9), `retire_envs_packages` (L10) |
 | `retire_host_layer` names deleted test files in its start list | It starts from R06's list and checks it on a throwaway branch, so a missing file misleads nobody | `retire_host_layer` (L11) |
+
+## Where each reviewer finding went
+
+The reviewer returned 22 findings, numbered here in its order.
+
+| Outcome | Findings |
+|:--|:--|
+| Fixed | 4, 5 (`how_to_contribute.md`), 6, 7 (onboarding commands), 8 (`run_tests.py`), 10 (skill), 11, 12 (`tests/README.md`), 15 (one-shot fixer, test log), 16 (ruff exclude) |
+| Asked | 1, 2, 3, 18 (Q-006), 17 (Q-007), 14 (Q-008), 13 (Q-009), 22 (Q-010) |
+| Deferred | 19 (install from source), 20 (`not oracle`) |
+| Split | 9: file names fixed, the onboarding tiers in Q-010, the rest of `testing_standards.md` deferred. 21: `cs-wobble` deferred, `pip` in Q-010, `hypothesis` needs nothing (L2's oracle guards use it) |
+
+The other rows come from the queue of cycles 000 and 001 (`mkdocs`, the `.venv` cost), report 10,
+and the implementers and verifiers of this interlude.
 
 ## What I am uncertain about
 

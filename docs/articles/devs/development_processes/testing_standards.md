@@ -21,7 +21,7 @@ Hatch follows comprehensive testing standards to ensure code quality, prevent re
 
 ### Testing Principles
 
-- **Test Early and Often** - Write tests as you develop, not after --> prefix with `dev_test_*.py`
+- **Test Early and Often** - Write tests as you develop, not after
 - **Test at Multiple Levels** - Unit, integration, and end-to-end testing
 - **Test Edge Cases** - Cover error conditions and boundary cases
 - **Keep Tests Simple** - Each test should verify one specific behavior
@@ -40,7 +40,7 @@ Guidance:
 
 - Primary pattern: `test_<module_or_feature>.py` (e.g. `test_python_installer.py`, `test_registry.py`).
 - Tests are organized by topic and typically include `unittest.TestCase` subclasses and helper functions.
-- If you need to create temporary developer-only tests you may prefix them with `dev_` (for example `dev_test_new_feature.py`) or place them in a `tests/dev/` directory, but prefer landing permanent tests as `test_*.py` so they are discoverable by default.
+- Temporary developer-only tests may live in a `tests/dev/` directory, also named `test_*.py` so that pytest collects them.
 
 Examples you will find in the repository:
 
@@ -59,9 +59,10 @@ Place test files in dedicated `tests/` directories at the project root:
 ```txt
 Hatch/
 ├── tests/
-│   ├── dev_test_environment_manager.py
-│   ├── regression_test_package_installation.py
-│   └── feature_test_python_env_integration.py
+│   ├── integration/
+│   ├── regression/
+│   ├── unit/
+│   └── test_env_manip.py
 └── hatch/
 ```
 
@@ -69,11 +70,11 @@ Hatch/
 
 ### Test Types & Lifecycle
 
-The codebase primarily uses `unittest` test files named `test_*.py`. Tests fall into three practical categories (development, regression, feature) but the repository's pattern is to keep the discoverable filename as `test_*.py`. Use directory layout or filename prefixes (for example `tests/dev/` or `dev_test_*.py`) to mark transient development tests.
+The codebase primarily uses `unittest` test files named `test_*.py`. Tests fall into three practical categories (development, regression, feature) but every file keeps the discoverable name `test_*.py`. Use the directory layout (for example `tests/dev/`) to mark transient development tests.
 
 Characteristics by category:
 
-- Development tests: temporary, may be placed under `tests/dev/` or prefixed with `dev_`. Remove or convert before merging.
+- Development tests: temporary, may be placed under `tests/dev/`. Remove or convert before merging.
 - Regression tests: permanent, cover previously fixed bugs and stable behavior. Keep these in `tests/` with a clear name and thorough assertions.
 - Feature tests: permanent, cover new feature behavior and edge cases; these can become regression tests over time.
 
