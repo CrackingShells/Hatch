@@ -48,6 +48,11 @@ dev = [
   "pre-commit>=3.0.0"
 ]
 
+[tool.uv]
+python-preference = "only-managed"
+# A floor, not a pin: Read the Docs installs the latest uv
+required-version = ">=0.9.18"
+
 [tool.setuptools.package-dir]
 "" = "."
 
