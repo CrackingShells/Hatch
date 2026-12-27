@@ -8,6 +8,7 @@ version: 2
 build:
   os: ubuntu-24.04
   tools:
+    # uv builds on .python-version; bump both together
     python: "3.12"
 
 # Build documentation with Mkdocs
