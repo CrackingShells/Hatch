@@ -46,4 +46,4 @@ interludes of U1–U5; `16` on, PI-review cycles. Each level's merge lists its r
 
 5. `16-toolchain_answers_v0.md` — uv's own Python 3.12 everywhere, Read the Docs included; a uv
    floor instead of a pin; the released wheel tested before upload; one version of black and ruff;
-   one docs group; amendments A5 and A6; Zensical assessed; Q-012 to Q-014 raised
+   one docs group; amendment A5; Zensical assessed; Q-012 to Q-015 raised

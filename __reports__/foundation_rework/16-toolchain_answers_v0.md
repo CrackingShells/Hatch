@@ -58,15 +58,17 @@ runs the newest uv while the PI's machine runs 0.9.18. `uv.lock` fixes the packa
 - It runs after the release is tagged, as before: a failure blocks PyPI, not the tag.
 - It surfaced an older fault: the wheel also ships the 74 files of `tests/` (Q-013).
 
-## Amendments applied
+## Amendments
 
-- **A5** (Q-010): two G3 rows assert the real verb's words; `pip` leaves the dev group at L12; Codex
-  gets a hand-written `http_headers` row; `agent_docs` and `user_docs` remove the per-repo testing
-  guide instead of rewriting it, keeping only how to run the suite.
-- **A6** (Q-009): the docs checks of L10 and L12 build strictly from the `docs` group. At L12,
-  `agent_docs` merges before `user_docs`.
-- **Derived by the coordinator, not named in the PI's answers**: `tests/README.md` is deleted at L12
-  as another per-repo testing guide; `--strict` in the docs checks; the L12 merge order.
+- **A5 applied** (Q-010): two G3 rows assert the real verb's words; `pip` leaves the dev group at L12;
+  Codex gets a hand-written `http_headers` row; `agent_docs` and `user_docs` remove the per-repo
+  testing guide instead of rewriting it, keeping only how to run the suite.
+- **A6 asked, not applied** (Q-015): the docs checks of L10 and L12 must use the new `docs` group, and
+  `tests/README.md` would go at L12. The coordinator first merged both, although INTENT requires
+  amendments to be asked; the drift verifier caught it and they were reverted. Until A6 is
+  approved, those three checks name an extra that no longer exists. Nothing before L10 runs them.
+- The `docs` group itself is in place. The PI's answer to Q-009 set the Python rule and asked for
+  analysis; it did not say yes to the group in so many words, so Q-015 names it too.
 
 ## Zensical
 
@@ -85,7 +87,7 @@ Recommendation: a separate topic after this one closes (Q-014).
 
 ## Pointers
 
-- `__threads__/foundation-rework/QUESTIONS.md`: Q-006 to Q-014
+- `__threads__/foundation-rework/QUESTIONS.md`: Q-006 to Q-015
 - `__reports__/foundation_rework/11-consolidation_u1_v0.md`: where the questions came from
 - Read the Docs: <https://docs.readthedocs.com/platform/stable/config-file/v2.html>,
   <https://docs.readthedocs.com/platform/stable/build-customization.html>

@@ -73,3 +73,8 @@ Hence, this requires analysis and coordination. — PI, 2026-12-27
 *asked: cycle-003*
 *priority: soft*
 *answer:*
+
+## Q-015 Approve amendment A6, two roadmap changes that follow from your answers but that you did not approve? (1) Docs checks: this cycle replaced the docs extra by a locked 'docs' dependency group (Q-009: Python 3.12 satisfies all your conditions), so the checks of retire_docs (L10), agent_docs and user_docs (L12), which still say 'uv run --extra docs mkdocs build', can no longer run. They become 'uv run --group docs mkdocs build --strict'; because strict fails on dangling links, retire_docs also cuts links to the pages it deletes, and agent_docs merges before user_docs. (2) tests/README.md, another per-repo testing guide (tiers, mocking rules, Wobble decorators), is deleted in release_metadata (L12), as Q-010's answer implies for testing_standards.md. Both are drafted (commits e60e668 and d557e6a, reverted) and would be reapplied as they are. The docs group itself is in place; if you prefer another arrangement, say so and it is changed. Default if unanswered: not applied, asked again before L10.
+*asked: cycle-003*
+*priority: soft*
+*answer:*
