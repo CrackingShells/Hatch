@@ -27,7 +27,7 @@ Hatch is a package management system designed for MCP server packages, environme
 
 ### Prerequisites
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python 3.12 itself if your machine lacks it
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.9.18 or newer, which installs its own Python 3.12 and uses no other Python on your machine
 - Git for version control
 - Node.js and npm, for the commit tooling (commitlint, commitizen)
 - Code editor

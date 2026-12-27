@@ -688,9 +688,9 @@ class MCPHostConfigurationManager:
                             hostname=target_host,
                             backup_created=backup_path is not None,
                             backup_path=backup_path,
-                            conversion_reports=host_conversion_reports
-                            if generate_reports
-                            else [],
+                            conversion_reports=(
+                                host_conversion_reports if generate_reports else []
+                            ),
                         )
                     )
 
