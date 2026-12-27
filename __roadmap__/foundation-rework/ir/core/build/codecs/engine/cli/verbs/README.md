@@ -45,6 +45,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010 | [] | Part of A5 (see `cli/README.md`): `inspect` also cites R02 decision 2, whose unknown-profile message G3's unknown-place row now asserts |
 
 ## Progress
 | Node | Branch | Commits | Notes |

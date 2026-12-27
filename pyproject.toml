@@ -26,9 +26,6 @@ dependencies = [
   [[project.authors]]
   name = "Cracking Shells Team"
 
-  [project.optional-dependencies]
-  docs = [ "mkdocs>=1.4.0", "mkdocstrings[python]>=0.20.0" ]
-
   [project.scripts]
   hatch = "hatch.cli:main"
 
@@ -43,10 +40,19 @@ dev = [
   # Only for the env/package tests that run `python -m pip`; goes with the strip
   "pip>=23.0",
   "pytest>=8.0.0",
-  "black>=23.0.0",
-  "ruff>=0.1.9",
   "pre-commit>=3.0.0"
 ]
+docs = [
+  "mkdocs>=1.4.0",
+  "mkdocs-material>=9.0.0",
+  "mkdocs-print-site-plugin>=2.0.0",
+  "mkdocstrings[python]>=0.20.0"
+]
+
+[tool.uv]
+python-preference = "only-managed"
+# A floor, not a pin: Read the Docs installs the latest uv
+required-version = ">=0.9.18"
 
 [tool.setuptools.package-dir]
 "" = "."

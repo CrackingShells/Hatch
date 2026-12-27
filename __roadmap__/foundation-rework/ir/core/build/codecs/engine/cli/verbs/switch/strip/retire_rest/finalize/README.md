@@ -40,6 +40,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010 | [] | Part of A5 (see `codecs/README.md`): `release_metadata` step 2 also drops the dev dependency `pip`, which only the environment and package tests use; the repository keeps no testing method of its own (designing-tests skill and pytest), so `agent_docs` cuts the test tiers and keeps only how to run the suite in `developer_onboarding.md`, and `user_docs`, which owns `mkdocs.yml`, deletes `testing_standards.md` with its nav entry |
 
 ## Progress
 | Node | Branch | Commits | Notes |

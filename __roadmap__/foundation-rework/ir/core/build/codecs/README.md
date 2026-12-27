@@ -63,6 +63,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010; `__reports__/foundation_rework/11-consolidation_u1_v0.md` | [] | `codex` step 2 gains a hand-written HTTP row with a static `http_headers` table: G1's generated rows only check a codec against itself, so a wrong native key would pass them; the rest of A5 is logged in `engine/cli/README.md` (`cli_frame`) and in the `finalize/README.md` of L12 |
 
 ## Progress
 | Node | Branch | Commits | Notes |

@@ -47,7 +47,6 @@ from hatch.mcp_host_config.fields import (
 )
 from hatch.mcp_host_config.models import MCPServerConfig
 
-
 # ============================================================================
 # Field set mapping: host name → field set from fields.py
 # ============================================================================

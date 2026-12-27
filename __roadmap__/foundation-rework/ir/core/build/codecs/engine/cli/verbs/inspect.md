@@ -6,7 +6,7 @@
 **Success Gates**:
 - ⬜ G3's `diff` and piped-output rows pass
 - ⬜ Each verb's `--help` matches R02's appendix with the settled questions applied
-**References**: [R02 §Decisions, §Output, §Appendix](../../../../../../../../../__reports__/future_direction/02-cli_surface_study_v1.md) — decisions 3, 4, 8, 11, Detection, `--json`; [R03 D17, D21](../../../../../../../../../__reports__/future_direction/03-ir_spec_v0.md) — exit codes; [R06 §Guards](../../../../../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — G3
+**References**: [R02 §Decisions, §Output, §Appendix](../../../../../../../../../__reports__/future_direction/02-cli_surface_study_v1.md) — decisions 2, 3, 4, 8, 11, Detection, `--json`; [R03 D17, D21](../../../../../../../../../__reports__/future_direction/03-ir_spec_v0.md) — exit codes; [R06 §Guards](../../../../../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — G3
 
 ## Step 1: Read hosts with list, show and hosts
 **Goal**: Users see what each host holds, per location, and which hosts are installed.

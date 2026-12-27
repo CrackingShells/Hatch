@@ -326,9 +326,10 @@ class RegistryRetrieverTests(unittest.TestCase):
             local_cache_dir=self.cache_dir, simulation_mode=False
         )
         # Simulate network down + cache considered outdated (stale from yesterday)
-        with patch.object(
-            retriever, "_registry_exists", return_value=False
-        ), patch.object(retriever, "is_cache_outdated", return_value=True):
+        with (
+            patch.object(retriever, "_registry_exists", return_value=False),
+            patch.object(retriever, "is_cache_outdated", return_value=True),
+        ):
             result = retriever.get_registry()
 
         # Must return stale real data, not the unavailable sentinel
