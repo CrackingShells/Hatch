@@ -40,6 +40,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010 | [] | Part of A5 (see `codecs/README.md`): `release_metadata` step 2 also drops the dev dependency `pip`, which only the environment and package tests use |
 
 ## Progress
 | Node | Branch | Commits | Notes |
