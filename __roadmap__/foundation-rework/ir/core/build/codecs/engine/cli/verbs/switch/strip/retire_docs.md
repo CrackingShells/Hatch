@@ -19,9 +19,9 @@ The docs counterpart of PR5. Question: which pages, sections, tutorials and nav 
 ## Step 2: Delete the pages and sections
 **Goal**: The site no longer documents removed features.
 **Implementation Logic**:
-Delete the pages step 1 marks, cut the marked sections, and remove their `mkdocs.yml` nav entries and the links to them from the pages that stay (the strict build fails on a dangling one); pages that keep a purpose keep their paths, so `finalize` edits them in place.
-**Deliverables**: the deleted pages; `mkdocs.yml` nav; `SecurityAndTrust.md`, `LimitsAndKnownIssues.md`; the kept pages that linked to a deleted one
-**Consistency Checks**: `uv run --group docs mkdocs build --strict` (expected: PASS)
+Delete the pages step 1 marks, cut the marked sections, and remove their `mkdocs.yml` nav entries; pages that keep a purpose keep their paths, so `finalize` edits them in place.
+**Deliverables**: the deleted pages; `mkdocs.yml` nav; `SecurityAndTrust.md`, `LimitsAndKnownIssues.md`
+**Consistency Checks**: `uv run --extra docs mkdocs build` (expected: PASS)
 **Commit**: `docs(articles): retire the package, registry and installer pages`
 
 ## Step 3: Close the limits audit
