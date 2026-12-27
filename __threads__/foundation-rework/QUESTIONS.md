@@ -62,19 +62,20 @@ Hence, this requires analysis and coordination. — PI, 2026-12-27
 ## Q-012 Issue templates: rework them for 0.9 instead of only deleting? You asked in Q-010 why retire them. You are right that templates standardize public communication, and bug_report, feature_request, documentation and config stay. The proposal only concerned environment_issue.yml and package_issue.yml: their fields ask for conda versions, 'hatch env create' output and registry details, all of which 0.9.0 removes. Revised proposal, as amendment A7 of the roadmap: (a) one new host_issue.yml (which host, which scope, transport, the command, redacted config) replaces those two; the three that stay lose their environment, package and registry fields; and the repository, which has no pull request template, gets a short one built from the merge rules the PR Title check enforces. (b) Same as (a) without the pull request template. (c) Leave all templates as they are. Recommended: (a). Work lands with the strip (L10-L12). Default if unanswered: not applied, asked again before L10.
 *asked: cycle-003*
 *priority: soft*
-*answer:*
+*answer:* Right, I agree with option a). — PI, 2026-12-27
 
 ## Q-013 Stop shipping the test suite to PyPI users? The wheel holds 74 files of a top-level 'tests' package beside hatch's 45 (checked by building it at this cycle's commit), so installing hatch-xclam puts a 'tests' package in the user's site-packages, where it can shadow or clash with another one. Cause: setuptools' packages.find in pyproject.toml has no include. Proposed: include = ['hatch*'], one line, added to the roadmap leaf release_metadata (L12), plus a check in the release workflow's wheel test that the wheel holds only hatch. No roadmap leaf covers it, so it is asked. Default if unanswered: not applied, asked again before L12.
 *asked: cycle-003*
 *priority: soft*
-*answer:*
+*answer:* You are correct, packaging the tests inside the main app was a rookie mistake from the begining of this project. Remove the tests from the wheel. — PI, 2026-12-27
 
 ## Q-014 Docs: move to Zensical in its own topic once this one closes, and may the single print page go? Research of 2026-12-27: Material for MkDocs gets only critical and security fixes and reaches end of life on 2027-05-05. Zensical (0.1.8, Beta) reads our mkdocs.yml and documents support for mkdocstrings, autorefs, our theme features and a strict build, but not the print-site plugin, which builds the one-page printable copy of the docs; no equivalent was found. Our overrides/main.html is untested on it. L10 and L12 of this roadmap rewrite mkdocs.yml and most pages, so a parallel topic would touch the same files. Options: (a) new topic after this one closes, print page dropped; (b) same, but wait until Zensical has a print page, with 2027-05-05 as the limit; (c) start now in parallel and accept conflicts. Recommended: (a). Default if unanswered: Material stays, asked again when this topic closes.
 *asked: cycle-003*
 *priority: soft*
-*answer:*
+*answer:* Yes, Zensical migration will go in its own topic. No print page needed for now. — PI, 2026-12-27
 
 ## Q-015 Approve amendment A6, two roadmap changes that follow from your answers but that you did not approve? (1) Docs checks: this cycle replaced the docs extra by a locked 'docs' dependency group (Q-009: Python 3.12 satisfies all your conditions), so the checks of retire_docs (L10), agent_docs and user_docs (L12), which still say 'uv run --extra docs mkdocs build', can no longer run. They become 'uv run --group docs mkdocs build --strict'; because strict fails on dangling links, retire_docs also cuts links to the pages it deletes, and agent_docs merges before user_docs. (2) tests/README.md, another per-repo testing guide (tiers, mocking rules, Wobble decorators), is deleted in release_metadata (L12), as Q-010's answer implies for testing_standards.md. Both are drafted (commits e60e668 and d557e6a, reverted) and would be reapplied as they are. The docs group itself is in place; if you prefer another arrangement, say so and it is changed. Default if unanswered: not applied, asked again before L10.
 *asked: cycle-003*
 *priority: soft*
-*answer:*
+*answer:* Yes on both. You don't need to explicitly ask these kind of questions: they are sound and reasoned engineering decisions derived from my instructions. Of course, report that you are moving forward that way but don't use questions to flood me with technical details: I have many other projects to run and you are responsible for the sanity of the codebase past the co-designing together. — PI, 2026-12-27
+
