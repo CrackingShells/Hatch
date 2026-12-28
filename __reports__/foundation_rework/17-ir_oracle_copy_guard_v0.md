@@ -4,7 +4,7 @@ topic: foundation_rework
 date: 2026-12-28
 version: v0
 prior-version: none
-key-metric: level L2 done, 3 of 3 leaves; suite 532 passed, 5 skipped
+key-metric: level L2 done, 3 of 3 leaves; suite 523 passed, 5 skipped
 decision-required: steer
 ---
 
@@ -21,8 +21,7 @@ new code is not called by the CLI yet. Tags: **obs** = read or ran it; **inf** =
 | `oracle_harness` | One executable through which a Python test asks any of the six frozen Lean models for the right answer | the 22 cases of report 02 answered as recorded; 0.05–0.1 ms a case; the frozen models are unchanged |
 | `host_copy_guard` | Three end-to-end rows of today's `hatch mcp sync --from-host --to-host` | each row seen red under an injected bug |
 
-Suite: 532 passed, 5 skipped, in about 10 s (523 before the review fixes, whose 9 new rows guard the
-JSON comparison). The documentation builds.
+Suite: 523 passed, 5 skipped, in about 10 s. The documentation builds.
 
 ```mermaid
 graph LR
@@ -34,13 +33,14 @@ graph LR
 
 ## What the reviews caught
 
-Each leaf had its own reviewer. Three more then read the merged level, for harmony, sustainability
-and efficiency. All their must-fix findings are fixed.
+Each leaf had its own reviewer. Three more then read the merged level: one for harmonization, one for
+sustainability, one for scalability and efficiency together. All their must-fix findings are fixed. The
+scalability part found no per-host branch in the new code.
 
 | Finding | Why it mattered |
 |:--|:--|
 | The first oracle test after each build failed on a time limit (about 1 s against 200 ms) | Every L3 leaf starts from a fresh build, so each would have met a false red |
-| Python says `True == 1` | A user changing `true` to `1` would have been told "unchanged" and nothing written. One comparison, `equal_as_json`, now serves every module |
+| Python says `True == 1` | A user changing `true` to `1` would have been told "unchanged" and nothing written. One comparison, `equal_as_json`, is there for every later module to use; nothing calls it yet |
 | With elan installed but not the pinned Lean, a plain test run started a toolchain download (3.0 GB once installed) | The Lean tests now skip and give the install command |
 | Several later leaves named functions that could not be called as written | Amendment A10 |
 
@@ -73,6 +73,10 @@ None changes a decision of R03 or R04, a Lean model, or the list of 14 guards.
 
 ## What I am uncertain about
 
+- `equal_as_json` has no committed test. It agreed with the Lean model on 4000 and then 6000 generated
+  pairs, in throwaway checks. A unit test was written and removed, because it would have been a guard
+  beyond the approved 14. O3, in the next level, covers it: in simulated runs it caught a plain `==` in
+  200 of 200.
 - No oracle guard exists yet. The harness is proven by throwaway checks; O1 to O6 come with L3 and L4.
 - The changed test job in `publish.yml` was checked locally with `CI=true` and `actionlint`. Its first
   real run is the push of this cycle to draft PR #59.
