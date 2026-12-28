@@ -1,5 +1,7 @@
-import Oracle.Json
+import Oracle.Universe
+import Plan
 import ValueSyntax
+import WriteMerge
 
 /-!
 # The oracle: the frozen models of `__design__/`, asked by name
@@ -32,10 +34,186 @@ def valueSyntax (j : Json) : Result Json := do
     return .mkObj [("value", orNull ofValue (ValueSyntax.model.parse (← field j "text" text)))]
   | op => throw s!"ValueSyntax has no op {op}"
 
+def projection (j : Json) : Result Json := do
+  let ⟨_, _, d⟩ ← field j "universe" someDom
+  let host key := field j key d.host
+  let spec key := field j key d.spec
+  match ← field j "op" Json.getStr? with
+  | "proj" =>
+    return .mkObj [("spec", d.ofSpec (Projection.proj (← host "host").toHost (← spec "spec")))]
+  | "losses" =>
+    let losses := Projection.losses (← host "host").toHost (← spec "spec")
+    return .mkObj [("losses", d.ofConcepts losses)]
+  | "blocked" =>
+    return .mkObj [("blocked", Projection.blocked (← host "host").toHost (← spec "spec"))]
+  | "encode" =>
+    match (Projection.model d.universe (← host "host").toHost).encode (← spec "spec") with
+    | .written native losses =>
+      return .mkObj [("written", d.ofSpec native), ("losses", d.ofConcepts losses)]
+    | .inexpressible losses =>
+      return .mkObj [("written", .null), ("losses", d.ofConcepts losses)]
+  | "decode" =>
+    let read := (Projection.model d.universe (← host "host").toHost).decode (← spec "native")
+    return .mkObj [("spec", orNull d.ofSpec read)]
+  | "put" =>
+    return .mkObj [("spec", d.ofSpec (Projection.put (← host "a") (← spec "r") (← spec "l")))]
+  | "transfer" =>
+    let moved := Projection.transfer (← host "a") (← host "b") (← spec "r") (← spec "l")
+    return .mkObj [("spec", d.ofSpec moved)]
+  | op => throw s!"Projection has no op {op}"
+
+/-! ## Plan -/
+
+def rel (j : Json) : Result Plan.Rel := do
+  match ← j.getStr? with
+  | "onlyLeft" => pure .onlyLeft
+  | "differs" => pure .differs
+  | "same" => pure .same
+  | "onlyRight" => pure .onlyRight
+  | "inexpressible" => pure .inexpressible
+  | r => throw s!"unknown relation {r}"
+
+def ofRel : Plan.Rel → Json
+  | .onlyLeft => "onlyLeft"
+  | .differs => "differs"
+  | .same => "same"
+  | .onlyRight => "onlyRight"
+  | .inexpressible => "inexpressible"
+
+def side {S : Type} (spec : Json → Result S) : Json → Result (Plan.Side S)
+  | "bad" => pure .bad
+  | j => .ok <$> field j "ok" spec
+
+def verb (j : Json) : Result Plan.Verb := do
+  match ← field j "verb" Json.getStr? with
+  | "diff" => pure .diff
+  | "apply" => .apply <$> field j "replace" Json.getBool?
+  | "unapply" => .unapply <$> field j "force" Json.getBool?
+  | "remove" => pure .remove
+  | "save" => .save <$> field j "replace" Json.getBool?
+  | v => throw s!"unknown verb {v}"
+
+def mode (j : Json) : Result Plan.Mode := do
+  match ← j.getStr? with
+  | "merge" => pure .merge
+  | "exact" => pure .exact
+  | m => throw s!"unknown mode {m}"
+
+def entryRel (j : Json) : Result (Option Plan.Rel × Bool) := do
+  let #[r, present] ← j.getArr? | throw s!"entry {j.compress} is not [relation, present]"
+  return (← optional rel r, ← present.getBool?)
+
+/-- The source's names, with sides the listing never looks at, and the names they map to. -/
+def planNames (j : Json) : Result Json := do
+  let table ← field j "native" Json.getObj?
+  let src ← field j "src" <| elements fun n => do
+    let name ← n.getStr?
+    let some native := table.get? name | throw s!"{name} is not in native"
+    return (name, ← optional Json.getStr? native)
+  let right ← field j "right" (elements Json.getStr?)
+  let native name := (src.lookup name).join
+  let sides : List (String × Plan.Side Unit) := src.map fun p => (p.1, .bad)
+  return .mkObj [
+    ("names", array .str (Plan.model.names native sides right)),
+    ("stray", array .str (Plan.model.stray native sides))]
+
+/-- One entry, planned on the target the models run on (`Target.ofHosts`). -/
+def planEntry (op : String) (j : Json) : Result Json := do
+  let ⟨_, _, d⟩ ← field j "universe" someDom
+  -- Named: `Spec d.universe` unfolds to a function type, which hides the instance.
+  let _ : DecidableEq (Projection.Spec d.universe) := Plan.specDecEq
+  let target := Plan.Target.ofHosts (← field j "a" d.host) (← field j "b" d.host)
+  let l ← field j "l" (optional (side d.spec))
+  let r ← field j "r" (optional (side d.spec))
+  match op with
+  | "relation" =>
+    return .mkObj [("rel", orNull ofRel (Plan.model.rel target (← field j "mode" mode) l r))]
+  | "action" =>
+    return .mkObj [("action", match Plan.model.act target (← field j "verb" verb) l r with
+      | .none => "none"
+      | .put s => .mkObj [("put", d.ofSpec s)]
+      | .remove => "remove"
+      | .skip => "skip")]
+  | op => throw s!"Plan has no op {op}"
+
+def plan (j : Json) : Result Json := do
+  match ← field j "op" Json.getStr? with
+  | "exitCode" =>
+    return .mkObj [("code", Plan.model.code (← field j "entries" (elements entryRel)))]
+  | "names" => planNames j
+  | op => planEntry op j
+
+/-! ## WriteMerge, on strings
+
+Layouts are strings, entries and the rest of the file compact JSON that the model never looks
+into, and names are in code-point order, the order of Python's `str` (D20). -/
+
+abbrev File := WriteMerge.File String String String String
+
+def compact (j : Json) : Result String := pure j.compress
+
+def file (j : Json) : Result File := do
+  let entries ← field j "entries" <| elements fun e => do
+    let #[name, layout, entry] ← e.getArr?
+      | throw s!"entry {e.compress} is not [name, layout, entry]"
+    return (← name.getStr?, ← layout.getStr?, ← compact entry)
+  return ⟨entries, ← field j "rest" compact⟩
+
+def ofFile (f : File) : Result Json := do
+  let entries ← f.entries.mapM fun (name, layout, entry) => do
+    return Json.arr #[name, layout, ← Json.parse entry]
+  return .mkObj [("entries", .arr entries.toArray), ("rest", ← Json.parse f.rest)]
+
+def source : Json → Result (WriteMerge.Source String String String String)
+  | "missing" => pure .missing
+  | "unparseable" => pure .unparseable
+  | j => .parsed <$> field j "parsed" file
+
+def change (j : Json) : Result (String × WriteMerge.Op String) := do
+  let #[name, op] ← j.getArr? | throw s!"change {j.compress} is not [name, change]"
+  match op with
+  | "remove" => return (← name.getStr?, .remove)
+  | op => return (← name.getStr?, .put (← field op "put" compact))
+
+def writeMerge (j : Json) : Result Json := do
+  let ctx : WriteMerge.Ctx String String String ← field j "ctx" fun c => do
+    return {
+      default := ← field c "default" Json.getStr?
+      emptyRest := ← field c "emptyRest" compact
+      le := fun a b => decide (a ≤ b) }
+  match WriteMerge.model.run ctx (← field j "source" source) (← field j "batch" (elements change)) with
+  | .failed => return .mkObj [("outcome", "failed")]
+  | .refused => return .mkObj [("outcome", "refused")]
+  | .unchanged => return .mkObj [("outcome", "unchanged")]
+  | .write f => return .mkObj [("outcome", "write"), ("file", ← ofFile f)]
+
+/-! ## Redaction -/
+
+def saveMode (j : Json) : Result Redaction.Mode := do
+  match ← j.getStr? with
+  | "plain" => pure .plain
+  | "redact" => pure .redact
+  | "keep" => pure .keep
+  | m => throw s!"unknown mode {m}"
+
+def redaction (j : Json) : Result Json := do
+  let ⟨_, _, d⟩ ← field j "universe" someDom
+  match Redaction.model d.universe (← field j "secrets" d.secrets) (← field j "mode" saveMode)
+      (← field j "replace" Json.getBool?) (← field j "host" d.host) (← field j "profile" d.spec)
+      (← field j "entry" d.spec) with
+  | .refused findings => return .mkObj [("refused", d.ofConcepts findings)]
+  | .saved entry notes => return .mkObj [("saved", d.ofSpec entry), ("notes", d.ofConcepts notes)]
+
+/-! ## Dispatch -/
+
 def answer (j : Json) : Result Json := do
   match ← field j "model" Json.getStr? with
   | "Template" => template j
   | "ValueSyntax" => valueSyntax j
+  | "Projection" => projection j
+  | "Plan" => plan j
+  | "WriteMerge" => writeMerge j
+  | "Redaction" => redaction j
   | model => throw s!"no model {model}"
 
 end Oracle
