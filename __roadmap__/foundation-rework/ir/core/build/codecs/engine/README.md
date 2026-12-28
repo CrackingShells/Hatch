@@ -38,7 +38,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
-| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `engine` step 3 passes the codec's `is_entry` to `read_file`, builds targets from `Codec.carriage`, and builds the `PlacePlan` of a place, or of every place when it is the source, that could not be read; step 4 takes its outcome from it |
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `engine` step 3 passes the codec's `is_entry` to `read_file`, builds targets from `Codec.carriage`, refuses a new name that is a non-entry key of the table it would go to (relation `!`, the others proceed), builds the `PlacePlan` of a target that could not be read, and gives a plan with no places and one `Refusal` when the source could not be read; step 4 takes a failed place's outcome from its plan |
 
 ## Progress
 | Node | Branch | Commits | Notes |
