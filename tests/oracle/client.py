@@ -35,6 +35,8 @@ class Oracle:
             stdout=subprocess.PIPE,
             stderr=self._stderr,
         )
+        # The first case after a build takes ~1 s, more than Hypothesis allows an example.
+        self("Template", op="norm", value=[])
 
     @staticmethod
     def _build() -> None:
