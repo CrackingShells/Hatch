@@ -2,7 +2,7 @@
 
 ## Context
 
-Checkpoint unit U2 core, level L4 (the unit's last level). Needs the move's lens (`planner`, `profile_store`), the value syntax (`profile_store`) and the template syntaxes and file formats (`codec_registry`). Closing this level closes U2: run its checkpoint, then its consolidation interlude.
+Checkpoint unit U2 core, level L4 (the unit's last level). Needs the move's lens (`planner`, `profile_store`) and its `Carriage` (`codec_registry`), the value syntax (`profile_store`) and the template syntaxes and file formats (`codec_registry`). The leaves share no file: `planner` alone edits `hatch/ir/types.py` and `codec_registry` alone `hatch/ir/codec.py` (A9). Closing this level closes U2: run its checkpoint, then its consolidation interlude.
 
 ## Goal
 
@@ -43,6 +43,8 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `planner` step 3 adds `PlacePlan.failed`, outside the plan model, and takes `native_name` as a function, as the model does, so O4 does not change; `codec_registry` step 1 fills `carriage` with `carriage_of` and adds `Codec.is_entry`, and its G1 fixture rows read files through that test and may expect `Undecodable`; it needs `move` |
+| A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): `planner`, `profile_store`, `codec_registry` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

@@ -79,3 +79,12 @@ Hence, this requires analysis and coordination. — PI, 2026-12-27
 *priority: soft*
 *answer:* Yes on both. You don't need to explicitly ask these kind of questions: they are sound and reasoned engineering decisions derived from my instructions. Of course, report that you are moving forward that way but don't use questions to flood me with technical details: I have many other projects to run and you are responsible for the sanity of the codebase past the co-designing together. — PI, 2026-12-27
 
+## Q-016 When Hatch created a file and you then run 'hatch restore', should it delete that file? Example: 'hatch apply dev --to cursor' on a machine with no ~/.cursor/mcp.json creates it; undoing that command means the file did not exist before. Options: (a) delete it, but only if its content is still exactly what Hatch wrote (otherwise stop and show the difference, as for any edited file, unless --force); (b) keep it and list it as not restorable. Recommended: (a), because R02 decision 6 says restore puts a file back as it was before Hatch wrote it. Default if unanswered: Hatch records from the next cycle on which files it created, so both stay possible, and this is asked again before the restore command is written (L8).
+*asked: cycle-004*
+*priority: soft*
+*answer:*
+
+## Q-017 When 'hatch apply' writes a server to a host that already has it, and the host's entry holds an environment variable or header your profile does not mention, should that extra one stay? Example: the profile has LOG=info, Cursor's entry has LOG=debug and TOKEN=x. Options: (a) keep it: Cursor ends with LOG=info and TOKEN=x, the same rule 'hatch save' already follows; a variable you delete from a profile then stays on hosts until 'apply --replace'; (b) remove it: Cursor ends with LOG=info only, because the whole set of variables is taken from the profile. Recommended: (a), one rule for every move, as you asked for merging (R03 M5). Default if unanswered: (b), which is what R03's definition of a concept says today; the next cycle builds the merge so that either answer changes one place, and this is asked again before the planner is finished (L4).
+*asked: cycle-004*
+*priority: soft*
+*answer:*

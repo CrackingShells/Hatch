@@ -4,7 +4,7 @@ Probe, observation and consolidation reports of the umbod topic `foundation-rewo
 implements the roadmap `__roadmap__/foundation-rework/` (design in
 `__reports__/future_direction/`, R01–R08). Numbering follows the campaign README: `01`–`02`
 U1, `03` codecs, `04` switch, `05` L10, `06` L11; `10` the test-suite triage; `11`–`15` the consolidation
-interludes of U1–U5; `16` on, PI-review cycles. Each level's merge lists its reports here.
+interludes of U1–U5; `16` on, cycle reports. Each level's merge lists its reports here.
 
 ## Status
 
@@ -13,8 +13,9 @@ interludes of U1–U5; `16` on, PI-review cycles. Each level's merge lists its r
 - Latest test-suite triage: `10-test_suite_triage_v0.md` (cycle 001, PI frame of Q-001)
 - Latest consolidation: `11-consolidation_u1_v0.md` (cycle 002, U1)
 - Latest PI-review cycle: `16-toolchain_answers_v0.md` (cycle 003, Q-006 to Q-011)
-- Current assessment: U1 (L1) implemented in cycle 000 and consolidated in cycle 002, its toolchain
-  questions settled in cycle 003; L2 is next
+- Latest level: `17-ir_oracle_copy_guard_v0.md` (cycle 004, L2)
+- Current assessment: U1 (L1) implemented, consolidated and settled in cycles 000 to 003; U2 started:
+  L2 done in cycle 004, L3 is next
 
 ## Documents
 
@@ -47,3 +48,8 @@ interludes of U1–U5; `16` on, PI-review cycles. Each level's merge lists its r
 5. `16-toolchain_answers_v0.md` — uv's own Python 3.12 everywhere, Read the Docs included; a uv
    floor instead of a pin; the released wheel tested before upload; one version of black and ruff;
    one docs group; amendment A5; Zensical assessed; Q-012 to Q-015 raised
+
+### L2 — IR types, oracle, host-copy guard (cycle 004, 2026-12-28)
+
+6. `17-ir_oracle_copy_guard_v0.md` — `hatch/ir/`, one executable for the six Lean models, three
+   end-to-end copy rows; what the level reviews caught; amendments A6 to A10; Q-016 and Q-017 raised

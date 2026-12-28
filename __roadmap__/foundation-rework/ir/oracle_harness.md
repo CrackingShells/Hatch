@@ -4,10 +4,10 @@
 **Pre-conditions**:
 - [x] `oracle_probe` done; its report gives the instance, the executable shape and the skip rule
 **Success Gates**:
-- ⬜ `cd tests/oracle && lake build oracle` builds one executable against the frozen projects, which answer unchanged: the six frozen projects build as they are, so their theorems check; no Lean file under `tests/oracle/` restates a model's function, and `git status --porcelain __design__` prints nothing
-- ⬜ Each of the six models answered a case from Python through the one session process (recorded in the Progress notes; the smoke checks are confirms and are culled)
-- ⬜ Tests marked `oracle` are skipped with the PI's reason when `lake` is absent or `CI` is set, by the conftest hook alone: CI runs plain `uv run pytest`, and no contributor doc says `-m "not oracle"`
-- ⬜ A run that selects no `oracle` test never calls `lake` (the build fixture is requested only by `oracle` tests)
+- ✅ `cd tests/oracle && lake build oracle` builds one executable against the frozen projects, which answer unchanged: the six frozen projects build as they are, so their theorems check; no Lean file under `tests/oracle/` restates a model's function, and `git status --porcelain __design__` prints nothing
+- ✅ Each of the six models answered a case from Python through the one session process (recorded in the Progress notes; the smoke checks are confirms and are culled)
+- ✅ Tests marked `oracle` are skipped with the PI's reason when `lake` is absent or `CI` is set, by the conftest hook alone: CI runs plain `uv run pytest`, and no contributor doc says `-m "not oracle"`
+- ✅ A run that selects no `oracle` test never calls `lake` (the build fixture is requested only by `oracle` tests)
 **References**: `__reports__/foundation_rework/02-oracle_probe_findings_v0.md` — PR1's answer: instance, wire format per model, costs, skip rule, §Decision for `oracle_harness`; Q-003 (PI 2026-12-23, `__threads__/foundation-rework/QUESTIONS.md`) — free to drive the models the most sustainable way, as long as the frozen specs do not change and are what answer; [R06 §Probes, §Trust boundaries and fixtures](../../../__reports__/future_direction/05-roadmap_design_v1.md) — the oracle as the only source of expected values; [R03 D20](../../../__reports__/future_direction/03-ir_spec_v0.md) — one name order for every host; [R07](../../../__design__/ir_spec/), [R08](../../../__design__/profile_format/)
 
 ## Step 1: Build one oracle executable for the concrete models

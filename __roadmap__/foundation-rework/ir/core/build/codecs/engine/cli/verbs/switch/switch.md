@@ -21,15 +21,15 @@ PR5 for this leaf. Question: which tests exercise only `hatch/cli/cli_*.py`, `ha
 ## Step 2: Point the copy rows at apply
 **Goal**: The inception-era copy is guarded in its new spelling before the old one goes.
 **Implementation Logic**:
-In `tests/guards/test_g3_cli_workflow.py`, the `COPY_ROWS` of `host_copy_guard` run `apply SOURCE --to TARGET` through `hatch.cli.frame.main` instead of `mcp sync --from-host --to-host`; their fixtures and expected files do not change, which is the point.
-**Deliverables**: `tests/guards/test_g3_cli_workflow.py`: `COPY_ROWS`, `run_cli`
+In `tests/guards/test_g3_cli_workflow.py`, the `COPY_ROWS` of `host_copy_guard` run `apply SOURCE --to TARGET` through `hatch.cli.frame.main` instead of `mcp sync --from-host --to-host`: the rows' `argv` changes, and `test_host_copy` imports the frame's `main` and drops `old_cli_state`. That fixture is deleted: it only let the old CLI start offline. The two comments that describe the old code (why the sources omit `type`, and "a key today's Hatch does not model") say what holds now. The rows' files do not change, which is the point.
+**Deliverables**: `tests/guards/test_g3_cli_workflow.py`: `COPY_ROWS`, `test_host_copy`; `old_cli_state` deleted
 **Consistency Checks**: `uv run pytest tests/guards/test_g3_cli_workflow.py` (expected: PASS)
 **Commit**: `test(cli): retarget the copy guard to apply`
 
 ## Step 3: Serve the new CLI
 **Goal**: The `hatch` command is the verbs-over-places CLI.
 **Implementation Logic**:
-`hatch/cli/__main__.py` delegates `main` to `hatch.cli.frame.main`; `hatch/cli/__init__.py` drops its eager re-export of `hatch.cli.cli_utils` and keeps only `main(argv=None)`, imported lazily; `hatch/__init__.py` exports the version only. `run_cli` in G3 now goes through `hatch.cli.main`, so every row exercises the entry point. The tests on step 1's cull list that drive the old entry point are deleted in this commit: they test the removed commands. The commit body names the removed commands and their replacements (`mcp sync --from-host --to-host` → `apply A --to B`, `env` and `package` → profiles) and ends with a `BREAKING CHANGE:` footer, which makes 0.9.0.
+`hatch/cli/__main__.py` delegates `main` to `hatch.cli.frame.main`; `hatch/cli/__init__.py` drops its eager re-export of `hatch.cli.cli_utils` and keeps only `main(argv=None)`, imported lazily; `hatch/__init__.py` exports the version only. G3's tests now pass `hatch.cli.main` to `run_cli` of `tests/guards/cli.py`, so every row exercises the entry point. The tests on step 1's cull list that drive the old entry point are deleted in this commit: they test the removed commands. The commit body names the removed commands and their replacements (`mcp sync --from-host --to-host` → `apply A --to B`, `env` and `package` → profiles) and ends with a `BREAKING CHANGE:` footer, which makes 0.9.0.
 **Deliverables**: `hatch/cli/__main__.py`: `main`; `hatch/cli/__init__.py`: `main`; `hatch/__init__.py`; the deleted tests of step 1's list
 **Consistency Checks**: `uv run pytest -q` and `uv run hatch --help` (expected: PASS)
 **Commit**: `feat(cli)!: serve the verbs-over-places CLI`

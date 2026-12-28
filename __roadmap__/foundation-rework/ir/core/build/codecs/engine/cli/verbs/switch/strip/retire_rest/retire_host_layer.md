@@ -2,7 +2,7 @@
 
 **Goal**: `hatch/mcp_host_config/` is deleted with its tests and fixtures, so only codecs know host field names.
 **Pre-conditions**:
-- [ ] `retire_envs_packages` and `retire_docs` done
+- [ ] `retire_envs_packages`, `retire_docs` and `rework_templates` done
 **Success Gates**:
 - ⬜ `hatch/mcp_host_config/` and `tests/test_data/mcp_adapters/` are gone and the suite passes
 - ⬜ No module outside `hatch/codecs/` holds a host's native key names (Inv 3)

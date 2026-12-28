@@ -32,10 +32,11 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --frozen
 
-      # Oracle guards need `lake`, which CI does not install; they run
-      # locally and at the end of each checkpoint unit (PI 2026-12-18).
+      # O guards skip themselves here: tests/oracle/conftest.py sees `CI=true`.
+      # They need `lake`, which CI does not install; they run locally and at
+      # the end of each checkpoint unit (PI 2026-12-18).
       - name: Run tests
-        run: uv run --frozen pytest -m "not oracle"
+        run: uv run --frozen pytest
 
   commits:
     runs-on: ubuntu-latest

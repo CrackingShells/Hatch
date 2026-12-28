@@ -12,7 +12,21 @@
 ## Step 1: Write G3's new-CLI rows
 **Goal**: The workflow through the new CLI is guarded before any verb exists.
 **Implementation Logic**:
-In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_guard`, add `NEW_ROWS` run through `hatch.cli.frame.main` in a temporary `HOME`, by `host_copy_guard`'s `run_cli`, which catches `SystemExit` for the exit code (argparse's `--version` raises `SystemExit(0)`): `apply claude-code --to cursor` produces the expected target file; running it again writes nothing and takes no backup; `diff claude-code cursor` then exits 0; `diff` rows exit 1, 3, 4 and 5 for the four set relations; `diff claud-code cursor` exits 2 and its error calls `claud-code` an unknown profile (R02 decision 2); `diff` of two hosts that differ on one server, piped (not a TTY), marks that server with `~` (R02 decision 8) and carries no ANSI escape; `--version` exits 0 and prints exactly `hatch <version>` plus a newline (A4), the expected version read in the test with `importlib.metadata.version("hatch-xclam")`, unpatched and never written as a number. Row ids start with `copy`, `noop`, `diff`, `chain` (apply then diff) or `version`. Each verb row names the verbs it needs and is `xfail(strict=True)` while any of their modules is missing (`importlib.util.find_spec`, computed at collection, importing nothing), so the verb leaves turn rows green without editing this file; the unknown-place and piped rows assert the verb's own words because a missing verb also exits 2 without color, and a row that passes early fails under `strict`; `chain` rows go green when the level's leaves are merged. The `version` row needs no verb, only the frame, so it carries a plain `xfail(strict=True, reason="G3 before hatch.cli.frame")` that step 2 removes. Expected files are written by hand.
+In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_guard`, add `NEW_ROWS` run through `hatch.cli.frame.main` in the `home` fixture's temporary `HOME`, by `run_cli` of `tests/guards/cli.py`, which catches `SystemExit` for the exit code (argparse's `--version` raises `SystemExit(0)`). Rows, their expected files written by hand:
+- `apply claude-code --to cursor` produces the expected target file;
+- running it again writes nothing and takes no backup;
+- `diff claude-code cursor` then exits 0;
+- `diff` rows exit 1, 3, 4 and 5 for the four set relations;
+- `diff claud-code cursor` exits 2 and its error calls `claud-code` an unknown profile (R02 decision 2);
+- `diff` of two hosts that differ on one server, piped (not a TTY), marks that server with `~` (R02 decision 8) and carries no ANSI escape;
+- `--version` exits 0 and prints exactly `hatch <version>` plus a newline (A4), the expected version read in the test with `importlib.metadata.version("hatch-xclam")`, unpatched and never written as a number.
+
+Ids and markers:
+- row ids start with `copy`, `noop`, `diff`, `chain` (apply then diff) or `version`;
+- each verb row names the verbs it needs and is `xfail(strict=True)` while any of their modules is missing (`importlib.util.find_spec`, computed at collection, importing nothing), so the verb leaves turn rows green without editing this file;
+- the unknown-place and piped rows assert the verb's own words because a missing verb also exits 2 without color, and a row that passes early fails under `strict`;
+- `chain` rows go green when the level's leaves are merged;
+- the `version` row needs no verb, only the frame, so it carries a plain `xfail(strict=True, reason="G3 before hatch.cli.frame")` that step 2 removes.
 **Deliverables**: `tests/guards/test_g3_cli_workflow.py`: `NEW_ROWS`, `test_new_cli`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g3_cli_workflow.py -k new_cli` (expected: FAIL)
 **Commit**: `test(cli): guard the verbs-over-places workflow`
@@ -30,7 +44,7 @@ This commit removes the `version` row's marker.
 ## Step 3: Write the renderer
 **Goal**: Every verb prints plans, results and refusals in one format.
 **Implementation Logic**:
-`hatch/cli/render.py`: the mode in the header and `project: <dir>` on every output (R02 decision 3); one marker column `+ ~ = · !` with color on the marker only; values printed with `value_syntax.render`; grouped by location, the tree printed once; a summary line that matches the exit code; color off when `NO_COLOR` is set or the output is not a TTY; three weights, absence in gray (R02 decision 4); location notes from the engine; the confirmation prompt, `--yes` and `--dry-run`. Stated losses print their concept and reason, never a value a secret place holds. The layout is reviewed by the PI against R02's mocks; only the absence of color when piped is guarded (G3).
+`hatch/cli/render.py`: the mode in the header and `project: <dir>` on every output (R02 decision 3); one marker column `+ ~ = · !` with color on the marker only; values printed with `value_syntax.render`; grouped by location, the tree printed once; a summary line that matches the exit code; color off when `NO_COLOR` is set or the output is not a TTY; three weights, absence in gray (R02 decision 4); location notes from the engine; a place whose plan has `failed` shows its path and reason, never an empty place (A9); the confirmation prompt, `--yes` and `--dry-run`. Stated losses print their concept and reason, never a value a secret place holds. The layout is reviewed by the PI against R02's mocks; only the absence of color when piped is guarded (G3).
 **Deliverables**: `hatch/cli/render.py`: `render_plan`, `render_result`, `render_refusal`, `confirm`, `use_color`
 **Consistency Checks**: `uv run pytest -q` (expected: PASS)
 **Commit**: `feat(cli): render plans and results in one format`

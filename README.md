@@ -106,7 +106,7 @@ Quick setup:
 3. Create a feature branch: `git checkout -b feat/your-feature`
 4. Make changes and add tests
 5. Use conventional commits: `npm run commit`
-6. Run tests: `uv run pytest -m "not oracle"`
+6. Run tests: `uv run pytest` (oracle tests skip themselves without Lean's `lake` and its pinned toolchain)
 7. Open a pull request
 
 ## License
