@@ -86,7 +86,9 @@ def someDom (j : Json) : Result SomeDom := do
   let required ← field j "required" (elements bare.concept)
   let scope ← field j "scope" fun s => do
     (← s.getObj?).toList.foldlM (init := bare.scope) fun t (c, under) => do
-      return t.set (← bare.concept c) (some (members (← elements bare.value under)))
+      let c ← bare.concept c
+      if c == bare.tr then throw "the transport exists under every transport"
+      return t.set c (some (members (← elements bare.value under)))
   return ⟨_, _, { bare with required := members required, scope }⟩
 
 /-! ## Servers -/
@@ -152,7 +154,9 @@ def Dom.host (d : Dom n m) : Json → Result (THost d.universe)
           let #[T, c, v, w] ← row.getArr?
             | throw s!"row {row.compress} is not [transport, concept, value, kept]"
           let under := under (← optional d.value T)
-          Table.insert t row (cell (cell under (← d.concept c)) (← d.value v))
+          let c ← d.concept c
+          if c == d.tr then throw s!"row {row.compress} is on the transport, which ctr carries"
+          Table.insert t row (cell (cell under c) (← d.value v))
             (← optional d.value w)
     let ctr (v : Fin m) : Option (Fin m) := ctrs[v].getD (some v)
     let carry (T : Option (Fin m)) (c : Fin n) (v : Fin m) : Option (Fin m) :=

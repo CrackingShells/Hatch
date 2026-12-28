@@ -103,7 +103,9 @@ def entryRel (j : Json) : Result (Option Plan.Rel × Bool) := do
   let #[r, present] ← j.getArr? | throw s!"entry {j.compress} is not [relation, present]"
   return (← optional rel r, ← present.getBool?)
 
-/-- The source's names, with sides the listing never looks at, and the names they map to. -/
+/-- What a plan lists for a source's names, and which entry each listed name is keyed to. Each
+source's side is its own name, so a key says whose entry it is: `null` for a name of the target only,
+`"bad"` when several sources map to it. -/
 def planNames (j : Json) : Result Json := do
   let table ← field j "native" Json.getObj?
   let src ← field j "src" <| elements fun n => do
@@ -112,9 +114,14 @@ def planNames (j : Json) : Result Json := do
     return (name, ← optional Json.getStr? native)
   let right ← field j "right" (elements Json.getStr?)
   let native name := (src.lookup name).join
-  let sides : List (String × Plan.Side Unit) := src.map fun p => (p.1, .bad)
+  let sides : List (String × Plan.Side String) := src.map fun p => (p.1, .ok p.1)
+  let names := Plan.model.names native sides right
+  let key : Plan.Side String → Json
+    | .ok name => .mkObj [("src", name)]
+    | .bad => "bad"
   return .mkObj [
-    ("names", array .str (Plan.model.names native sides right)),
+    ("names", array .str names),
+    ("keys", .mkObj (names.map fun n => (n, orNull key (Plan.model.key native sides n)))),
     ("stray", array .str (Plan.model.stray native sides))]
 
 /-- One entry, planned on the target the models run on (`Target.ofHosts`). -/
