@@ -29,6 +29,10 @@ def _sync(source, target):
 COPY_ROWS = [
     # R05 claude-code and cursor "Entry keys": `command`, `args` and `env` are
     # spelled alike. Claude Code's local-scope servers are not copied.
+    # Cursor stdio is expected without `type`, as in R05's three examples; its
+    # table marks `type` required, which R05 calls inconsistent. The sources omit
+    # it because today's code copies the source's `type` through. If the cursor
+    # codec leaf's probe finds it required, the stdio rows change there, by decision.
     pytest.param(
         "stdio_env", CLAUDE_CODE, CURSOR, _sync("claude-code", "cursor"), id="stdio_env"
     ),
@@ -74,6 +78,8 @@ def old_cli_state(home, monkeypatch):
 
     Every old command builds the environment manager first. In an empty HOME
     that downloads the package registry and creates a conda environment.
+    Not covered, and gone with the old CLI too: a lookup in /opt/conda/bin and
+    a ping of the local Docker socket at import.
     """
     envs = home / ".hatch" / "envs"
     registry = home / ".hatch" / "cache" / "registry"

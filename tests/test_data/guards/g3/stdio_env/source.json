@@ -1,5 +1,4 @@
 {
-  "numStartups": 12,
   "mcpServers": {
     "github": {
       "command": "npx",
