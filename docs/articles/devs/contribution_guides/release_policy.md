@@ -54,7 +54,7 @@ tests ─┐
 commits┘
 ```
 
-- **`tests`**: `uv sync --frozen` and `uv run pytest -m "not oracle"` on Python 3.12 (from `.python-version`). Oracle tests need Lean's `lake`, which CI does not install; they run locally.
+- **`tests`**: `uv sync --frozen` and `uv run pytest` on Python 3.12 (from `.python-version`). Oracle tests need Lean's `lake`, which CI does not install: they skip themselves in CI and run locally.
 - **`commits`**: commitlint over the PR's commits, or over the pushed range on `main`.
 - **`release`**: runs only on `main`, after both gates succeed. It mints a GitHub App token (secrets `SEMANTIC_RELEASE_APP_ID` and `SEMANTIC_RELEASE_PRIVATE_KEY`) and runs semantic-release. When the commits warrant a release, it writes `pyproject.toml` and `CHANGELOG.md`, runs `uv lock` so `uv.lock` carries the new version, commits the three files as `chore(release): <version> [skip ci]`, tags `v<version>` and creates the GitHub Release.
 - **`publish-test`**: builds the tagged commit with `uv build`, installs the wheel in a clean environment outside the checkout, and checks that `hatch` imports and `hatch --version` runs. It hands `dist/` on as a workflow artifact.
