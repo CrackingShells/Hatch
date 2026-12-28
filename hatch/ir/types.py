@@ -1,4 +1,4 @@
-"""Types of the canonical IR: servers, the places they live in, and errors.
+"""Types of the canonical IR: servers, the places they live in, plans and errors.
 
 Every model is frozen and rejects unknown fields; a spec is frozen all the way
 down. Validators give each meaning one representation, so two specs mean the
@@ -12,11 +12,12 @@ from collections.abc import Iterator, Mapping
 from enum import StrEnum
 from pathlib import Path
 from types import NoneType, UnionType
-from typing import Annotated, Any, Literal, NoReturn, Union, get_args, get_origin
+from typing import Annotated, Any, Literal, NoReturn, Self, Union, get_args, get_origin
 
 from pydantic import (
     AfterValidator,
     AllowInfNan,
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -24,6 +25,7 @@ from pydantic import (
     StrictBool,
     StrictInt,
     field_validator,
+    model_validator,
 )
 
 
@@ -381,3 +383,116 @@ class Failed(_Frozen):
 
     path: Path
     reason: str
+
+
+class Relation(StrEnum):
+    """How what the target would hold compares with what it holds."""
+
+    ONLY_LEFT = "+"
+    DIFFERS = "~"
+    SAME = "="
+    ONLY_RIGHT = "·"
+    INEXPRESSIBLE = "!"
+
+
+class Action[S](_Frozen):
+    """What a verb does to one entry; a `put` holds the spec to write."""
+
+    kind: Literal["none", "put", "remove", "skip"]
+    spec: S | None = None
+
+    @model_validator(mode="after")
+    def _spec_iff_put(self) -> Self:
+        if (self.kind == "put") != (self.spec is not None):
+            raise ValueError("an action holds a spec exactly when it is a put")
+        return self
+
+
+class EntryPlan[S](_Frozen):
+    """One entry name of a place: how its two sides relate and what is done.
+
+    `changed` lists the concepts whose value on the right changes, dropped
+    ones included; `losses` those of the source the target cannot hold.
+    """
+
+    name: str
+    left: S | Undecodable | None
+    right: S | Undecodable | None
+    relation: Relation
+    changed: tuple[ConceptPath, ...] = ()
+    losses: tuple[ConceptLoss, ...] = ()
+    action: Action[S]
+    note: str | None = None
+
+
+class PlacePlan(_Frozen):
+    """What a verb does at one place."""
+
+    place: Place
+    location: Location
+    exists: bool
+    entries: tuple[EntryPlan, ...]
+
+
+Verb = Literal["diff", "apply", "unapply", "add", "remove", "save"]
+
+
+class Plan(_Frozen):
+    """What a command would do; diff, dry run, prompt and result render it.
+
+    `source` is `None` for the verbs that take none (`add`, `remove`).
+    """
+
+    verb: Verb
+    argv: tuple[str, ...]
+    project_dir: AbsolutePath
+    source: Place | None
+    places: tuple[PlacePlan, ...]
+    refusals: tuple[Refusal, ...] = ()
+
+
+class Written(_Frozen):
+    """A file Hatch wrote, as `restore` needs it.
+
+    `backup` is `None` when none was taken; `sha256` is of the bytes written.
+    """
+
+    path: Path
+    backup: Path | None
+    sha256: str
+
+
+class Unchanged(_Frozen):
+    """A file that already held what the plan writes; it was not touched."""
+
+    path: Path
+
+
+class Refused(_Frozen):
+    """A file Hatch could read but would not write; it is left as it was."""
+
+    path: Path
+    reason: str
+
+
+Outcome = Written | Unchanged | Failed | Refused
+
+
+class Batch(_Frozen):
+    """The files one command wrote."""
+
+    id: str
+    argv: tuple[str, ...]
+    started_at: AwareDatetime
+    files: tuple[Written, ...] = ()
+
+
+class Applied(_Frozen):
+    """A plan carried out: one outcome per place, in the plan's order.
+
+    `batch` is `None` when nothing was written.
+    """
+
+    plan: Plan
+    outcomes: tuple[Outcome, ...]
+    batch: Batch | None
