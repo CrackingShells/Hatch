@@ -118,6 +118,7 @@ graph TD
 |:---|:-----|:-------|:------------|:----------|
 | A1 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-001 | [] | Test baseline 683 was stale (an old `tests/README.md` line); measured 997 collected under uv in cycle-000, so `uv_toolchain` gate 1, the campaign gate and `release_metadata` (gate, logic, check) use 997; adds the progressive test-triage rule |
 | A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005 | [] | Part of A4 (logged in `ir/core/build/codecs/engine/cli/README.md`): the guard rule says G3 also guards the output of `--version`, still 14 guards |
+| A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Contracts between leaves that a reviewer could not implement as written; no R03 or R04 decision, frozen model or guard is added or changed. `move` works on concept → value mappings and owns the one adapter to `ServerSpec`; the plan's losses and reasons come from the target codec's `encode`; `plan_place` states its target, flags and refusals, and `add` plans as `apply`; `execute` returns `Applied` and `ExecutionResult` goes; `read_file` takes the `Location` alone and TOML has no classes of its own; one JSON comparison and shared test helpers and generators are named where they are used. `retire_docs` steps 4 and 5 move to the new leaf `rework_templates`; R03 and Plan-intent assumption ids in leaves are written with their source, since A1 to A10 also name amendments |
 
 ## Progress
 | Node | Branch | Commits | Notes |

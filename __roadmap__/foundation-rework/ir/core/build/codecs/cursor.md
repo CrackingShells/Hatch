@@ -13,12 +13,12 @@
 ## Step 1: Probe the host
 **Goal**: The open items that decide this codec are answered, and the shapes of the PI's real file are known.
 **Implementation Logic**:
-PR2: answer each open item of R05 §cursor that the codec depends on: the `type` values a remote entry accepts; `envFile` against `env`; undefined-variable behaviour; unknown-key handling; whether comments parse; the parent-directory lookup. Answer from the installed version, run in a temporary `HOME`, or from the host's docs or source, citing in the companion's form. For each item, the codec implements the behavior or leaves it out, and the report says which and why.
+PR2: answer each open item of R05 §cursor that the codec depends on: whether a stdio entry needs `type` (R05 calls its table inconsistent); the `type` values a remote entry accepts; `envFile` against `env`; undefined-variable behaviour; unknown-key handling; whether comments parse; the parent-directory lookup. Answer from the installed version, run in a temporary `HOME`, or from the host's docs or source, citing in the companion's form. For each item, the codec implements the behavior or leaves it out, and the report says which and why. If stdio needs `type`, this leaf writes it and adds it to G3's stdio rows, whose comment leaves that to this probe.
 
 PR3: copy `~/.cursor/mcp.json` and a `.cursor/mcp.json` the PI names to a temporary directory, read-only, and record only key shapes: which keys, layouts and dialects occur, and which keys would ride in the bag. Never a value. No file under the real home is written.
 
 A key two hosts mean the same way, kept in both bags, gets an `observation` report and a line on the reminder "Hatch IR: shared-concept candidates"; the IR types do not change here. Sibling leaves do not edit `__reports__/foundation_rework/README.md`; the level's merge lists the reports.
-**Deliverables**: `__reports__/foundation_rework/03-cursor_codec_findings_v0.md`
+**Deliverables**: `__reports__/foundation_rework/03-cursor_codec_findings_v0.md`; if stdio needs `type`, the stdio rows' files in `tests/test_data/guards/g3/` and their comment in `tests/guards/test_g3_cli_workflow.py`
 **Consistency Checks**: every open item of R05 §cursor is answered in the report or named as still open with the codec's choice (expected: PASS)
 **Commit**: `report(foundation-rework): answer the Cursor codec's open items`
 
@@ -35,7 +35,7 @@ The rows stay expected-fail until step 3 adds the module; run them with `--runxf
 ## Step 3: Write the codec
 **Goal**: Cursor reads and writes through the IR, and every loss it causes is stated.
 **Implementation Logic**:
-`hatch/codecs/cursor.py`: `build(platform)` returns the codec. `scopes`: user and project. `locate(address)`: user `~/.cursor/mcp.json`, project `<dir>/.cursor/mcp.json`, table pointer `mcpServers`. `native_name`: unchanged. One `FieldMap` per transport from R05's entry keys, each field with its `Syntax` and its printer and parser from `template`: `${env:VAR}` and the other variables R05 lists, in `command`, `args`, `env`, `url`, `headers` and `auth`. Transport rule: stdio when `command`; remote when `url`, written with no `type` and decoded to `auto`; `http` and `sse` are never written as `type`, so a labelled protocol is a stated loss. Unknown keys decode into `extensions.cursor` and encode back unchanged (D6, A2). `is_available()` ported verbatim from `CursorHostStrategy.is_host_available`, per platform (T5).
+`hatch/codecs/cursor.py`: `build(platform)` returns the codec. `scopes`: user and project. `locate(address)`: user `~/.cursor/mcp.json`, project `<dir>/.cursor/mcp.json`, table pointer `mcpServers`. `native_name`: unchanged. One `FieldMap` per transport from R05's entry keys, each field with its `Syntax` and its printer and parser from `template`: `${env:VAR}` and the other variables R05 lists, in `command`, `args`, `env`, `url`, `headers` and `auth`. Transport rule: stdio when `command`; remote when `url`, written with no `type` and decoded to `auto`; `http` and `sse` are never written as `type`, so a labelled protocol is a stated loss. Unknown keys decode into `extensions.cursor` and encode back unchanged (D6, R03 A2). `is_available()` ported verbatim from `CursorHostStrategy.is_host_available`, per platform (T5).
 
 Host facts the codec honours: `envFile` is stdio only.
 

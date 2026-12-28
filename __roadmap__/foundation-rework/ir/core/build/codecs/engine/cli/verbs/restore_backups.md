@@ -12,7 +12,7 @@
 ## Step 1: Write G11 before the code
 **Goal**: Restore by batch is guarded through the CLI before it exists.
 **Implementation Logic**:
-`tests/guards/test_g11_restore.py`, `xfail(strict=True)` while the `restore` module is missing. In a temporary `HOME`, batches are written through `engine.execute` (L6), so G11 needs no sibling verb: a plan writing two host files and one writing a profile (N7). `restore --batch ID --yes` puts every file back byte for byte; after a hand edit to one host file, restore restores the other, shows the difference for the edited one, leaves it as edited, and exits 1 (R02's mock: "1 restored, 1 stopped"); with `--force` it restores both. Expected bytes are the files as they were before each command.
+`tests/guards/test_g11_restore.py`, `xfail(strict=True)` while the `restore` module is missing. In the `home` fixture's temporary `HOME`, batches are written through `engine.execute` (L6), so G11 needs no sibling verb, and `restore` runs by @@RUNCLI@@ of `tests/guards/`: a plan writing two host files and one writing a profile (N7). `restore --batch ID --yes` puts every file back byte for byte; after a hand edit to one host file, restore restores the other, shows the difference for the edited one, leaves it as edited, and exits 1 (R02's mock: "1 restored, 1 stopped"); with `--force` it restores both. Expected bytes are the files as they were before each command.
 **Deliverables**: `tests/guards/test_g11_restore.py`: `test_g11_restore_batch`, `test_g11_stops_on_outside_edit`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g11_restore.py` (expected: FAIL)
 **Commit**: `test(cli): guard restore by batch and its edit check`

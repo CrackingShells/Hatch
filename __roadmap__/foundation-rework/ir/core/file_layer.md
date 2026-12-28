@@ -12,7 +12,22 @@
 ## Step 1: Write G4 before the code
 **Goal**: Write safety has a guard over real-shaped files in every format, failing until the file layer exists.
 **Implementation Logic**:
-`tests/guards/test_g4_file_layer.py`, marked `xfail(strict=True, reason="G4 before hatch.files")`, parameterized over the four formats, each with a real-shaped host file from `tests/test_data/guards/g4/` that holds comments (JSONC), unknown top-level keys, an entry Hatch cannot decode and other config around the server table (a Codex `config.toml` with non-MCP tables; a Mistral Vibe file with `[[mcp_servers]]`). Rows: putting one entry changes only that entry's span and the rest of the file is byte-identical; removing one closes its gap; a backup of the previous bytes exists before the replace; an unparseable file returns `Failed` and is not written; a write whose bytes equal the file's touches nothing and takes no backup; `--no-backup` over an existing file writes with no backup and records `backup=None`, `created=False`; a write to a missing file records `backup=None`, `created=True`; in a file whose server table also holds keys that are not servers (the shape of OpenCode's flat `mcp`, with `servers` and `timeout` beside flat entries), a membership test written in the row makes only the servers entries, a put leaves the other keys byte-identical, a put named like one of them in the same table is `Refused` and writes nothing, and a put of that name in the other layout's table (`mcp.servers.timeout` beside `mcp.timeout`) is written. The expected bytes are written by hand.
+`tests/guards/test_g4_file_layer.py`, marked `xfail(strict=True, reason="G4 before hatch.files")`, parameterized over the four formats. Each has a real-shaped host file from `tests/test_data/guards/g4/` that holds:
+- comments (JSONC), unknown top-level keys and an entry Hatch cannot decode;
+- other config around the server table (a Codex `config.toml` with non-MCP tables; a Mistral Vibe file with `[[mcp_servers]]`).
+
+Rows, their expected bytes written by hand:
+- putting one entry changes only that entry's span, and the rest of the file is byte-identical;
+- removing one closes its gap;
+- a backup of the previous bytes exists before the replace;
+- an unparseable file returns `Failed` and is not written;
+- a write whose bytes equal the file's touches nothing and takes no backup;
+- `--no-backup` over an existing file writes with no backup and records `backup=None`, `created=False`;
+- a write to a missing file records `backup=None`, `created=True`;
+- a file whose server table also holds keys that are not servers (the shape of OpenCode's flat `mcp`, with `servers` and `timeout` beside flat entries), with a membership test written in the row that makes only the servers entries:
+  - a put leaves the other keys byte-identical;
+  - a put named like one of them in the same table is `Refused` and writes nothing;
+  - a put of that name in the other layout's table (`mcp.servers.timeout` beside `mcp.timeout`) is written.
 **Deliverables**: `tests/guards/test_g4_file_layer.py`: `FORMATS`, `test_g4_write_safety`; `tests/test_data/guards/g4/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g4_file_layer.py` (expected: FAIL)
 **Commit**: `test(files): guard write safety over every host format`
@@ -20,7 +35,7 @@
 ## Step 2: Read and splice JSON and JSONC
 **Goal**: JSON and JSONC entries are read with their spans and written back by splicing, so comments and untouched entries keep their bytes.
 **Implementation Logic**:
-Move `hatch/mcp_host_config/jsonc.py` to `hatch/files/jsonc.py` (`git mv`) and change the old strategies' import to the new place; the old suite must stay green. Extend the 0.8.4 scanner to give each entry's span inside the server table, so comments beside untouched entries survive (R01 item 9). `hatch/files/formats.py`: `read_file(path, location, is_entry=every_key) -> FileView | Failed` (entries as name, layout, native value, span; `non_entries`, per layout the names its table holds that are not entries; the rest), and `render(view, entries) -> bytes | Refused`. `entries` is plain data: every entry the file should hold, in order, as `(name, layout, native value)` tuples. An entry of the view that is missing from it is removed, one with the same layout and value keeps its bytes, and only changed or new ones are rendered, in the file's indentation, and spliced in; the rest comes from the view. The engine passes the entries `write_merge` returns, so neither sibling imports the other.
+Move `hatch/mcp_host_config/jsonc.py` to `hatch/files/jsonc.py` (`git mv`) and change the old strategies' import to the new place; the old suite must stay green. Extend the 0.8.4 scanner to give each entry's span inside the server table, so comments beside untouched entries survive (R01 item 9). `hatch/files/formats.py`: `read_file(location, is_entry=every_key) -> FileView | Failed`, the `Location` holding the path, format and layouts (entries as name, layout, native value, span; `non_entries`, per layout the names its table holds that are not entries; the rest), and `render(view, entries) -> bytes | Refused`. `entries` is plain data: every entry the file should hold, in order, as `(name, layout, native value)` tuples. An entry of the view that is missing from it is removed, one with the same layout and value (@@SAME@@ of `hatch/ir/types.py`, never `==`) keeps its bytes, and only changed or new ones are rendered, in the file's indentation, and spliced in; the rest comes from the view. The engine passes the entries `write_merge` returns, so neither sibling imports the other.
 
 Which keys of a server table are entries is the host's fact (T3), so `is_entry(name, native, layout) -> bool` is a plain callable here and a codec's `is_entry` later (`codec_registry` adds it to `Codec`); `every_key`, the default, says yes to all. A key that is not an entry belongs to the rest: it keeps its bytes. The engine reads `non_entries` to skip a new entry of such a name while planning; as the last defence, `render` refuses the file when a new entry has the name of a non-entry key in the same table, instead of overwriting it or writing the key twice. A key that is an entry of one layout is not read as another layout's table (a flat server named `servers`, R05 §opencode).
 **Deliverables**: `hatch/files/__init__.py`; `hatch/files/jsonc.py` (moved); `hatch/files/formats.py`: `FileView`, `every_key`, `read_file`, `render`; `hatch/mcp_host_config/strategies.py` (import line only)
@@ -30,8 +45,8 @@ Which keys of a server table are entries is the host's fact (T3), so `is_entry(n
 ## Step 3: Read and splice TOML
 **Goal**: TOML tables (`[mcp_servers.x]`, Codex) and arrays of tables (`[[mcp_servers]]`, Mistral Vibe) are read and spliced the same way.
 **Implementation Logic**:
-In `hatch/files/formats.py`, a TOML span scanner: `tomllib` parses for values; a scanner finds each entry's header and the extent of its sub-tables (`[mcp_servers.x.env]`) so a changed entry is replaced in place and the rest of the file, comments included, keeps its bytes. New entries are rendered with `tomli-w` and appended after the last entry of the table. No new dependency (R01: runtime dependencies end at `pydantic` and `tomli-w`).
-**Deliverables**: `hatch/files/formats.py`: `TomlTables`, `TomlArray` handling in `read_file` and `render`
+In `hatch/files/formats.py`, `read_file` and `render` dispatch on `Location.format` and on the layout, `MapAt` for tables and `ArrayAt` for arrays of tables; no TOML class repeats them. A TOML span scanner: `tomllib` parses for values; a scanner finds each entry's header and the extent of its sub-tables (`[mcp_servers.x.env]`) so a changed entry is replaced in place and the rest of the file, comments included, keeps its bytes. New entries are rendered with `tomli-w` and appended after the last entry of the table. No new dependency (R01: runtime dependencies end at `pydantic` and `tomli-w`).
+**Deliverables**: `hatch/files/formats.py`: TOML in `read_file` and `render`
 **Consistency Checks**: `uv run pytest -q` passes (this step's splice confirms; G4 stays marked until step 4 adds backups) (expected: PASS)
 **Commit**: `feat(files): read and splice TOML tables and arrays`
 
