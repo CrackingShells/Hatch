@@ -1,0 +1,21 @@
+{
+  "numStartups": 12,
+  "mcpServers": {
+    "docs": {
+      "type": "http",
+      "url": "https://docs.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer example-token",
+        "X-Team": "platform"
+      }
+    }
+  },
+  "projects": {
+    "/work/api": {
+      "hasTrustDialogAccepted": true,
+      "mcpServers": {
+        "local-only": { "type": "stdio", "command": "uvx", "args": ["api-tools"] }
+      }
+    }
+  }
+}
