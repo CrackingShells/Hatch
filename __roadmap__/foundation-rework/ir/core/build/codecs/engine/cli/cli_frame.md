@@ -12,7 +12,7 @@
 ## Step 1: Write G3's new-CLI rows
 **Goal**: The workflow through the new CLI is guarded before any verb exists.
 **Implementation Logic**:
-In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_guard`, add `NEW_ROWS` run through `hatch.cli.frame.main` in the `home` fixture's temporary `HOME`, by @@RUNCLI@@ of `tests/guards/`, which catches `SystemExit` for the exit code (argparse's `--version` raises `SystemExit(0)`). Rows, their expected files written by hand:
+In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_guard`, add `NEW_ROWS` run through `hatch.cli.frame.main` in the `home` fixture's temporary `HOME`, by `run_cli` of `tests/guards/cli.py`, which catches `SystemExit` for the exit code (argparse's `--version` raises `SystemExit(0)`). Rows, their expected files written by hand:
 - `apply claude-code --to cursor` produces the expected target file;
 - running it again writes nothing and takes no backup;
 - `diff claude-code cursor` then exits 0;
