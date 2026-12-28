@@ -1,13 +1,16 @@
-"""Types of the canonical IR: what a server is, whatever host it lives on.
+"""Types of the canonical IR: servers, the places they live in, and errors.
 
-Every model is frozen all the way down and rejects unknown fields. Validators
-give each meaning one representation, so two specs mean the same exactly when
-they are equal: a concept at its default is the absent concept, whether it was
-passed or not.
+Every model is frozen and rejects unknown fields; a spec is frozen all the way
+down. Validators give each meaning one representation, so two specs mean the
+same exactly when they are equal: a concept at its default is the absent
+concept, whether it was passed or not.
+
+Errors are values, not exceptions, so one host failing never stops the others.
 """
 
 from collections.abc import Iterator, Mapping
 from enum import StrEnum
+from pathlib import Path
 from types import NoneType, UnionType
 from typing import Annotated, Any, Literal, NoReturn, Union, get_args, get_origin
 
@@ -20,6 +23,7 @@ from pydantic import (
     Strict,
     StrictBool,
     StrictInt,
+    field_validator,
 )
 
 
@@ -229,3 +233,151 @@ def _field_paths(model: type[BaseModel], prefix: str = "") -> Iterator[ConceptPa
             yield prefix + name
         for block in blocks:
             yield from _field_paths(block, f"{prefix}{name}.")
+
+
+class ScopeName(StrEnum):
+    """Where a host keeps a configuration; the set is closed."""
+
+    USER = "user"
+    PROJECT = "project"
+    LOCAL = "local"
+
+
+def _absolute(path: Path) -> Path:
+    if not path.is_absolute():
+        raise ValueError(f"{path} is not absolute")
+    return path
+
+
+AbsolutePath = Annotated[Path, AfterValidator(_absolute)]
+
+
+class Address(_Frozen):
+    """One file of one host. `project_dir` is where the command looks from."""
+
+    host: HostId
+    scope: ScopeName
+    project_dir: AbsolutePath
+
+
+# Every installed host, in `HostPattern.host`; no profile can have this name
+ALL: Literal["all"] = "all"
+# Every scope the host has, in `HostPattern.scope`
+ANY: Literal["*"] = "*"
+
+
+class ProfileRef(_Frozen):
+    """A profile by name, in the profiles directory."""
+
+    name: str
+
+    @field_validator("name")
+    @classmethod
+    def _not_a_host(cls, name: str) -> str:
+        if name == ALL or name in HostId:
+            raise ValueError(f"'{name}' names a host, not a profile")
+        return name
+
+
+class ProfilePath(_Frozen):
+    """A profile by file, wherever it is."""
+
+    path: AbsolutePath
+
+
+Place = Address | ProfileRef | ProfilePath
+
+
+class HostPattern(_Frozen):
+    """Host addresses as typed: `HOST`, `HOST:SCOPE`, `HOST:*`, `all:*`.
+
+    `scope=None` means none was given; the verb decides which it means.
+    """
+
+    host: HostId | Literal["all"]
+    scope: ScopeName | Literal["*"] | None = None
+
+
+class ScopeDecl(_Frozen):
+    """A scope a host has, described as the host defines it."""
+
+    name: ScopeName
+    needs_project: bool
+    description: str
+
+
+class MapAt(_Frozen):
+    """Entries keyed by name in the table at `pointer`."""
+
+    pointer: tuple[str, ...]
+    dialect: str
+
+
+class ArrayAt(_Frozen):
+    """Entries in the array at `pointer`, each naming itself in `key_field`."""
+
+    pointer: tuple[str, ...]
+    key_field: str
+    dialect: str
+
+
+Layout = MapAt | ArrayAt
+
+
+class Location(_Frozen):
+    """The file behind an address, and where entries sit in it.
+
+    `notes` tell the user what the host does with the file (shadowing, trust).
+    """
+
+    path: Path
+    format: Literal["json", "jsonc", "toml"]
+    layouts: tuple[Layout, ...]
+    default_layout: Layout
+    notes: tuple[str, ...] = ()
+
+
+class Undecodable(_Frozen):
+    """A native entry the host itself would reject, kept as read."""
+
+    name: str
+    raw: Any
+    reason: str
+
+
+class ConceptLoss(_Frozen):
+    """A concept the target does not hold as the source has it."""
+
+    concept: ConceptPath
+    reason: str
+
+
+class Encoded(_Frozen):
+    """A native entry, with what it could not carry."""
+
+    native: Any
+    losses: tuple[ConceptLoss, ...] = ()
+
+
+class Inexpressible(_Frozen):
+    """A server the host cannot hold, because a required concept is lost."""
+
+    losses: tuple[ConceptLoss, ...]
+
+
+class Refusal(_Frozen):
+    """Something Hatch will not do, decided before any file is touched.
+
+    `place` and `name` say what is refused, when it is one place or one entry.
+    """
+
+    reason: str
+    place: Place | None = None
+    name: str | None = None
+
+
+class Failed(_Frozen):
+    """A file that could not be read or written; it is left as it was."""
+
+    path: Path
+    reason: str
