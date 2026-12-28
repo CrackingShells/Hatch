@@ -2,7 +2,7 @@
 
 ## Context
 
-Checkpoint unit U5 0.9.0, level L12 (the campaign's last level). Three sibling leaves on disjoint files: release metadata, user docs, agent-facing docs. Closing this level closes U5 and the campaign: run its checkpoint and consolidation interlude, then the landing, which releases 0.9.0.
+Checkpoint unit U5 0.9.0, level L12 (the campaign's last level). Three sibling leaves on disjoint files: release metadata, user docs, agent-facing docs; they run in parallel, but `agent_docs` merges before `user_docs`, whose strict docs build needs its link edits. Closing this level closes U5 and the campaign: run its checkpoint and consolidation interlude, then the landing, which releases 0.9.0.
 
 ## Goal
 
@@ -41,6 +41,7 @@ graph TD
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
 | A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010 | [] | Part of A5 (see `codecs/README.md`): `release_metadata` step 2 also drops the dev dependency `pip`, which only the environment and package tests use; the repository keeps no testing method of its own (designing-tests skill and pytest), so `agent_docs` cuts the test tiers and keeps only how to run the suite in `developer_onboarding.md`, and `user_docs`, which owns `mkdocs.yml`, deletes `testing_standards.md` with its nav entry |
+| A6 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-015 (approved; follows Q-009, Q-010) | [] | Part of A6 (logged in `strip/README.md`): `agent_docs` and `user_docs` build with `--group docs` and `--strict`; `agent_docs` merges first, because the links it removes would dangle once `user_docs` deletes `testing_standards.md`; `release_metadata` step 2 deletes `tests/README.md`, a second per-repo testing guide no leaf owned |
 
 ## Progress
 | Node | Branch | Commits | Notes |
