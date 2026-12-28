@@ -96,7 +96,7 @@ Deviation from writing-release: "merge-sync" replaces "rebase before merge". `um
 ## Status
 ```mermaid
 graph TD
-    ir[IR]:::planned
+    ir[IR]:::inprogress
     oracle_probe[Oracle probe]:::done
     uv_toolchain[uv toolchain]:::done
     classDef done       fill:#166534,color:#bbf7d0
@@ -109,7 +109,7 @@ graph TD
 ## Nodes
 | Node | Type | Status |
 |:-----|:-----|:-------|
-| `ir/` | 📁 Directory | ⬜ Planned |
+| `ir/` | 📁 Directory | 🔄 In Progress |
 | `oracle_probe.md` | 📄 Leaf Task | ✅ Done |
 | `uv_toolchain.md` | 📄 Leaf Task | ✅ Done |
 

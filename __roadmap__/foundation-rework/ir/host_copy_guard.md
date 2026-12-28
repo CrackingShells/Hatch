@@ -2,10 +2,10 @@
 
 **Goal**: Host-to-host copy, Hatch's oldest feature, is guarded end to end before anything changes, so its rows can follow it across the switch.
 **Pre-conditions**:
-- [ ] `uv_toolchain` done
+- [x] `uv_toolchain` done
 **Success Gates**:
-- ⬜ G3's copy rows pass on today's `hatch mcp sync --from-host A --to-host B`
-- ⬜ Each copy row was seen red under an injected bug (recorded in the Progress notes)
+- ✅ G3's copy rows pass on today's `hatch mcp sync --from-host A --to-host B`
+- ✅ Each copy row was seen red under an injected bug (recorded in the Progress notes)
 **References**: [R06 §Guards](../../../__reports__/future_direction/05-roadmap_design_v1.md) — G3; [R01 §Context](../../../__reports__/future_direction/01-foundation_rework_architecture_v1.md) — host-to-host copy kept as a critical feature; [R05](../../../__reports__/future_direction/03-ir_spec_v0_host_facts.md) — the hosts' file shapes
 
 ## Step 1: Write G3's copy rows on today's command
