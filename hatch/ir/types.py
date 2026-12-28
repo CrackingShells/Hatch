@@ -224,8 +224,8 @@ def concept_paths(
 ) -> tuple[ConceptPath, ...]:
     """The concepts of a kind, in field order, computed from its spec type.
 
-    The type does not know the keys of `extensions`, so those listed are the
-    ones the given specs hold. An optional block (`oauth`) is a concept too,
+    Every spec type has `extensions`, as `ServerSpec` does. The type does not
+    know its keys, so those listed are the ones the given specs hold. An optional block (`oauth`) is a concept too,
     because an empty block differs from no block: it compares only whether the
     block is present, and its fields are their own concepts.
     """
