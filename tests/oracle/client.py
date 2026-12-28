@@ -60,7 +60,13 @@ class Oracle:
 
         Raises `OracleError` when there is no answer to compare with: the case does not
         decode, it breaks an obligation of the model, or the process died, hung or
-        answered something else than a JSON object.
+        answered something else than a JSON object. A case that JSON cannot carry to
+        Lean is never sent: a lone surrogate raises `UnicodeEncodeError`, and `nan` or an
+        infinity `ValueError`.
+
+        Compare `ValueSyntax`'s `print` only on normal, well-formed values: no empty
+        literal, no two literals in a row, no empty variable name, no host named `""` or
+        `"dir"`. The model prints the others too, but its laws say nothing of them.
         """
         request = {"model": model, **case}
         # Encoded strictly: Lean would read an escaped lone surrogate as U+FFFD, and so

@@ -26,12 +26,12 @@ from hatch.ir.types import (
 )
 
 # No lone surrogate: neither a UTF-8 file nor the Lean oracle can hold one
-_CHARACTERS = st.characters(exclude_categories=["Cs"])
+CHARACTERS = st.characters(exclude_categories=["Cs"])
 _HARD_TEXT = ["$", "$$", "${", "${X}", "${X:-d}", "{env:X}", "$X", "}", ":", "-", "\\"]
 _TEXT = st.one_of(
     st.sampled_from(["", "npx", "Bearer ", *_HARD_TEXT]),
     st.text(st.sampled_from("${}:-\\aX "), max_size=6),
-    st.text(_CHARACTERS, max_size=6),
+    st.text(CHARACTERS, max_size=6),
 )
 _NAMES = st.sampled_from(["TOKEN", "HOME", "a:b", "X}"]) | _TEXT.filter(bool)
 _TOOLS = st.lists(st.sampled_from(["read", "write", "delete", "a.b"]), max_size=5)
