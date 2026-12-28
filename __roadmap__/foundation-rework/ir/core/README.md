@@ -2,7 +2,7 @@
 
 ## Context
 
-Checkpoint unit U2 core, level L3. Five sibling leaves, one module each: four cornerstones checked against their Lean models (O1, O2, O3, O5) and the file layer (G4). They share no file: of the two that extend `hatch/ir/`, `move` edits `codec.py` only and `file_layer` edits `types.py` only (A9); the engine joins them at L6.
+Checkpoint unit U2 core, level L3. Five sibling leaves, one module each: four cornerstones checked against their Lean models (O1, O2, O3, O5) and the file layer (G4). They share no file: of the two that extend `hatch/ir/`, `move` edits `codec.py` only and `file_layer` edits `types.py` only (A9); the engine joins them at L6. Value types added from here on extend the public `Frozen` of `hatch/ir/types.py` and hold mappings as `FrozenDict`.
 
 ## Goal
 
@@ -48,6 +48,7 @@ graph TD
 |:---|:-----|:-------|:------------|:----------|
 | A2 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-003; `__reports__/foundation_rework/02-oracle_probe_findings_v0.md` | [] | Part of A2 (logged in `ir/README.md`): the oracle fixes name order to code-point order (D20), so `write_merge`'s O3 generates only the default layout and empty rest, and `MergeContext` drops its order parameter |
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Four gaps in the IR contract of `canonical_ir`, closed by the leaves that need them; no R03 or R04 decision changes. (1) `Codec` could not hand out its `Carriage`: `move` step 2 adds the member. (2) A place that failed to read had no form in a `Plan`: `PlacePlan.failed`, added by `planner`; an unreadable source is a `Refusal` and no places. (3) Entry membership is a codec test (T3), but `read_file` saw no codec: `file_layer` step 2 gives it an `is_entry` callable, with new rows in G4, no new guard; a new name that is a non-entry key of its table is skipped as `!` like any name the target cannot hold (I9, M4), which needs `FileView.non_entries` and `write_merge`'s `layout_for`. (4) `Written.backup=None` meant both `--no-backup` and a created file: `file_layer` step 4 adds `created`; what `restore` does with a created file is Q-016. The rest is logged in the READMEs of `build/`, `codecs/`, `engine/`, `cli/`, `verbs/` and `finalize/` |
+| A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): `move`, `template`, `value_syntax`, `write_merge`, `file_layer` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

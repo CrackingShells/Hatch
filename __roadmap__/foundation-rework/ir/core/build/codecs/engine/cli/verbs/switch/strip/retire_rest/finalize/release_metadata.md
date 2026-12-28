@@ -13,7 +13,7 @@
 ## Step 1: Declare only what the package uses
 **Goal**: Installing Hatch pulls in two dependencies.
 **Implementation Logic**:
-In `pyproject.toml`: `dependencies` become `pydantic` and `tomli-w` (drop `jsonschema`, `requests`, `packaging`, `docker`, `hatch-validator`); `description` becomes "Cross agent-system configuration tool"; then `uv lock`. A runtime import left of a dropped package fails the suite, which is the check.
+In `pyproject.toml`: `dependencies` become `pydantic>=2.12.5`, the oldest version the IR types were run on (2.14.4 too), and `tomli-w` (drop `jsonschema`, `requests`, `packaging`, `docker`, `hatch-validator`); `description` becomes "Cross agent-system configuration tool"; then `uv lock`. A runtime import left of a dropped package fails the suite, which is the check.
 **Deliverables**: `pyproject.toml`: `dependencies`, `description`; `uv.lock`
 **Consistency Checks**: `uv sync --frozen`, `uv run pytest -q` and `uv build` (expected: PASS)
 **Commit**: `build(deps): keep only pydantic and tomli-w at runtime`

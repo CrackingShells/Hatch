@@ -45,5 +45,5 @@ In `hatch/ir/types.py`, the plan types: `Relation` (`+ ~ = · !`), `Action` (non
 **Implementation Logic**:
 `tests/strategies.py` (Hypothesis, dev group only): `parts()`, `values()`, `transports()`, `server_specs(hosts=…)`. Bias toward what R03 and R04 name as hard: `$`, `}`, `:` and `${` inside literals; `EnvRef` with and without defaults, defaults holding `$`; `DirRef(home | project)`; `HostRef`; empty strings; tool lists with duplicates and `AllTools`; every `Remote.protocol`; OAuth with only `enterprise_managed`; bag keys with nested tables and nulls (N6). The strategies build values through the types' validators, so they never produce what the types reject. They are test helpers, not tests.
 **Deliverables**: `tests/strategies.py`: `parts`, `values`, `transports`, `server_specs`, `bag_values`
-**Consistency Checks**: `uv run python -c "import strategies"` from `tests/` and `uv run pytest -q` pass (expected: PASS)
+**Consistency Checks**: `uv run python -c "import tests.strategies"` and `uv run pytest -q` pass (expected: PASS)
 **Commit**: `test(ir): add Hypothesis strategies for the IR types`
