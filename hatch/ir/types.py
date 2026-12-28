@@ -4,7 +4,8 @@ Every model is frozen and rejects unknown fields; a spec is frozen all the way
 down. Validators give each meaning one representation, so equal specs mean the
 same: a concept at its default is the absent concept, whether it was passed or
 not. Equality misses in two places: values not in normal form can differ and
-mean the same, and in a bag `True == 1 == 1.0` though JSON tells them apart.
+mean the same, and `True == 1` in a bag. `equal_as_json` tells the latter apart: use
+it, not `==`, to decide whether something changed.
 
 Errors are values, not exceptions, so one host failing never stops the others.
 """
@@ -80,6 +81,23 @@ type FrozenJson = (
     | tuple[FrozenJson, ...]
     | FrozenMap[str, FrozenJson]
 )
+
+
+def equal_as_json(a: Any, b: Any) -> bool:
+    """Whether two values are the same JSON; IR values compare field by field.
+
+    A boolean equals no number, though Python has `True == 1`. `1` equals `1.0`,
+    and the order of keys does not count. A list equals a tuple of its items.
+    """
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, BaseModel) and type(a) is type(b):
+        return equal_as_json(dict(a), dict(b))
+    if isinstance(a, Mapping) and isinstance(b, Mapping):
+        return a.keys() == b.keys() and all(equal_as_json(a[k], b[k]) for k in a)
+    if isinstance(a, list | tuple) and isinstance(b, list | tuple):
+        return len(a) == len(b) and all(map(equal_as_json, a, b))
+    return a == b
 
 
 class HostId(StrEnum):
