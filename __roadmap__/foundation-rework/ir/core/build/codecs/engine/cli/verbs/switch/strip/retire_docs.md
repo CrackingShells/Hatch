@@ -7,7 +7,7 @@
 - ⬜ The pages and sections step 1 lists are gone, `mkdocs.yml` names none of them, and the site builds
 - ⬜ `__roadmap__/audits/limits_known_issues` is closed through `dirtree-rdm`
 - ⬜ `.github/ISSUE_TEMPLATE/` holds `bug_report.yml`, `feature_request.yml`, `documentation.yml`, `host_issue.yml` and `config.yml` only, and no form asks about environments, packages or the registry
-- ⬜ `.github/PULL_REQUEST_TEMPLATE.md` exists, and a merge message made of a valid title and the untouched template passes commitlint
+- ⬜ `.github/PULL_REQUEST_TEMPLATE.md` exists, the example title its comment gives passes commitlint with ` (#99)` appended, and it holds no skip marker and no breaking-change line
 **References**: [R01 §Strip boundary](../../../../../../../../../../../__reports__/future_direction/01-foundation_rework_architecture_v1.md) — docs row; [R06 §Decision ledger, R01](../../../../../../../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — Strip: docs; `docs/articles/`, `mkdocs.yml`; Q-012 (PI 2026-12-27, `__threads__/foundation-rework/QUESTIONS.md`) — the templates; [R02 §Appendix](../../../../../../../../../../../__reports__/future_direction/02-cli_surface_study_v1.md) — the commands the forms name; `.github/workflows/pr-title.yml` and `docs/articles/devs/contribution_guides/how_to_contribute.md` ("PR title", "PR body") — the merge rules
 
 ## Step 1: Inventory the pages
@@ -56,17 +56,17 @@ The three forms that stay lose their environment, package and registry parts:
 
 `config.yml` keeps its entries; "Related Projects" names the registry and validator as other repositories, which stays true. In it and in the forms, the documentation link `https://crackingshells.github.io/Hatch/` (404 on 2026-12-28) becomes the README's `https://hatch.readthedocs.io/en/latest/`. The forms drop `assignees: []`, which the forms schema rejects. The links to `Troubleshooting/ReportIssues.md` stay: `user_docs` rewrites that page at its path.
 **Deliverables**: `.github/ISSUE_TEMPLATE/host_issue.yml`; `bug_report.yml`, `feature_request.yml`, `documentation.yml`, `config.yml`; `environment_issue.yml` and `package_issue.yml` deleted
-**Consistency Checks**: `uvx check-jsonschema --builtin-schema vendor.github-issue-forms` on the four forms and `--builtin-schema vendor.github-issue-config` on `config.yml`; `git grep -nEi 'conda|mamba|registry|package|hatch (env|create|validate)' -- .github/ISSUE_TEMPLATE ':(exclude).github/ISSUE_TEMPLATE/config.yml'` and `git grep -n 'crackingshells.github.io' -- .github` print nothing (expected: PASS)
+**Consistency Checks**: `uvx check-jsonschema --builtin-schema vendor.github-issue-forms` on the four forms and `--builtin-schema vendor.github-issue-config` on `config.yml`; `git grep --untracked -nEi 'environment|conda|mamba|registry|package|hatch (env|create|validate)' -- .github/ISSUE_TEMPLATE ':(exclude).github/ISSUE_TEMPLATE/config.yml' | grep -vi 'environment variable'` (a server's variables may be named) and `git grep --untracked -n 'crackingshells.github.io' -- .github` print nothing (expected: PASS)
 **Commit**: `docs(templates): ask for hosts and scopes in the issue forms`
 
 ## Step 5: Add the pull request template
 **Goal**: A contributor writes a title and body that pass the PR Title check and read well in `git log`.
 **Implementation Logic**:
 `.github/PULL_REQUEST_TEMPLATE.md`, short. `pr-title.yml` lints the title with ` (#<number>)` appended, then the body, as the merge commit's message, so everything left in the template lands in `git log`:
-- one HTML comment, which says to delete it, holds the rules: title `merge(<scope>): <what lands and why>`, at most 64 characters (72 with the suffix), lower-case start, no final period, never a release type and no version number; breaking changes are declared on the commits that make them, not here; each commit follows the same convention; the link to `how_to_contribute.md` on `main` for the rest;
+- one HTML comment, which says to delete it, holds the rules: title `merge(<scope>): <what lands and why>`, at most 64 characters (72 with the suffix), lower-case start, no final period, never a release type and no version number; one example title in backticks, with a real scope (`merge(mcp-hosts): keep untargeted entries as they were read`); breaking changes are declared on the commits that make them, not here; each commit follows the same convention; the link to `how_to_contribute.md` on `main` for the rest;
 - then three prompts in bold: what and why; how, if not obvious; testing (what was run). No checklist: its boxes would land in the merge commit.
 
 The template describes skip markers in words and never spells one, and no line of it starts with "breaking change": left in a body, the first would skip the release and the second reads as a footer.
 **Deliverables**: `.github/PULL_REQUEST_TEMPLATE.md`
-**Consistency Checks**: after `npm ci`, `{ printf 'merge(mcp-hosts): keep untargeted entries (#99)\n\n'; cat .github/PULL_REQUEST_TEMPLATE.md; } | npx commitlint --verbose`; `grep -nEi '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^[[:space:]*-]*breaking[ -]change[[:space:]:]' .github/PULL_REQUEST_TEMPLATE.md` prints nothing (expected: PASS)
+**Consistency Checks**: after `npm ci`, `printf '%s (#99)\n' "$(grep -m1 -oE 'merge\([a-z0-9-]+\): [^`]+' .github/PULL_REQUEST_TEMPLATE.md)" | npx commitlint --verbose` lints the template's own example; `grep -nEi '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^[[:space:]*-]*breaking[ -]change[[:space:]:]' .github/PULL_REQUEST_TEMPLATE.md` prints nothing (expected: PASS)
 **Commit**: `docs(templates): add a pull request template`
