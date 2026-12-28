@@ -22,6 +22,11 @@ entry_names = st.one_of(
     st.text(CHARACTERS, max_size=3),
 )
 
+#: An entry or a file's rest, opaque to the model. To it `true` is not `1`, and to Python's
+#: `==` it is: few values, so that the two meet often. A batch meets an entry of its file
+#: in most runs, and in every run if it draws its names from the file.
+opaque_values = st.sampled_from([0, 1, False, True])
+
 
 @st.composite
 def universes(draw: st.DrawFn) -> dict[str, Any]:
@@ -227,8 +232,7 @@ def secrets(draw: st.DrawFn, universe: dict[str, Any]) -> dict[str, Any]:
 def files(draw: st.DrawFn) -> dict[str, Any]:
     """A parsed file: entries in one or two layouts, and the rest of the file.
 
-    A name can come twice, which the model refuses. Entries are small integers: Lean does
-    not write every JSON value back as Python's equal (`1e300`), and tells `true` from `1`.
+    A name can come twice, which the model refuses.
     """
     names = draw(
         st.lists(entry_names, max_size=5, unique=True)
@@ -237,8 +241,9 @@ def files(draw: st.DrawFn) -> dict[str, Any]:
     layouts = st.sampled_from(
         draw(st.sampled_from([["flat"], ["native"], ["flat", "native"]]))
     )
-    entry = st.integers(0, 3)
     return {
-        "entries": [[name, draw(layouts), draw(entry)] for name in names],
-        "rest": draw(st.dictionaries(st.sampled_from(["$schema", "theme"]), entry)),
+        "entries": [[name, draw(layouts), draw(opaque_values)] for name in names],
+        "rest": draw(
+            st.dictionaries(st.sampled_from(["$schema", "theme"]), opaque_values)
+        ),
     }
