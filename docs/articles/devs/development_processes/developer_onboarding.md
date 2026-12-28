@@ -65,7 +65,8 @@ Removing the worktree (`git worktree remove ../hatch-my-topic`) removes its `.ve
 ### Verify Installation
 
 ```bash
-# Run the test suite (oracle tests need Lean's `lake`; they skip themselves without it)
+# Run the test suite. Oracle tests skip themselves without Lean's `lake` and the toolchain
+# pinned in tests/oracle/lean-toolchain; `-rs` shows why they were skipped
 uv run pytest
 
 # Test CLI functionality
@@ -121,7 +122,7 @@ Hatch uses a three-tier testing approach:
 ### Running Tests
 
 ```bash
-# Run all tests (oracle tests need Lean's `lake`; they skip themselves without it)
+# Run all tests (oracle tests skip themselves without Lean's `lake` and its pinned toolchain)
 uv run pytest
 
 # Run one directory or file
