@@ -1,8 +1,6 @@
 """The frozen Lean models of `__design__/`, called like a function.
 
-The requests and answers of each model are the JSON shapes of
-`__reports__/foundation_rework/02-oracle_probe_findings_v0.md` (section "Wire format"), with
-the model's name under `"model"`.
+The header of `Oracle/Main.lean` tables the request and the answer of each model.
 """
 
 import json

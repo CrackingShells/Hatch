@@ -7,8 +7,56 @@ import WriteMerge
 # The oracle: the frozen models of `__design__/`, asked by name
 
 Every answer is computed by a function of a frozen model; this file only decodes the case and
-encodes the result. The request and answer shapes are those of
-`__reports__/foundation_rework/02-oracle_probe_findings_v0.md`.
+encodes the result.
+
+## Wire format
+
+One JSON object per line, the model's name under `"model"`. This table is the reference: change it
+with the code. (Origin: `__reports__/foundation_rework/02-oracle_probe_findings_v0.md`.) A case that
+does not decode, or breaks an obligation of the model, answers `{"error": reason}`.
+
+| Model | Request, besides `"model"` | Answer |
+|---|---|---|
+| Template | `{"op":"norm","value":V}` | `{"value":V}` |
+| Template | `{"op":"carry","syntax":Σ,"value":V}` | `{"value":V\|null}` |
+| Template | `{"op":"litsOK","syntax":Σ,"value":V}` | `{"ok":bool}` |
+| ValueSyntax | `{"op":"print","value":V}` | `{"text":string}` |
+| ValueSyntax | `{"op":"parse","text":string}` | `{"value":V\|null}` |
+| Projection | `{"op":"proj","universe":U,"host":H,"spec":s}` | `{"spec":s}` |
+| Projection | `{"op":"losses","universe":U,"host":H,"spec":s}` | `{"losses":[c…]}` |
+| Projection | `{"op":"blocked","universe":U,"host":H,"spec":s}` | `{"blocked":bool}` |
+| Projection | `{"op":"encode","universe":U,"host":H,"spec":s}` | `{"written":s\|null,"losses":[c…]}` |
+| Projection | `{"op":"decode","universe":U,"host":H,"native":s}` | `{"spec":s\|null}` |
+| Projection | `{"op":"put","universe":U,"a":H,"r":s,"l":s}` | `{"spec":s}` |
+| Projection | `{"op":"transfer","universe":U,"a":H,"b":H,"r":s,"l":s}` | `{"spec":s}` |
+| Plan | `{"op":"relation","universe":U,"a":H,"b":H,"mode":M,"l":side,"r":side}` | `{"rel":rel\|null}` |
+| Plan | `{"op":"action","universe":U,"a":H,"b":H,"verb":verb,"l":side,"r":side}` | `{"action":A}` |
+| Plan | `{"op":"names","native":{name:name\|null},"src":[name…],"right":[name…]}` | `{"names":[name…],"keys":{name:key},"stray":[name…]}` |
+| Plan | `{"op":"exitCode","entries":[[rel\|null,present]…]}` | `{"code":n}` |
+| WriteMerge | `{"ctx":{"default":layout,"emptyRest":R},"source":S,"batch":[[name,change]…]}` | `{"outcome":"failed"\|"refused"\|"unchanged"}` or `{"outcome":"write","file":F}` |
+| Redaction | `{"universe":U,"secrets":Z,"mode":"plain"\|"redact"\|"keep","replace":bool,"host":H,"profile":s,"entry":s}` | `{"refused":[c…]}` or `{"saved":s,"notes":[c…]}` |
+
+- `V`, a value: an array of `{"lit":t}`, `{"env":v,"default":t|null}`, `{"dir":"project"|"home"}` and
+  `{"host":h,"expr":t}`.
+- `Σ`, a field syntax: `{"env":bool,"envDefault":bool,"dirVar":[dir…],"hostRefs":[h…],"varOK":P,
+  "defaultOK":P,"litOK":P}`, where `P` is `"all"`, `"none"`, `"ident"`, `"noBrace"`, `"noOpener"`,
+  `"noDollar"` or `{"in":[text…]}`.
+- `U`, a universe: `{"concepts":[c…],"values":[v…],"required":[c…],"tr":c,"scope":{c:[v…]}}`. A
+  value is any JSON but `null`; a concept that `scope` does not list exists under every transport.
+- `H`, a host: `"id"` (a profile, which keeps everything) or `{"ctr":[[v,v|null]…],
+  "carry":[[v|null,c,v,v|null]…]}`, rows `[value, kept]` and `[transport, concept, value, kept]`. A
+  value that no row lists is kept.
+- `Z`, the secrets: `{"secret":[c…],"lit":[v…],"derive":[[c,v,v]…],"deriveDefault":v}`.
+- `s`, a server: an object from concept to value, without the unset concepts.
+- `side`: `null` (no entry), `"bad"` (one that does not decode) or `{"ok":s}`. `M` is `"merge"` or
+  `"exact"`; `rel` is `"onlyLeft"`, `"differs"`, `"same"`, `"onlyRight"` or `"inexpressible"`.
+- `verb`: `{"verb":"diff"}`, `{"verb":"remove"}`, `{"verb":"apply"|"save","replace":bool}` or
+  `{"verb":"unapply","force":bool}`. `A` is `"none"`, `"remove"`, `"skip"` or `{"put":s}`.
+- `present`: a bool, whether the target has the entry. `key`: `{"src":name}`, `"bad"` (several
+  sources map to the name) or `null` (none does).
+- `S`: `"missing"`, `"unparseable"` or `{"parsed":F}`, with `F` a file
+  `{"entries":[[name,layout,entry]…],"rest":R}`; entries and rests are any JSON. `change` is
+  `"remove"` or `{"put":entry}`.
 -/
 
 namespace Oracle
