@@ -2,7 +2,7 @@
 
 ## Context
 
-Checkpoint unit U2 core, level L3. Five sibling leaves, one module each: four cornerstones checked against their Lean models (O1, O2, O3, O5) and the file layer (G4). They share no file; the engine joins them at L6.
+Checkpoint unit U2 core, level L3. Five sibling leaves, one module each: four cornerstones checked against their Lean models (O1, O2, O3, O5) and the file layer (G4). They share no file: of the two that extend `hatch/ir/`, `move` edits `codec.py` only and `file_layer` edits `types.py` only (A9); the engine joins them at L6.
 
 ## Goal
 
@@ -47,6 +47,7 @@ graph TD
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
 | A2 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-003; `__reports__/foundation_rework/02-oracle_probe_findings_v0.md` | [] | Part of A2 (logged in `ir/README.md`): the oracle fixes name order to code-point order (D20), so `write_merge`'s O3 generates only the default layout and empty rest, and `MergeContext` drops its order parameter |
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Four gaps in the IR contract of `canonical_ir`, closed by the leaves that need them; no R03 or R04 decision changes. (1) `Codec` could not hand out its `Carriage`: `move` step 2 adds the member. (2) A place that failed to read had no form in a `Plan`: `PlacePlan.failed`, added by `planner`. (3) Entry membership is a codec test (T3), but `read_file` saw no codec: `file_layer` step 2 gives it an `is_entry` callable, with new rows in G4, no new guard. (4) `Written.backup=None` meant both `--no-backup` and a created file: `file_layer` step 4 adds `created`; what `restore` does with a created file is asked in cycle 004. The rest is logged in the READMEs of `build/`, `codecs/`, `engine/`, `cli/`, `verbs/` and `finalize/` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

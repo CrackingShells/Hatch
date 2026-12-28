@@ -38,6 +38,7 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `engine` step 3 passes the codec's `is_entry` to `read_file`, builds targets from `Codec.carriage`, and builds the `PlacePlan` of a place, or of every place when it is the source, that could not be read; step 4 takes its outcome from it |
 
 ## Progress
 | Node | Branch | Commits | Notes |

@@ -19,8 +19,8 @@
 ## Step 2: Implement projection and losses
 **Goal**: For any spec and host, the projection, its losses and whether it is blocked agree with the model.
 **Implementation Logic**:
-`hatch/ir/move.py`: `Carriage` (the transport labelling, and per concept a function of transport and value to the kept value or nothing, as `THost`; a codec supplies it from its fields' `Syntax` and its transport rule); `project(carriage, spec)`; `losses(carriage, spec)`, exactly the concepts where the spec and its projection differ (D7, Inv 7); `blocked(carriage, spec)`, true exactly when a required concept is dropped (D15: `args` all or nothing). Best effort, no safe or unsafe split (D3). Remove the marker from `test_o2_projection`; apply the excluded implementations that concern it (no loss stated; refusing every lossy server; required concepts only) and record each going red.
-**Deliverables**: `hatch/ir/move.py`: `Carriage`, `project`, `losses`, `blocked`
+`hatch/ir/move.py`: `Carriage` (the transport labelling, and per concept a function of transport and value to the kept value or nothing, as `THost`; a codec supplies it from its fields' `Syntax` and its transport rule, as the member `carriage: Carriage` this step adds to `Codec` in `hatch/ir/codec.py`, A9); `project(carriage, spec)`; `losses(carriage, spec)`, exactly the concepts where the spec and its projection differ (D7, Inv 7); `blocked(carriage, spec)`, true exactly when a required concept is dropped (D15: `args` all or nothing). Best effort, no safe or unsafe split (D3). Remove the marker from `test_o2_projection`; apply the excluded implementations that concern it (no loss stated; refusing every lossy server; required concepts only) and record each going red.
+**Deliverables**: `hatch/ir/move.py`: `Carriage`, `project`, `losses`, `blocked`; `hatch/ir/codec.py`: `Codec.carriage` (the sibling `file_layer` does not edit this file)
 **Consistency Checks**: `uv run pytest -m oracle tests/oracle/test_o2_move.py::test_o2_projection` (expected: PASS)
 **Commit**: `feat(ir): project specs onto hosts and state the losses`
 

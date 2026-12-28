@@ -44,6 +44,7 @@ graph TD
 | A6 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-015 (approved; follows Q-009, Q-010) | [] | Part of A6 (logged in `strip/README.md`): `agent_docs` and `user_docs` build with `--group docs` and `--strict`; `agent_docs` merges first, because the links it removes would dangle once `user_docs` deletes `testing_standards.md`; `release_metadata` step 2 deletes `tests/README.md`, a second per-repo testing guide no leaf owned |
 | A7 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-012, Q-015 | [] | Part of A7 (logged in `strip/README.md`): `user_docs`, which owns `mkdocs.yml` at this level, points `site_url` to the Read the Docs URL, because it names the same dead github.io address as the issue forms; a sound decision reported and not asked (Q-015) |
 | A8 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-013 | [] | `release_metadata` step 3 stops shipping the test suite: the wheel holds 74 files of a top-level `tests` package beside hatch's 45, because `packages.find` has no `include`; the release workflow's wheel test (job `publish-test`) also checks that the wheel holds only hatch |
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): the codec contract `agent_docs` step 1 teaches lists `carriage` and `is_entry` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

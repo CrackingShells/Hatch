@@ -17,6 +17,7 @@ Write one codec per host, each turning its rows of G1 green.
 
 - ⬜ G1 passes for all twelve hosts, fixture rows and generated rows
 - ⬜ Every codec ports or writes its `is_available()` check
+- ⬜ Every codec sets `carriage` with `carriage_of` from its `FIELDS`, and `is_entry`, which is `every_key` for every host but `opencode`
 - ⬜ Every PR2 and PR3 answer recorded in `__reports__/foundation_rework/`
 - ⬜ U3 landed by its PR
 
@@ -64,6 +65,7 @@ graph TD
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
 | A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010; `__reports__/foundation_rework/11-consolidation_u1_v0.md` | [] | `codex` step 2 gains a hand-written HTTP row with a static `http_headers` table: G1's generated rows only check a codec against itself, so a wrong native key would pass them; the rest of A5 is logged in `engine/cli/README.md` (`cli_frame`) and in the `finalize/README.md` of L12 |
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): each codec also has `carriage` and `is_entry`; `kiro` shows the common case, the new gate holds the other leaves to it, and `opencode` writes the one real membership test, with fixture rows in G1 |
 
 ## Progress
 | Node | Branch | Commits | Notes |

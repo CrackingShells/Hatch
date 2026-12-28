@@ -19,7 +19,7 @@
 ## Step 2: Compare places with diff
 **Goal**: `diff` compares any two places by concept and exits with their set relation.
 **Implementation Logic**:
-In `hatch/cli/verbs/inspect.py`, `diff LEFT [RIGHT] [--servers NAMES] [--json]`: with one place, against every installed host (R02 decision 8); markers `+ ~ = · !`; exit code from `planner.exit_code` (0, 1, 3, 4, 5; D17, D21) and 2 on error. The help text replaces R02's "Exit 0 no difference, 1 differences" with D17's codes.
+In `hatch/cli/verbs/inspect.py`, `diff LEFT [RIGHT] [--servers NAMES] [--json]`: with one place, against every installed host (R02 decision 8); markers `+ ~ = · !`; exit code from `planner.exit_code` (0, 1, 3, 4, 5; D17, D21) and 2 on error, a place that could not be read included: the engine sets it, and the other places are still shown (A9). The help text replaces R02's "Exit 0 no difference, 1 differences" with D17's codes.
 **Deliverables**: `hatch/cli/verbs/inspect.py`: `run_diff`
 **Consistency Checks**: `uv run pytest tests/guards/test_g3_cli_workflow.py -k "new_cli and diff"` (expected: PASS)
 **Commit**: `feat(cli): compare any two places with diff`
