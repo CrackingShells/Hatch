@@ -88,6 +88,7 @@ def equal_as_json(a: Any, b: Any) -> bool:
 
     A boolean equals no number, though Python has `True == 1`. `1` equals `1.0`,
     and the order of keys does not count. A list equals a tuple of its items.
+    A float equals the integer of the same value, however large (`1e23`).
     """
     if isinstance(a, bool) or isinstance(b, bool):
         return a is b
@@ -243,9 +244,10 @@ def concept_paths(
     """The concepts of a kind, in field order, computed from its spec type.
 
     Every spec type has `extensions`, as `ServerSpec` does. The type does not
-    know its keys, so those listed are the ones the given specs hold. An optional block (`oauth`) is a concept too,
-    because an empty block differs from no block: it compares only whether the
-    block is present, and its fields are their own concepts.
+    know its keys, so those listed are the ones the given specs hold. An optional
+    block (`oauth`) is a concept too, because an empty block differs from no
+    block: it compares only whether the block is present, and its fields are
+    their own concepts.
     """
     bag_keys = {
         f"extensions.{host}.{key}"
@@ -271,7 +273,10 @@ def _field_paths(model: type[BaseModel], prefix: str = "") -> Iterator[ConceptPa
 
 
 def _options(kind: Any) -> Iterator[Any]:
-    """The members of a union, or the type alone, seen through aliases."""
+    """The members of a union, or the type alone, seen through aliases.
+
+    A generic alias must use its parameters in the order it declares them.
+    """
     origin = get_origin(kind)
     if isinstance(kind, TypeAliasType):
         yield from _options(kind.__value__)

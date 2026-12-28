@@ -66,7 +66,7 @@ Removing the worktree (`git worktree remove ../hatch-my-topic`) removes its `.ve
 
 ```bash
 # Run the test suite. Oracle tests skip themselves without Lean's `lake` and the toolchain
-# pinned in tests/oracle/lean-toolchain; `-rs` shows how to install it
+# pinned in tests/oracle/lean-toolchain; `-rs` shows why they were skipped
 uv run pytest
 
 # Test CLI functionality
