@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.guards.cli import run_cli
+
 DATA = Path(__file__).resolve().parents[1] / "test_data" / "guards" / "g3"
 
 # User-scope files, relative to HOME (R05 "Locations and scopes" of each host).
@@ -58,21 +60,6 @@ COPY_ROWS = [
 
 
 @pytest.fixture
-def home(tmp_path, monkeypatch):
-    """A temporary HOME with its XDG directories; the cwd is a project outside it."""
-    home = tmp_path / "home"
-    project = tmp_path / "project"
-    home.mkdir()
-    project.mkdir()
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("USERPROFILE", str(home))  # Path.home() on Windows
-    for name in ("CONFIG", "DATA", "STATE", "CACHE"):
-        monkeypatch.setenv(f"XDG_{name}_HOME", str(home / "xdg" / name.lower()))
-    monkeypatch.chdir(project)
-    return home
-
-
-@pytest.fixture
 def old_cli_state(home, monkeypatch):
     """What the old CLI needs in HOME to start offline; goes when it goes.
 
@@ -91,16 +78,6 @@ def old_cli_state(home, monkeypatch):
     monkeypatch.setenv("PATH", "")
     monkeypatch.delenv("MAMBA_EXE", raising=False)
     monkeypatch.delenv("CONDA_EXE", raising=False)
-
-
-def run_cli(monkeypatch, main, *argv):
-    """Run the CLI entry point `main` on `hatch *argv`; return its exit code."""
-    monkeypatch.setattr("sys.argv", ["hatch", *argv])
-    try:
-        code = main()
-    except SystemExit as stop:
-        code = stop.code
-    return code or 0
 
 
 @pytest.mark.parametrize("data, source, target, argv", COPY_ROWS)
