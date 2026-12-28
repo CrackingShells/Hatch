@@ -1,0 +1,35 @@
+name = "oracle"
+defaultTargets = ["oracle"]
+
+[[lean_lib]]
+name = "Oracle"
+
+# One executable for the six models: each one weighs ~100 MiB whatever it holds,
+# because `Lean.Data.Json` links all of libLean.
+[[lean_exe]]
+name = "oracle"
+root = "Oracle.Main"
+
+[[require]]
+name = "template"
+path = "../../__design__/ir_spec/template"
+
+[[require]]
+name = "projection"
+path = "../../__design__/ir_spec/projection"
+
+[[require]]
+name = "plan"
+path = "../../__design__/ir_spec/plan"
+
+[[require]]
+name = "write_merge"
+path = "../../__design__/ir_spec/write_merge"
+
+[[require]]
+name = "value_syntax"
+path = "../../__design__/profile_format/value_syntax"
+
+[[require]]
+name = "redaction"
+path = "../../__design__/profile_format/redaction"
