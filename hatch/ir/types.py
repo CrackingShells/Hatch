@@ -1,9 +1,10 @@
 """Types of the canonical IR: servers, the places they live in, plans and errors.
 
 Every model is frozen and rejects unknown fields; a spec is frozen all the way
-down. Validators give each meaning one representation, so two specs mean the
-same exactly when they are equal: a concept at its default is the absent
-concept, whether it was passed or not.
+down. Validators give each meaning one representation, so equal specs mean the
+same: a concept at its default is the absent concept, whether it was passed or
+not. Equality misses in two places: values not in normal form can differ and
+mean the same, and in a bag `True == 1 == 1.0` though JSON tells them apart.
 
 Errors are values, not exceptions, so one host failing never stops the others.
 """
@@ -30,7 +31,9 @@ from pydantic import (
 
 
 class _Frozen(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    # Inputs may be secrets. `ValidationError.errors()` still holds them under
+    # `input`: never put that in a reason
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
 
 class _FrozenDict(dict):
@@ -210,8 +213,9 @@ def concept_paths(
     """The concepts of a kind, in field order, computed from its spec type.
 
     The type does not know the keys of `extensions`, so those listed are the
-    ones the given specs hold. An optional block (`oauth`) is a concept beside
-    its fields, because an empty block differs from no block.
+    ones the given specs hold. An optional block (`oauth`) is a concept too,
+    because an empty block differs from no block: it compares only whether the
+    block is present, and its fields are their own concepts.
     """
     bag_keys = {
         f"extensions.{host}.{key}"
