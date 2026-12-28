@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "tracker": {
+      "url": "https://tracker.example.com/mcp",
+      "auth": {
+        "CLIENT_ID": "example-client",
+        "scopes": ["read", "write"]
+      }
+    }
+  }
+}

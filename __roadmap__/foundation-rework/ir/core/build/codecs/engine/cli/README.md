@@ -40,6 +40,7 @@ graph TD
 |:---|:-----|:-------|:------------|:----------|
 | A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005; `__reports__/foundation_rework/10-test_suite_triage_v0.md` | [] | G3 widened, still 14 guards: `cli_frame` step 1 adds a `version` row (`hatch <version>` from the package metadata, exit 0), xfail until step 2 builds the frame; R06 left `--version` unguarded once `switch` deletes `tests/test_cli_version.py` |
 | A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010 | [] | Part of A5 (see `codecs/README.md`): in `cli_frame` step 1, G3's unknown-place and piped-output rows also assert what only the real `diff` prints (R02 decisions 2 and 8); a missing verb exits 2 without color too, so under `xfail(strict)` they would have passed early and failed step 2's check |
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `cli_frame` step 3 renders a place that could not be read as failed, not as empty |
 
 ## Progress
 | Node | Branch | Commits | Notes |

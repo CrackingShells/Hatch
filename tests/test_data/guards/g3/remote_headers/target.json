@@ -1,0 +1,12 @@
+{
+  "numStartups": 12,
+  "mcpServers": {},
+  "projects": {
+    "/work/api": {
+      "hasTrustDialogAccepted": true,
+      "mcpServers": {
+        "local-only": { "type": "stdio", "command": "uvx", "args": ["api-tools"] }
+      }
+    }
+  }
+}

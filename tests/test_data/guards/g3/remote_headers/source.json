@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "docs": {
+      "url": "https://docs.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer example-token",
+        "X-Team": "platform"
+      }
+    }
+  }
+}

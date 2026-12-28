@@ -46,6 +46,7 @@ graph TD
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
 | A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010 | [] | Part of A5 (see `cli/README.md`): `inspect` also cites R02 decision 2, whose unknown-profile message G3's unknown-place row now asserts |
+| A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): in `inspect`, `list`, `show` and `diff` report a place that could not be read and exit 2; `restore_backups` has the PI's answer to Q-016 (what `restore` does with a file the command created) as a pre-condition |
 
 ## Progress
 | Node | Branch | Commits | Notes |
