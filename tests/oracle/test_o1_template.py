@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from hatch.ir.types import DirRef, EnvRef, HostId, Lit, Value
@@ -23,6 +23,17 @@ _PREDICATES = {
     "noBrace": lambda text: "}" not in text,
     "noOpener": lambda text: "${" not in text,
     "noDollar": lambda text: "$" not in text,
+}
+
+# A field that takes references with defaults, and has no directory variable or escape
+_FIELD = {
+    "env": True,
+    "envDefault": True,
+    "dirVar": [],
+    "hostRefs": [],
+    "varOK": "all",
+    "defaultOK": "noBrace",
+    "litOK": "noOpener",
 }
 
 # What free draws seldom put side by side
@@ -71,8 +82,13 @@ def test_o1_normal_form(oracle: Oracle, value: Value) -> None:
     assert normalize(value) == value_from_wire(answer["value"])
 
 
-# Each excluded implementation differs on few cases: 100 examples missed one in some runs
-@settings(max_examples=300)
+# A plausible bug differs on few cases, which free draws miss in some runs: each example
+# is the case that decides one or more of them
+@example(wire=_FIELD, value=(Lit(text="$"), Lit(text="{X}")))
+@example(wire=_FIELD, value=(DirRef(dir="home"),))
+@example(wire=_FIELD | {"varOK": {"in": ["X"]}}, value=(DirRef(dir="home"),))
+@example(wire=_FIELD, value=(EnvRef(var="X", default="}"),))
+@example(wire=_FIELD | {"envDefault": False}, value=(EnvRef(var="X", default=""),))
 @given(wire=_syntaxes(), value=values() | _split_values() | _HARD_RUNS)
 def test_o1_carry(oracle: Oracle, wire: dict[str, Any], value: Value) -> None:
     from hatch.ir.template import Syntax, carry, normalize
