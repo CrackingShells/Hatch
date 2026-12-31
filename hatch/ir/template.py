@@ -175,7 +175,8 @@ BRACE_ENV = _env_syntax(rf"\{{env:(?:(?P<var>{_NAME})|[^}}]+)\}}", plain="{env:%
 # `$VAR`, read and never written: `$VAR` before a letter would name another variable.
 # Every host that reads it reads `${VAR}` too
 DOLLAR_BARE = _env_syntax(rf"\$(?P<var>{_IDENTIFIER})")
-# `\${` for a literal `${`, beside a `${…}` spelling
+# `\${` for a literal `${`, beside a `${…}` spelling. It covers literals only: a host
+# that also unescapes defaults, as Augment does, must refuse `\${` in `default_ok`
 BACKSLASH_ESCAPE = RefSyntax(
     re.compile(r"\\\$\{"),
     read=lambda match: Lit(text="${"),
