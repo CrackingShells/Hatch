@@ -2,9 +2,14 @@
 
 The rules are those of the frozen model `Template`, and guard O1 compares the two.
 Nothing here knows a host: a codec describes each of its fields with a `Syntax`.
+
+The second half spells values as text. A field lists the `RefSyntax`es its host
+reads, `syntax_of` gives the `Syntax` they add up to, and `print_value` and
+`parse_value` write and read the text. A field without references lists none.
 """
 
-from collections.abc import Callable, Iterable
+import re
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -103,3 +108,156 @@ def _carry_part(
             if syntax.host_refs(host, expr):
                 return part, None
             return None, f"the field takes no such reference of {host}"
+
+
+@dataclass(frozen=True)
+class RefSyntax:
+    """One spelling a host reads as something else than literal text.
+
+    `pattern` matches all the text the host would expand or unescape, even where no
+    part says what it means: `read` then gives `None`, and the text is refused
+    rather than taken for a literal. `write` gives `None` for a part this spelling
+    does not have; what it writes must read back the same before any text.
+
+    A host that reads a shared spelling a little differently replaces `pattern`,
+    with the groups `var` and `default`: `dataclasses.replace(DOLLAR_BARE, pattern=…)`.
+    """
+
+    pattern: re.Pattern[str]
+    read: Callable[[re.Match[str]], Part | None]
+    write: Callable[[Part], str | None]
+
+
+def _env_syntax(
+    pattern: str, plain: str | None = None, with_default: str | None = None
+) -> RefSyntax:
+    """A reference to a variable; the formats are `%` ones, of the name and default.
+
+    Without a format, that form is never written.
+    """
+
+    def read(match: re.Match[str]) -> Part | None:
+        groups = match.groupdict()
+        if not groups["var"]:
+            return None
+        return EnvRef(var=groups["var"], default=groups.get("default"))
+
+    def write(part: Part) -> str | None:
+        match part:
+            case EnvRef(var=var, default=None) if plain:
+                return plain % var
+            case EnvRef(var=var, default=str(default)) if with_default:
+                return with_default % (var, default)
+        return None
+
+    return RefSyntax(re.compile(pattern), read, write)
+
+
+_IDENTIFIER = "[A-Za-z_][A-Za-z0-9_]*"
+# Windows has names such as `ProgramFiles(x86)`. The characters left out are those
+# that a reference, a default or the JSON around them would read as their own.
+_NAME = r"""[^\s"$:=\\{}]+"""
+
+# `${VAR}` where nothing is known of other `${…}`, `${VAR:-default}` included: they
+# are refused
+DOLLAR_BRACE = _env_syntax(rf"\$\{{(?:(?P<var>{_IDENTIFIER})|[^}}]*)\}}", plain="${%s}")
+# `${VAR}` and `${VAR:-default}`; any other `${…}` is literal text. A default ends at
+# the first `}`: a host that nests them narrows `default_ok`
+DOLLAR_BRACE_DEFAULT = _env_syntax(
+    rf"\$\{{(?P<var>{_IDENTIFIER})(?::-(?P<default>[^}}]*))?\}}",
+    plain="${%s}",
+    with_default="${%s:-%s}",
+)
+# `${env:VAR}`; another `${…}` is refused unless the field lists its spelling too
+ENV_COLON = _env_syntax(rf"\$\{{(?:env:(?P<var>{_NAME})|[^}}]*)\}}", plain="${env:%s}")
+# `{env:VAR}`
+BRACE_ENV = _env_syntax(rf"\{{env:(?:(?P<var>{_NAME})|[^}}]+)\}}", plain="{env:%s}")
+# `$VAR`, read and never written: `$VAR` before a letter would name another variable.
+# Every host that reads it reads `${VAR}` too
+DOLLAR_BARE = _env_syntax(rf"\$(?P<var>{_IDENTIFIER})")
+# `\${` for a literal `${`, beside a `${…}` spelling
+BACKSLASH_ESCAPE = RefSyntax(
+    re.compile(r"\\\$\{"),
+    read=lambda match: Lit(text="${"),
+    write=lambda part: (
+        part.text.replace("${", "\\${") if isinstance(part, Lit) else None
+    ),
+)
+
+
+def syntax_of(refs: Sequence[RefSyntax]) -> Syntax:
+    """The `Syntax` of a field that reads `refs`: it carries what reads back the same.
+
+    A host that needs less narrows it with `dataclasses.replace`.
+    """
+
+    def reads_back(*parts: Part) -> bool:
+        return _scan(refs, _spell(refs, parts)) == parts
+
+    # A literal can also spoil the reference after it, as `${X:-` or a final `\` do
+    followers = [
+        (part,)
+        for part in (EnvRef(var="A"), DirRef(dir="project"), DirRef(dir="home"))
+        if reads_back(part)
+    ]
+    return Syntax(
+        env=reads_back(EnvRef(var="A")),
+        env_default=reads_back(EnvRef(var="A", default="d")),
+        dir_var=lambda name: reads_back(DirRef(dir=name)),
+        host_refs=lambda host, expr: reads_back(HostRef(host=host, expr=expr)),
+        var_ok=lambda var: reads_back(EnvRef(var=var)),
+        default_ok=lambda default: reads_back(EnvRef(var="A", default=default)),
+        lit_ok=lambda text: all(
+            reads_back(Lit(text=text), *follower) for follower in [(), *followers]
+        ),
+    )
+
+
+def print_value(refs: Sequence[RefSyntax], value: Value) -> str:
+    """The text of a value the field carries; the first spelling that has a part wins.
+
+    Raises `ValueError` on a reference that no spelling has: `carry` comes first.
+    """
+    text = _spell(refs, value)
+    if text is None:
+        raise ValueError("the field cannot spell this value; carry it first")
+    return text
+
+
+def parse_value(syntax: Syntax, refs: Sequence[RefSyntax], text: str) -> Value | None:
+    """The value of a field's text, or `None` when the field carries no such value."""
+    value = _scan(refs, text)
+    return value if value is not None and carry(syntax, value).value == value else None
+
+
+def _spell(refs: Sequence[RefSyntax], value: Iterable[Part]) -> str | None:
+    texts = []
+    for part in value:
+        written = (text for ref in refs if (text := ref.write(part)) is not None)
+        text = next(written, part.text if isinstance(part, Lit) else None)
+        if text is None:
+            return None
+        texts.append(text)
+    return "".join(texts)
+
+
+def _scan(refs: Sequence[RefSyntax], text: str | None) -> Value | None:
+    """The parts of a text as the host reads it, from left to right.
+
+    Where several spellings match at one place, the first that reads a part wins.
+    """
+    if text is None:
+        return None
+    parts: list[Part] = []
+    at = 0
+    while found := [(ref, m) for ref in refs if (m := ref.pattern.search(text, at))]:
+        start = min(match.start() for _, match in found)
+        here = [(ref, match) for ref, match in found if match.start() == start]
+        read = ((ref.read(match), match.end()) for ref, match in here)
+        part, end = next((r for r in read if r[0] is not None), (None, at))
+        if part is None:
+            return None
+        parts += [Lit(text=text[at:start]), part]
+        at = end
+    parts.append(Lit(text=text[at:]))
+    return normalize(parts)
