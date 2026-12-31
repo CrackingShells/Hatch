@@ -19,7 +19,7 @@ from typing import Any, NamedTuple
 import tomli_w
 from pydantic import Field
 
-from hatch.files import jsonc
+from hatch.files import jsonc, toml
 from hatch.ir.types import (
     ArrayAt,
     Failed,
@@ -206,7 +206,7 @@ class _Document:
             text += "\n" * (text != "" and not text.endswith("\n")) + "{}\n"
         self.text = text
         self.data = _PARSERS[location.format](text)
-        statements = list(_statements(text)) if location.format == "toml" else None
+        statements = list(toml.statements(text)) if location.format == "toml" else None
         self.tables: dict[Layout, _Table] = {}
         for layout in location.layouts:
             content = _content(self.data, layout, location.layouts, is_entry)
@@ -583,109 +583,17 @@ def _own_name(native: Any, layout: ArrayAt) -> str | None:
     return name if isinstance(name, str) else None
 
 
-def _toml_path(key: str) -> tuple[str, ...]:
-    """The parts of a TOML key, dotted or quoted."""
-    node, path = tomllib.loads(f"{key} = 0"), []
-    while isinstance(node, dict):
-        ((part, node),) = node.items()
-        path.append(part)
-    return tuple(path)
-
-
-def _toml_key(path: Sequence[str]) -> str:
-    return ".".join(tomli_w.dumps({part: 0}).removesuffix(" = 0\n") for part in path)
-
-
-def _toml_inline(value: Any, unit: str | None = None) -> str:
-    """A value on one line, as an inline table may hold it; `tomli_w` breaks lists."""
-    if isinstance(value, dict):
-        pairs = [f"{_toml_key((k,))} = {_toml_inline(v)}" for k, v in value.items()]
-        return "{ " + ", ".join(pairs) + " }" if pairs else "{}"
-    if isinstance(value, list | tuple):
-        return "[" + ", ".join(map(_toml_inline, value)) + "]"
-    return tomli_w.dumps({"v": value}).removeprefix("v = ").removesuffix("\n")
-
-
 _TOML = _Notation(
-    token=re.compile(
-        r"""
-          (?P<string>  \"{3}(?:[^\\]|\\.)*?\"{3,5} | '{3}.*?'{3,5}
-                     | "(?:[^"\\\n]|\\.)*" | '[^'\n]*' )
-        | (?P<comment> \#[^\r\n]* )
-        | (?P<newline> \n )
-        | (?P<mark>    [{}\[\],=] )
-        | (?P<word>    [^\s"'{}\[\],=\#]+ )
-        """,
-        re.VERBOSE | re.DOTALL,
-    ),
+    token=toml.TOKEN,
     assign="=",
     joint=" = ",
     multiline="[",
     tail=re.compile(r"[ \t]*(?:\#[^\r\n]*)?(?=\r?\n)"),
     parse=lambda value: tomllib.loads(f"v = {value}")["v"],
-    path=_toml_path,
-    key=_toml_key,
-    value=_toml_inline,
+    path=toml.key_path,
+    key=toml.dump_key,
+    value=toml.dump_inline,
 )
-
-
-class _Statement(NamedTuple):
-    """A TOML header or key with its value: whole lines, comment at the end included.
-
-    `path` starts at the root; the first `under` parts of it come from the header
-    above, all of them when this is a header. `value` is where a key's value sits.
-    """
-
-    path: tuple[str, ...]
-    under: int
-    start: int
-    end: int
-    value: tuple[int, int] | None = None
-    opens_item: bool = False
-
-    @property
-    def is_header(self) -> bool:
-        return self.value is None
-
-
-def _statements(text: str) -> Iterator[_Statement]:
-    """The statements of a valid TOML text, in order."""
-    header: tuple[str, ...] = ()
-    tokens = _TOML.token.finditer(text)
-    for token in tokens:
-        if token.lastgroup in ("comment", "newline"):
-            continue
-        start = token.start() - len(_indent_at(text, token.start()))
-        opens_item = text.startswith("[[", token.start())
-        is_header = token[0] == "["
-        first = token.start() + is_header + opens_item
-        if opens_item:
-            next(tokens)
-        stop = "]" if is_header else "="
-        while token[0] != stop:
-            token = next(tokens)
-        path = _toml_path(text[first : token.start()])
-
-        value_start, value_end, depth = None, token.end(), 0
-        for token in tokens:
-            if token.lastgroup == "newline" and depth == 0:
-                end = token.end()
-                break
-            if token.lastgroup in ("comment", "newline"):
-                continue
-            if value_start is None:
-                value_start = token.start()
-            if token.lastgroup == "mark" and not is_header:
-                depth += (token[0] in "{[") - (token[0] in "}]")
-            value_end = token.end()
-        else:
-            end = len(text)
-        if is_header:
-            header = path
-            yield _Statement(path, len(path), start, end, opens_item=opens_item)
-        else:
-            value = (value_start, value_end)
-            yield _Statement(header + path, len(header), start, end, value)
 
 
 class _Sections(_Table):
@@ -697,7 +605,7 @@ class _Sections(_Table):
         is_entry: IsEntry,
         content: Any,
         text: str,
-        statements: list[_Statement],
+        statements: list[toml.Statement],
     ):
         self.text, self.statements = text, statements
         slots = () if content is _MISSING else self._slots(layout, content)
@@ -752,7 +660,7 @@ class _Sections(_Table):
         for slot, native in replaced:
             first = self.statements[slot.parts[0]]
             if slot.whole:
-                edits.append((*first.value, _toml_inline(native)))
+                edits.append((*first.value, toml.dump_inline(native)))
                 continue
             (start, end), *others = slot.spans
             new = self._written(slot.name, native, first)
@@ -766,18 +674,18 @@ class _Sections(_Table):
             edits.append(self._addition(added))
         return edits
 
-    def _is_key(self, statement: _Statement) -> bool:
+    def _is_key(self, statement: toml.Statement) -> bool:
         """Whether an entry begun here is named in a key, not in a header."""
         return isinstance(self.layout, MapAt) and (
             statement.under <= len(self.layout.pointer)
         )
 
-    def _written(self, name: str, native: Any, like: _Statement) -> str:
+    def _written(self, name: str, native: Any, like: toml.Statement) -> str:
         """An entry in the style of the statement `like`, and fit for its place."""
         pointer = self.layout.pointer
         if self._is_key(like):
             path = (*pointer, name)[like.under :]
-            return f"{_toml_key(path)} = {_toml_inline(native)}\n"
+            return f"{toml.dump_key(path)} = {toml.dump_inline(native)}\n"
         if isinstance(self.layout, ArrayAt):
             header, body = tomli_w.dumps(_nest(pointer, native)).split("\n", 1)
             return f"[{header}]\n{body}"
@@ -817,7 +725,7 @@ class _Sections(_Table):
                 last += 1
             at_end = last + 1 >= len(self.statements)
             position = len(self.text) if at_end else self.statements[last].end
-            like, apart = _Statement((*pointer, ""), len(pointer) + 1, 0, 0), "\n"
+            like, apart = toml.Statement((*pointer, ""), len(pointer) + 1, 0, 0), "\n"
         new = apart.join(self._written(name, native, like) for name, native in added)
         above = self.text[:position]
         if above and not above.endswith("\n"):
@@ -829,7 +737,7 @@ class _Sections(_Table):
 
 def _find_table(
     text: str,
-    statements: list[_Statement] | None,
+    statements: list[toml.Statement] | None,
     layout: Layout,
     content: Any,
     is_entry: IsEntry,
