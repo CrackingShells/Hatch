@@ -43,9 +43,13 @@ class BatchWriter:
         self._directory = root.expanduser() / self._batch.id
 
     def write(
-        self, path: Path, data: bytes, backup: bool = True
+        self, path: Path, data: bytes, before: bytes | None, *, backup: bool = True
     ) -> Written | Unchanged | Failed:
         """Make the file at `path` hold `data`, all at once or not at all.
+
+        `before` is what `data` was made from: the file as read, or `None` when
+        there was none. A file that holds something else by now is left alone,
+        since writing would undo another program's edit.
 
         A link is followed: the file it leads to changes, the link stays. An
         existing file keeps its mode, a new one is the user's alone. A file
@@ -53,9 +57,11 @@ class BatchWriter:
         gives what was there before the command.
         """
         target = Path(os.path.realpath(path))
-        before = self._batch
+        batch = self._batch
         try:
             current = _bytes_at(target)
+            if current != before:
+                return Failed(path=path, reason="changed since it was read")
             if current == data:
                 return Unchanged(path=path)
             if current is not None and not os.access(target, os.W_OK):
@@ -63,7 +69,7 @@ class BatchWriter:
 
             self._directory.mkdir(mode=0o700, parents=True, exist_ok=True)
             first = next(
-                (f for f in before.files if os.path.realpath(f.path) == str(target)),
+                (f for f in batch.files if os.path.realpath(f.path) == str(target)),
                 None,
             )
             if first is not None:
@@ -71,7 +77,7 @@ class BatchWriter:
             else:
                 kept, created = None, current is None
                 if backup and not created:
-                    kept = self._directory / f"{len(before.files)}-{target.name}"
+                    kept = self._directory / f"{len(batch.files)}-{target.name}"
                     _replace(kept, current)
             written = Written(
                 path=path,
@@ -79,12 +85,12 @@ class BatchWriter:
                 sha256=hashlib.sha256(data).hexdigest(),
                 created=created,
             )
-            others = tuple(file for file in before.files if file is not first)
-            self._record(before.model_copy(update={"files": (*others, written)}))
+            others = tuple(file for file in batch.files if file is not first)
+            self._record(batch.model_copy(update={"files": (*others, written)}))
             target.parent.mkdir(parents=True, exist_ok=True)
             _replace(target, data)
         except OSError as error:
-            self._undo(before)
+            self._undo(batch)
             return Failed(path=path, reason=f"cannot be written: {error.strerror}")
         return written
 

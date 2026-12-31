@@ -60,15 +60,19 @@ class FileView(Frozen):
 
     The rest of the file is what lies outside the entries' spans. `non_entries`
     holds, for every layout, the names in its table that are not entries: no new
-    entry can take one. A missing file has `exists=False` and no entries.
+    entry can take one. A missing file has no `data`, which is not the same as
+    an empty one: `BatchWriter.write` needs to know which it was.
     """
 
     location: Location
-    exists: bool
-    data: bytes = Field(repr=False)
+    data: bytes | None = Field(repr=False)
     entries: tuple[Entry, ...]
     non_entries: FrozenMap[Layout, frozenset[str]]
     is_entry: IsEntry
+
+    @property
+    def exists(self) -> bool:
+        return self.data is not None
 
 
 def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | Failed:
@@ -79,14 +83,14 @@ def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | F
     """
     try:
         data = location.path.read_bytes()
-        exists = True
     except FileNotFoundError:
-        data, exists = b"", False
+        data = None
     except OSError as error:
         reason = f"cannot be read: {error.strerror}"
         return Failed(path=location.path, reason=reason)
     try:
-        document = _Document(data.decode().removeprefix(_BOM), location, is_entry)
+        text = (data or b"").decode().removeprefix(_BOM)
+        document = _Document(text, location, is_entry)
     except UnicodeDecodeError:
         return Failed(path=location.path, reason="is not UTF-8 text")
     except (ValueError, RecursionError) as error:
@@ -100,7 +104,6 @@ def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | F
     ]
     return FileView(
         location=location,
-        exists=exists,
         data=data,
         entries=tuple(sorted(entries, key=lambda entry: entry.spans[0])),
         non_entries={layout: table.non_entries for layout, table in tables.items()},
@@ -125,7 +128,8 @@ def render(
     for name, layout, native in entries:
         wanted[layout].append((name, native))
 
-    text = view.data.decode()
+    data = view.data or b""
+    text = data.decode()
     bom = _BOM if text.startswith(_BOM) else ""
     original = document = _Document(
         text.removeprefix(_BOM), view.location, view.is_entry
@@ -137,7 +141,7 @@ def render(
                     _splice(document.text, edits), view.location, view.is_entry
                 )
         if document is original:
-            return view.data
+            return data
         data = (bom + document.text).encode()
         if document.holds(wanted) and _same(document.rest(), original.rest()):
             return data

@@ -143,6 +143,13 @@ TOML_TABLES_ROWS = {
         put={"context7": CONTEXT7},
         meanwhile=lambda path: path.parent.chmod(0o500),
     ),
+    "edit_made_since_the_reading_is_kept": Row(
+        Failed,
+        "before",
+        "remove",
+        put={"context7": CONTEXT7},
+        meanwhile=lambda path: path.write_bytes(FORMATS[2].file("remove")),
+    ),
 }
 
 OPENCODE_ROWS = {
@@ -235,7 +242,7 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
     if not isinstance(view, Failed):
         outcome = render(view, merged(view, row, fmt))
     if isinstance(outcome, bytes):
-        outcome = batch.write(path, outcome, backup=row.backup)
+        outcome = batch.write(path, outcome, view.data, backup=row.backup)
     record = batch.close()
 
     assert type(outcome) is row.outcome, outcome
@@ -258,7 +265,7 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
         assert outcome.backup is None and not held
 
     # `restore` undoes the whole command, so the first backup is the one to keep
-    again = batch.write(path, b"later", backup=row.backup)
+    again = batch.write(path, b"later", path.read_bytes(), backup=row.backup)
     assert (again.backup, again.created) == (outcome.backup, outcome.created)
     assert read_batch(record.id, root=root).files == (again,)
     assert outcome.backup is None or outcome.backup.read_bytes() == before
