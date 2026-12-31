@@ -240,7 +240,7 @@ def _without(node: Any, layout: Layout, pointer: Sequence[str], table: "_Table")
     if isinstance(layout, MapAt):
         names = {slot.name for slot in table.entries}
         return {name: native for name, native in node.items() if name not in names}
-    natives = [id(slot.native) for slot in table.entries]
+    natives = {id(slot.native) for slot in table.entries}
     return [native for native in node if id(native) not in natives]
 
 
