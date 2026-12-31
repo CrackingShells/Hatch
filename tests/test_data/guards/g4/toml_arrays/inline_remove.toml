@@ -1,0 +1,11 @@
+# Vibe settings
+active_model = "devstral-2"
+mcp_servers = [
+    # Library docs
+    { name = "context7", transport = "stdio", command = "npx" } # needs node 20
+    # tickets
+]
+
+# Tools
+[tools.bash]
+permission = "ask"

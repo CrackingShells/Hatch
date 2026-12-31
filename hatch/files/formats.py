@@ -392,6 +392,8 @@ class _Bracketed(_Table):
     `opening` is the deepest bracket on the way to the table, and `below` what
     is left of the pointer there: nothing when the bracket is the table's own.
 
+    In TOML this is mostly `mcp_servers = []`, which Vibe writes when it has none.
+
     TOML can spread entries over dotted keys in here too, `{ a.command = "x" }`.
     No host's docs show it (R05), so such a table is read but takes no change.
     """

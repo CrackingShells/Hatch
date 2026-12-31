@@ -25,6 +25,7 @@ import pytest
 from hatch.ir.types import (
     ArrayAt,
     Batch,
+    Entry,
     Failed,
     Layout,
     Location,
@@ -123,6 +124,15 @@ ROWS = {
     "missing_file_is_created": Row(Written, None, "created", put={"fetch": FETCH}),
 }
 
+TOML_ARRAYS_ROWS = {
+    "empty_inline_array_takes_an_entry": Row(
+        Written, "inline_empty", "inline_empty_add", put={"fetch": FETCH}
+    ),
+    "removal_from_an_inline_array_closes_its_gap": Row(
+        Written, "inline", "inline_remove", remove=("linear",)
+    ),
+}
+
 TOML_TABLES_ROWS = {
     "new_entry_does_not_capture_the_keys_after_it": Row(
         Written, "dotted", "dotted_add", put={"fetch": FETCH}
@@ -174,27 +184,28 @@ OPENCODE_ROWS = {
 
 def cases():
     tables = [(fmt, ROWS) for fmt in FORMATS]
-    tables += [(FORMATS[2], TOML_TABLES_ROWS), (OPENCODE, OPENCODE_ROWS)]
+    tables += [(FORMATS[2], TOML_TABLES_ROWS), (FORMATS[3], TOML_ARRAYS_ROWS)]
+    tables += [(OPENCODE, OPENCODE_ROWS)]
     for fmt, rows in tables:
         for name, row in rows.items():
             yield pytest.param(fmt, row, id=f"{fmt.data}-{name}")
 
 
-def merged(view, row: Row, fmt: Format) -> list[tuple[str, Layout, Any]]:
-    """The entries `write_merge` would ask for: replaced in place, new ones last."""
+def merged(view, row: Row, fmt: Format) -> tuple[Entry[Layout, Any], ...]:
+    """The entries the file should hold, merged as the engine merges them."""
+    from hatch.ir.write_merge import FileEntries, MergeContext, Put, Remove, merge
+
     layout = row.layout or fmt.layouts[0]
     # In an array of tables the entry holds its own name
     named = isinstance(layout, ArrayAt)
-    put = {
-        (name, layout): {"name": name, **native} if named else native
+    batch = [
+        Put(name=name, value={"name": name, **native} if named else native)
         for name, native in row.put.items()
-    }
-    kept = [
-        (name, layout, put.pop((name, layout), native))
-        for name, layout, native in view.entries
-        if name not in row.remove
     ]
-    return kept + [(name, layout, native) for (name, layout), native in put.items()]
+    batch += [Remove(name=name) for name in row.remove]
+    source = FileEntries(entries=view.entries, rest=None) if view.exists else "missing"
+    result = merge(MergeContext(default_layout=layout, empty_rest=None), source, batch)
+    return view.entries if result == "unchanged" else result.entries
 
 
 @pytest.fixture
