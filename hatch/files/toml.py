@@ -25,6 +25,18 @@ TOKEN = re.compile(
     re.VERBOSE | re.DOTALL,
 )
 
+# As in `jsonc`
+TO_BRACKET = re.compile(
+    r"""
+    (?: [^"'\#{}\[\]]+
+      | \"{3}(?:[^\\]|\\.)*?\"{3,5} | '{3}.*?'{3,5}
+      | "(?:[^"\\\n]|\\.)*" | '[^'\n]*'
+      | \#[^\r\n]*
+    )*+ [{}\[\]]
+    """,
+    re.VERBOSE | re.DOTALL,
+)
+
 
 def key_path(key: str) -> tuple[str, ...]:
     """The parts of a TOML key, dotted or quoted."""

@@ -24,6 +24,17 @@ TOKEN = re.compile(
     re.VERBOSE | re.DOTALL,
 )
 
+# Up to the next bracket. Possessive, so that a text without one fails at once
+TO_BRACKET = re.compile(
+    r"""
+    (?: [^"/{}\[\]]+
+      | "[^"\\]*(?:\\.[^"\\]*)*(?:"|\Z)
+      | //[^\r\n]* | /\*.*?(?:\*/|\Z) | /
+    )*+ [{}\[\]]
+    """,
+    re.VERBOSE | re.DOTALL,
+)
+
 
 def loads(text: str) -> Any:
     """Parse JSON that may contain comments and trailing commas."""
@@ -59,23 +70,28 @@ class Member(NamedTuple):
 
 
 def members(
-    text: str, opening: int, token: re.Pattern = TOKEN, assign: str = ":"
+    text: str,
+    opening: int,
+    token: re.Pattern = TOKEN,
+    to_bracket: re.Pattern = TO_BRACKET,
+    assign: str = ":",
 ) -> tuple[list[Member], int]:
     """The members of the object or array opening at `opening`, and its closing.
 
-    The text must be valid. `token` and `assign` let TOML's inline tables and
-    arrays be read by the same walk.
+    The text must be valid. The patterns and `assign` let TOML's inline tables and
+    arrays be read by the same walk. It goes token by token at the top only, and
+    from bracket to bracket inside a value: host files reach megabytes.
     """
     found: list[Member] = []
-    depth = 0
     start = value = key = None
-    end = opening
+    end = position = opening + 1
 
-    for part in token.finditer(text, opening + 1):
+    while part := token.search(text, position):
+        position = part.end()
         if part.lastgroup in ("comment", "newline"):
             continue
         mark = part[0] if part.lastgroup == "mark" else None
-        if depth == 0 and mark in (",", "}", "]"):
+        if mark in (",", "}", "]"):
             if start is not None:
                 comma = part.start() if mark == "," else None
                 found.append(Member(start, value, end, key, comma))
@@ -83,15 +99,21 @@ def members(
                 return found, part.start()
             start = value = key = None
             continue
-        if depth == 0 and mark == assign and key is None:
+        if mark == assign and key is None:
             key, value = text[start:end], None
             continue
         if start is None:
             start = part.start()
         if value is None:
             value = part.start()
-        depth += (mark in ("{", "[")) - (mark in ("}", "]"))
-        end = part.end()
+        depth = 1 if mark in ("{", "[") else 0
+        while depth:
+            bracket = to_bracket.match(text, position)
+            if bracket is None:
+                raise ValueError("the object or array does not close")
+            position = bracket.end()
+            depth += 1 if text[position - 1] in "{[" else -1
+        end = position
     raise ValueError("the object or array does not close")
 
 

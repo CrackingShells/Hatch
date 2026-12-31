@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Any, NamedTuple
 
 import tomli_w
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 
 from hatch.files import jsonc, toml
 from hatch.ir.types import (
@@ -59,6 +59,9 @@ class FileView(Frozen):
     entries: tuple[Entry[Layout, Any], ...]
     non_entries: FrozenMap[Layout, frozenset[str]]
     is_entry: IsEntry
+    # Kept so that `render` need not parse again. It shares the entries' values:
+    # one changed in place would look unchanged
+    _document: "_Document" = PrivateAttr()
 
     @property
     def exists(self) -> bool:
@@ -89,13 +92,15 @@ def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | F
     tables = document.tables
     slots = [(slot, layout) for layout in tables for slot in tables[layout].entries]
     slots.sort(key=lambda found: found[0].start)
-    return FileView(
+    view = FileView(
         location=location,
         data=data,
         entries=tuple((slot.name, layout, slot.native) for slot, layout in slots),
         non_entries={layout: table.non_entries for layout, table in tables.items()},
         is_entry=is_entry,
     )
+    view._document = document
+    return view
 
 
 def render(view: FileView, entries: Iterable[Entry[Layout, Any]]) -> bytes | Refused:
@@ -114,11 +119,8 @@ def render(view: FileView, entries: Iterable[Entry[Layout, Any]]) -> bytes | Ref
         wanted[layout].append((name, native))
 
     data = view.data or b""
-    text = data.decode()
-    bom = _BOM if text.startswith(_BOM) else ""
-    original = document = _Document(
-        text.removeprefix(_BOM), view.location, view.is_entry
-    )
+    bom = _BOM if data.startswith(_BOM.encode()) else ""
+    original = document = view._document
     try:
         for layout, pairs in wanted.items():
             if edits := document.tables[layout].edits(pairs):
@@ -355,6 +357,7 @@ class _Notation(NamedTuple):
     """How a format writes what sits between brackets."""
 
     token: re.Pattern
+    to_bracket: re.Pattern
     assign: str
     joint: str
     # The brackets whose members may sit on lines of their own
@@ -370,6 +373,7 @@ class _Notation(NamedTuple):
 
 _JSON = _Notation(
     token=jsonc.TOKEN,
+    to_bracket=jsonc.TO_BRACKET,
     assign=":",
     joint=": ",
     multiline="{[",
@@ -425,9 +429,8 @@ class _Bracketed(_Table):
         super().__init__(layout, is_entry, slots)
 
     def _members(self, opening: int) -> tuple[list[jsonc.Member], int]:
-        return jsonc.members(
-            self.text, opening, self.notation.token, self.notation.assign
-        )
+        by = self.notation
+        return jsonc.members(self.text, opening, by.token, by.to_bracket, by.assign)
 
     def _step(self) -> tuple[int, tuple[str, ...]] | None:
         """The bracket one step closer to the table; of equal keys the last counts."""
@@ -565,6 +568,7 @@ def _own_name(native: Any, layout: ArrayAt) -> str | None:
 
 _TOML = _Notation(
     token=toml.TOKEN,
+    to_bracket=toml.TO_BRACKET,
     assign="=",
     joint=" = ",
     multiline="[",
