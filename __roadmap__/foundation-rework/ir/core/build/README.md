@@ -45,7 +45,7 @@ graph TD
 |:---|:-----|:-------|:------------|:----------|
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `planner` step 3 adds `PlacePlan.failed`, outside the plan model, and takes `native_name` as a function, as the model does, so O4 does not change; `codec_registry` step 1 fills `carriage` with `carriage_of` and adds `Codec.is_entry`, and its G1 fixture rows read files through that test and may expect `Undecodable`; it needs `move` |
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): `planner`, `profile_store`, `codec_registry` |
-| A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `profile_store`, `codec_registry` |
+| A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `planner`, `profile_store`, `codec_registry` |
 
 ## Progress
 | Node | Branch | Commits | Notes |
