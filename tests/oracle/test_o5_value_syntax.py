@@ -14,10 +14,7 @@ from tests.oracle.client import Oracle
 from tests.oracle.wire import value_from_wire, value_to_wire
 from tests.strategies import CHARACTERS, values
 
-pytestmark = [
-    pytest.mark.oracle,
-    pytest.mark.xfail(strict=True, reason="O5 before hatch.profiles.value_syntax"),
-]
+pytestmark = pytest.mark.oracle
 
 # Pieces of references, so that whole, broken and nested ones all come up
 _PIECES = st.sampled_from(
