@@ -22,6 +22,7 @@ from pydantic import Field
 from hatch.files import jsonc, toml
 from hatch.ir.types import (
     ArrayAt,
+    Entry,
     Failed,
     Frozen,
     FrozenMap,
@@ -55,7 +56,7 @@ class FileView(Frozen):
 
     location: Location
     data: bytes | None = Field(repr=False)
-    entries: tuple[tuple[str, Layout, Any], ...]
+    entries: tuple[Entry[Layout, Any], ...]
     non_entries: FrozenMap[Layout, frozenset[str]]
     is_entry: IsEntry
 
@@ -97,10 +98,8 @@ def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | F
     )
 
 
-def render(
-    view: FileView, entries: Iterable[tuple[str, Layout, Any]]
-) -> bytes | Refused:
-    """The bytes of the file holding exactly `entries`: name, layout, native value.
+def render(view: FileView, entries: Iterable[Entry[Layout, Any]]) -> bytes | Refused:
+    """The bytes of the file holding exactly `entries`.
 
     An entry of the view that is not among them is removed. One with an equal
     value keeps its bytes; only changed and new ones are rendered, in the file's

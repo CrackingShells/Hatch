@@ -10,10 +10,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from typing import Literal
 
-from hatch.ir.types import Failed, Frozen, Refusal, equal_as_json
-
-# Name, layout, native value: what the file layer renders
-type Entry[L, E] = tuple[str, L, E]
+from hatch.ir.types import Entry, Failed, Frozen, Refusal, equal_as_json
 
 
 class FileEntries[L, E, R](Frozen):

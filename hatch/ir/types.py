@@ -379,6 +379,9 @@ class ArrayAt(Frozen):
 
 Layout = MapAt | ArrayAt
 
+# Name, layout, native value
+type Entry[L, E] = tuple[str, L, E]
+
 
 class Location(Frozen):
     """The file behind an address, and where entries sit in it.
