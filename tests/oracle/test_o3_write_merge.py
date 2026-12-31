@@ -90,7 +90,6 @@ def _merge(case: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.mark.oracle
-@pytest.mark.xfail(strict=True, reason="O3 before hatch.ir.write_merge")
 @settings(max_examples=2000)
 @given(case=_cases())
 def test_o3_merge(oracle: Oracle, case: dict[str, Any]) -> None:
