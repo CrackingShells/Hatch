@@ -52,6 +52,9 @@ class FileView(Frozen):
     names in its table that are not entries: no new entry can take one. A missing
     file has no `data`, which is not the same as an empty one: `BatchWriter.write`
     needs to know which it was.
+
+    To change an entry, pass `render` a new native value. One changed in place is
+    not written: the view keeps the document it was read from, for speed.
     """
 
     location: Location
@@ -59,8 +62,6 @@ class FileView(Frozen):
     entries: tuple[Entry[Layout, Any], ...]
     non_entries: FrozenMap[Layout, frozenset[str]]
     is_entry: IsEntry
-    # Kept so that `render` need not parse again. It shares the entries' values:
-    # one changed in place would look unchanged
     _document: "_Document" = PrivateAttr()
 
     @property
