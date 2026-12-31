@@ -2,10 +2,10 @@
 
 **Goal**: Profile values print and parse as R04's template strings exactly as `ValueSyntax.model` does, so profiles in git and `--env` on the command line mean one thing.
 **Pre-conditions**:
-- [ ] `canonical_ir` and `oracle_harness` done
+- [x] `canonical_ir` and `oracle_harness` done
 **Success Gates**:
-- ⬜ O5 passes locally against `ValueSyntax.model`
-- ⬜ O5 was seen red under each implementation ValueSyntax excludes (Progress notes)
+- ✅ O5 passes locally against `ValueSyntax.model`
+- ✅ O5 was seen red under each implementation ValueSyntax excludes (Progress notes)
 **References**: [R04 §Value syntax](../../../../__reports__/future_direction/04-profile_format_v0.md) — P2, VD1–VD4; [R08 value_syntax](../../../../__design__/profile_format/value_syntax/) — `ValueSyntax.lean`, `intent.toml`; [R06 §Guards](../../../../__reports__/future_direction/05-roadmap_design_v1.md) — O5
 
 ## Step 1: Write O5 before the code

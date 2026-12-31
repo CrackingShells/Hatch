@@ -2,10 +2,10 @@
 
 **Goal**: Projection onto a host, stated losses, blocking, and the moves `put` and `transfer` follow `Projection.model`, so every write between places obeys M5's one rule.
 **Pre-conditions**:
-- [ ] `canonical_ir` and `oracle_harness` done
+- [x] `canonical_ir` and `oracle_harness` done
 **Success Gates**:
-- ⬜ O2 passes locally against `Projection.model`
-- ⬜ O2 was seen red under each implementation Projection excludes (Progress notes)
+- ✅ O2 passes locally against `Projection.model`
+- ✅ O2 was seen red under each implementation Projection excludes (Progress notes)
 **References**: [R03 §The four cornerstones (projection)](../../../../__reports__/future_direction/03-ir_spec_v0.md); [R03 §Decisions](../../../../__reports__/future_direction/03-ir_spec_v0.md) — D3, D7, D15, D18, M5, M6, A2, A5, P23b; [R07 projection](../../../../__design__/ir_spec/projection/) — `Projection.lean`, `intent.toml`; [R06 §Guards](../../../../__reports__/future_direction/05-roadmap_design_v1.md) — O2
 
 ## Step 1: Write O2 before the code

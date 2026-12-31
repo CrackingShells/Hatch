@@ -2,10 +2,10 @@
 
 **Goal**: Merging a batch of puts and removes into a file's entries follows `WriteMerge.model`, so untargeted entries never change and a second write changes nothing.
 **Pre-conditions**:
-- [ ] `canonical_ir` and `oracle_harness` done
+- [x] `canonical_ir` and `oracle_harness` done
 **Success Gates**:
-- ⬜ O3 passes locally against `WriteMerge.model`
-- ⬜ O3 was seen red under each implementation WriteMerge excludes (Progress notes)
+- ✅ O3 passes locally against `WriteMerge.model`
+- ✅ O3 was seen red under each implementation WriteMerge excludes (Progress notes)
 **References**: [R03 §The four cornerstones (write_merge)](../../../../__reports__/future_direction/03-ir_spec_v0.md); [R03 §Decisions](../../../../__reports__/future_direction/03-ir_spec_v0.md) — D11, D16, D19, D20, I4, M2, M3; [R07 write_merge](../../../../__design__/ir_spec/write_merge/) — `WriteMerge.lean`, `intent.toml`; [R06 §Guards](../../../../__reports__/future_direction/05-roadmap_design_v1.md) — O3
 
 ## Step 1: Write O3 before the code

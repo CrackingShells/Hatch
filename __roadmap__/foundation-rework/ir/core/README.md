@@ -10,22 +10,22 @@ Implement the host-independent cornerstones and the file layer, each against its
 
 ## Pre-conditions
 
-- [ ] `canonical_ir` and `oracle_harness` done
+- [x] `canonical_ir` and `oracle_harness` done
 
 ## Success Gates
 
-- ⬜ O1, O2, O3, O5 pass locally and were each seen red under every implementation their model excludes
-- ⬜ G4 passes over JSON, JSONC, TOML tables and TOML arrays of tables
+- ✅ O1, O2, O3, O5 pass locally and were each seen red under every implementation their model excludes
+- ✅ G4 passes over JSON, JSONC, TOML tables and TOML arrays of tables
 
 ## Status
 ```mermaid
 graph TD
     build[Planner, profiles, registry]:::planned
-    file_layer[File layer]:::inprogress
-    move[Move and losses]:::inprogress
-    template[Template values]:::inprogress
-    value_syntax[Profile value syntax]:::inprogress
-    write_merge[Write merge]:::inprogress
+    file_layer[File layer]:::done
+    move[Move and losses]:::done
+    template[Template values]:::done
+    value_syntax[Profile value syntax]:::done
+    write_merge[Write merge]:::done
     classDef done       fill:#166534,color:#bbf7d0
     classDef inprogress fill:#854d0e,color:#fef08a
     classDef planned    fill:#374151,color:#e5e7eb
@@ -37,11 +37,11 @@ graph TD
 | Node | Type | Status |
 |:-----|:-----|:-------|
 | `build/` | 📁 Directory | ⬜ Planned |
-| `file_layer.md` | 📄 Leaf Task | 🔄 In Progress |
-| `move.md` | 📄 Leaf Task | 🔄 In Progress |
-| `template.md` | 📄 Leaf Task | 🔄 In Progress |
-| `value_syntax.md` | 📄 Leaf Task | 🔄 In Progress |
-| `write_merge.md` | 📄 Leaf Task | 🔄 In Progress |
+| `file_layer.md` | 📄 Leaf Task | ✅ Done |
+| `move.md` | 📄 Leaf Task | ✅ Done |
+| `template.md` | 📄 Leaf Task | ✅ Done |
+| `value_syntax.md` | 📄 Leaf Task | ✅ Done |
+| `write_merge.md` | 📄 Leaf Task | ✅ Done |
 
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
@@ -55,3 +55,9 @@ graph TD
 ## Progress
 | Node | Branch | Commits | Notes |
 |:-----|:-------|:--------|:------|
+| `move.md` | `task/move` | 4 | cycle 005; O2 green, seen red under all 8 excluded implementations, the old transport through `transfer`; A11's split by key and `align_headers` in; the review fix makes `moves()` draw a target value that must give way |
+| `template.md` | `task/template` | 5 | cycle 005; O1 green, seen red under Template's 4 excluded implementations and 4 more, each on 5/5 seeds once their deciding cases were pinned; `syntax_of` and `BACKSLASH_ESCAPE` added; Q-018 (Augment, final backslash) comes from here |
+| `value_syntax.md` | `task/value_syntax` | 5 | cycle 005; O5 green, seen red under 19 mutants on 6/6 seeds, every excluded implementation included; an unknown host and a lone surrogate are parse errors (the oracle cannot carry a surrogate: checked by hand) |
+| `write_merge.md` | `task/write_merge` | 3 | cycle 005; O3 green, seen red under all 7 excluded implementations, a wrong name order, and `==` in `equal_as_json` at the top level, in tables and in lists; needs its 2000 examples (slowest catch 1651) |
+| `file_layer.md` | `task/file_layer` | 13 | cycle 005; G4 at 42 cases, seen red under 23 mutants, unparseable-as-empty and backup-on-no-op included; 11,000 fuzz edits gave no wrong value (throwaway); old suite green after `jsonc.py` moved; not run on Windows or as root |
+| level review | `task/level3_review`, `task/jsonc_speed` | 6, 2 | cycle 005; harmonization, sustainability, scalability and efficiency, one reviewer each; every must-fix fixed in code or by A12 (report 18) |

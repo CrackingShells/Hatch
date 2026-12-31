@@ -53,3 +53,8 @@ interludes of U1–U5; `16` on, cycle reports. Each level's merge lists its repo
 
 6. `17-ir_oracle_copy_guard_v0.md` — `hatch/ir/`, one executable for the six Lean models, three
    end-to-end copy rows; what the level reviews caught; amendments A6 to A10; Q-016 and Q-017 raised
+
+### L3 — move, values, write merge, file layer (cycle 005, 2026-12-31)
+
+7. `18-core_and_file_layer_v0.md` — the host-independent rules checked against four Lean models, safe
+   writes in JSON, JSONC and TOML; what the reviews caught; amendments A11 and A12; Q-018 raised
