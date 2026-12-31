@@ -13,6 +13,9 @@ args = [
 [mcp_servers.context7.env]
 LOG = "info"
 
+# [mcp_servers.old]
+# command = "old-server"
+
 # Not finished: no command yet
 [mcp_servers."broken one"]
 args = ["--port", 3000]

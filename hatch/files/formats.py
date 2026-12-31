@@ -727,12 +727,20 @@ class _Sections(_Table):
             yield _Slot(name, content[name], tuple(parts), whole, self._runs(parts))
 
     def _runs(self, parts: Sequence[int]) -> tuple[tuple[int, int], ...]:
-        """The spans of statements; neighbours are one, with what is between."""
+        """The spans of statements; neighbours are one, with what is between.
+
+        Comments above a header may be about anything, such as a server that is
+        commented out, so they stay outside.
+        """
         runs: list[list[int]] = []
         for previous, index in zip((None, *parts), parts):
-            if previous is None or index != previous + 1:
-                runs.append([self.statements[index].start, 0])
-            runs[-1][1] = self.statements[index].end
+            here = self.statements[index]
+            if previous == index - 1:
+                between = self.text[runs[-1][1] : here.start]
+                if not (here.is_header and between.strip()):
+                    runs[-1][1] = here.end
+                    continue
+            runs.append([here.start, here.end])
         return tuple((start, end) for start, end in runs)
 
     def splice(self, replaced, removed, added):
