@@ -236,6 +236,7 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
     batch = BatchWriter(("hatch", "apply"), root=root)
 
     view = read_file(location, is_typed if fmt is OPENCODE else every_key)
+    assert isinstance(view, Failed) is (row.before == "unparseable"), view
     row.meanwhile(path)
     linked = path.is_symlink()
     mode = stat.S_IMODE(path.stat().st_mode) if before is not None else 0o600
