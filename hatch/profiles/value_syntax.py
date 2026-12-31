@@ -91,7 +91,10 @@ def _parse_reference(text: str, start: int) -> tuple[Part, int] | ValueSyntaxErr
         expr, at = _read(_EXPR, text, at + 1)
 
     if at == len(text):
-        return ValueSyntaxError(offset=start, reason="a `${` that no `}` closes")
+        return ValueSyntaxError(
+            offset=start,
+            reason="a `${` that no `}` closes: write `$${` for a literal `${`",
+        )
     if text[at] == "$":
         return ValueSyntaxError(
             offset=at,
@@ -112,8 +115,8 @@ def _parse_reference(text: str, start: int) -> tuple[Part, int] | ValueSyntaxErr
     if name not in HostId:
         return ValueSyntaxError(
             offset=start,
-            reason="an unknown host before `:`: write `:-` for a default, "
-            "`$:` for a `:` in a variable's name",
+            reason="an unknown host before `:` (host ids are lowercase): write `:-` "
+            "for a default, `$:` for a `:` in a variable's name",
         )
     return HostRef(host=HostId(name), expr=expr), at + 1
 
