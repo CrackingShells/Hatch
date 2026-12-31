@@ -7,26 +7,38 @@ all use this syntax: a disagreement changes what a file means, or rewrites it.
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from pydantic import ValidationError
 
-from hatch.ir.types import Value
+from hatch.ir.types import HostId, Value
 from tests.oracle.client import Oracle
 from tests.oracle.wire import value_from_wire, value_to_wire
 from tests.strategies import CHARACTERS, values
 
 pytestmark = pytest.mark.oracle
 
+# At the default 100, a slip that few texts show, such as a lost newline, often passes
+_EXAMPLES = settings(max_examples=500)
+
 # Pieces of references, so that whole, broken and nested ones all come up
 _PIECES = st.sampled_from(
     [
-        *("$", "{", "}", ":", "-", "a", " "),
+        *("$", "{", "}", ":", "-", "a", " ", "\n"),
         *("$$", "$}", "$:", "$-", "$VAR", "${", "${}", "${:x}", "${:-}"),
         *("${X", "${X}", "${X:-", "${X:-d}", "${a$:b}"),
         *("${dir:", "${dir:project}", "${dir:home}", "${dir:x}"),
         *("${vscode:", "${vscode:input:key}", "${nohost:x}"),
     ]
 )
-_TEXTS = st.lists(_PIECES | st.text(CHARACTERS, max_size=2), max_size=8).map("".join)
+# Every escape in every field: each field allows its own, and only those
+_ESCAPES = st.builds(
+    "{}${}}}".format,
+    st.sampled_from(["${X", "${X:-a", "${vscode:a"]),
+    st.sampled_from("$}:-{a"),
+)
+_TEXTS = st.one_of(
+    _ESCAPES,
+    st.just("${VSCODE:x}"),
+    st.lists(_PIECES | st.text(CHARACTERS, max_size=2), max_size=8).map("".join),
+)
 
 
 def _read_by_model(oracle: Oracle, text: str) -> Value | None:
@@ -36,13 +48,14 @@ def _read_by_model(oracle: Oracle, text: str) -> Value | None:
     unknown one is a load error too (VD4).
     """
     wire = oracle("ValueSyntax", op="parse", text=text)["value"]
-    try:
-        return None if wire is None else value_from_wire(wire)
-    except ValidationError:
+    if wire is None:
         return None
+    if any("host" in part and part["host"] not in HostId for part in wire):
+        return None
+    return value_from_wire(wire)
 
 
-@settings(max_examples=500)
+@_EXAMPLES
 @given(value=values())
 def test_o5_print(oracle: Oracle, value: Value) -> None:
     from hatch.profiles.value_syntax import parse, render
@@ -53,7 +66,7 @@ def test_o5_print(oracle: Oracle, value: Value) -> None:
     assert parse(text) == value
 
 
-@settings(max_examples=500)
+@_EXAMPLES
 @given(text=_TEXTS)
 def test_o5_parse(oracle: Oracle, text: str) -> None:
     from hatch.profiles.value_syntax import ValueSyntaxError, parse
