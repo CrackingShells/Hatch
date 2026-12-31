@@ -170,7 +170,6 @@ def backups_at_replace(tmp_path, monkeypatch):
     return seen
 
 
-@pytest.mark.xfail(strict=True, reason="G4 before hatch.files")
 @pytest.mark.parametrize("fmt, row", list(cases()))
 def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
     """A write changes its entries, keeps the other bytes, and backs up first."""
@@ -214,7 +213,6 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
         assert outcome.backup is None
 
 
-@pytest.mark.xfail(strict=True, reason="G4 before hatch.files")
 def test_g4_linked_file(tmp_path):
     """A host file linked from a dotfiles repository stays a link.
 

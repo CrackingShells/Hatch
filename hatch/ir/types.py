@@ -508,12 +508,21 @@ class Plan(Frozen):
 class Written(Frozen):
     """A file Hatch wrote, as `restore` needs it.
 
-    `backup` is `None` when none was taken; `sha256` is of the bytes written.
+    `created` says that no file was there before the write, so there was nothing
+    to back up. Without it, `backup=None` means that the user wanted none.
+    `sha256` is of the bytes written.
     """
 
     path: Path
     backup: Path | None
     sha256: str
+    created: StrictBool
+
+    @model_validator(mode="after")
+    def _no_backup_of_nothing(self) -> Self:
+        if self.created and self.backup is not None:
+            raise ValueError("a created file has no backup")
+        return self
 
 
 class Unchanged(Frozen):
