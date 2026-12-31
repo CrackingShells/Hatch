@@ -1,0 +1,30 @@
+# Vibe settings
+active_model = "devstral-2"
+disabled_tools = [
+  "bash", # never
+]
+
+[[mcp_servers]]
+name = "context7"
+command = "context7"
+args = [
+    "--stdio",
+]
+
+[mcp_servers.env]
+LOG = "info"
+
+# Not finished: no transport yet
+[[mcp_servers]]
+name = "broken"
+args = ["--port", 3000]
+
+[[mcp_servers]]
+name = "linear"
+transport = "http"
+url = "https://mcp.linear.app/mcp"
+auth = { type = "oauth", scopes = [] }
+
+# Tools
+[tools.bash]
+permission = "ask"

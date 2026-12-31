@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "fetch": {
+      "command": "uvx",
+      "env": {
+        "LOG": "info"
+      }
+    }
+  }
+}

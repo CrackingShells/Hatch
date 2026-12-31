@@ -1,0 +1,23 @@
+# Vibe settings
+active_model = "devstral-2"
+disabled_tools = [
+  "bash", # never
+]
+
+[[mcp_servers]]
+name = "context7"
+transport = "stdio"
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+
+[mcp_servers.env]
+MY_VAR = "value"
+
+# Not finished: no transport yet
+[[mcp_servers]]
+name = "broken"
+args = ["--port", 3000]
+
+# Tools
+[tools.bash]
+permission = "ask"
