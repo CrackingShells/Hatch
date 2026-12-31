@@ -2,6 +2,7 @@
 
 from typing import Any, Protocol
 
+from hatch.ir.move import Carriage
 from hatch.ir.types import (
     Address,
     Encoded,
@@ -25,6 +26,9 @@ class Codec[S](Protocol):
 
     host: HostId
     kind: Kind
+    # What the host keeps of a spec, as `encode` writes it. A loss that depends on
+    # another concept than the transport is not in it: `encode` alone states that
+    carriage: Carriage
 
     def is_available(self) -> bool | Refusal:
         """Whether the host is installed, or why that could not be told.

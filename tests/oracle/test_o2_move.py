@@ -55,7 +55,6 @@ def _carriage(host: dict[str, Any] | str) -> Any:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="O2 before hatch.ir.move")
 @given(case=_projections())
 def test_o2_projection(oracle: Oracle, case: dict[str, Any]) -> None:
     from hatch.ir.move import blocked, losses, project
