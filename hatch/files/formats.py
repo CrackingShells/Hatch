@@ -43,30 +43,19 @@ def every_key(name: str, native: Any, layout: Layout) -> bool:
     return True
 
 
-class Entry(Frozen):
-    """One entry as the file holds it. In an array, `native` holds its name too.
-
-    `spans` are its places in the decoded text; TOML may spread one over several.
-    """
-
-    name: str
-    layout: Layout
-    native: Any
-    spans: tuple[tuple[int, int], ...]
-
-
 class FileView(Frozen):
     """A host file as read: its entries in file order, and all of its bytes.
 
-    The rest of the file is what lies outside the entries' spans. `non_entries`
-    holds, for every layout, the names in its table that are not entries: no new
-    entry can take one. A missing file has no `data`, which is not the same as
-    an empty one: `BatchWriter.write` needs to know which it was.
+    An entry is its name, layout and native value, as `render` takes them; in an
+    array the value holds the name too. `non_entries` holds, for every layout, the
+    names in its table that are not entries: no new entry can take one. A missing
+    file has no `data`, which is not the same as an empty one: `BatchWriter.write`
+    needs to know which it was.
     """
 
     location: Location
     data: bytes | None = Field(repr=False)
-    entries: tuple[Entry, ...]
+    entries: tuple[tuple[str, Layout, Any], ...]
     non_entries: FrozenMap[Layout, frozenset[str]]
     is_entry: IsEntry
 
@@ -97,15 +86,12 @@ def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | F
         reason = f"is not valid {location.format.upper()}: {error}"
         return Failed(path=location.path, reason=reason)
     tables = document.tables
-    entries = [
-        Entry(name=slot.name, layout=layout, native=slot.native, spans=slot.spans)
-        for layout, table in tables.items()
-        for slot in table.entries
-    ]
+    slots = [(slot, layout) for layout in tables for slot in tables[layout].entries]
+    slots.sort(key=lambda found: found[0].start)
     return FileView(
         location=location,
         data=data,
-        entries=tuple(sorted(entries, key=lambda entry: entry.spans[0])),
+        entries=tuple((slot.name, layout, slot.native) for slot, layout in slots),
         non_entries={layout: table.non_entries for layout, table in tables.items()},
         is_entry=is_entry,
     )
@@ -300,15 +286,15 @@ def _dotted(pointer: Sequence[str]) -> str:
 
 
 class _Slot(NamedTuple):
-    """A named item of a server table, entry or not.
+    """A named item of a server table, entry or not, and where it starts.
 
-    `parts` are the indexes of the table's parts that hold it.
+    `parts` are the indexes of the members or statements that hold it.
     """
 
     name: str
     native: Any
+    start: int
     parts: tuple[int, ...]
-    spans: tuple[tuple[int, int], ...]
 
 
 class _Table:
@@ -453,7 +439,7 @@ class _Bracketed(_Table):
     def _slots(self, layout: Layout, content: Any) -> Iterator[_Slot]:
         if self.dotted:
             for name, native in content.items():
-                yield _Slot(name, native, (), ((self.opening, self.closing),))
+                yield _Slot(name, native, self.opening, ())
             return
         for index, member in enumerate(self.members):
             if isinstance(layout, ArrayAt):
@@ -464,7 +450,7 @@ class _Bracketed(_Table):
                 native = self.notation.parse(self.text[member.value : member.end])
                 (name,) = self.notation.path(member.key)
             if name is not None:
-                yield _Slot(name, native, (index,), ((member.start, member.end),))
+                yield _Slot(name, native, member.start, (index,))
 
     def splice(self, replaced, removed, added):
         if self.dotted:
@@ -620,31 +606,34 @@ class _Sections(_Table):
             for native, parts in zip(content, items):
                 name = _own_name(native, layout)
                 if name is not None:
-                    yield _Slot(name, native, tuple(parts), self._runs(parts))
+                    yield self._slot(name, native, parts)
             return
         spread = defaultdict(list)
         for index, statement in inside:
             if len(statement.path) > depth:
                 spread[statement.path[depth]].append(index)
         for name, parts in spread.items():
-            yield _Slot(name, content[name], tuple(parts), self._runs(parts))
+            yield self._slot(name, content[name], parts)
 
-    def _runs(self, parts: Sequence[int]) -> tuple[tuple[int, int], ...]:
+    def _slot(self, name: str, native: Any, parts: list[int]) -> _Slot:
+        return _Slot(name, native, self.statements[parts[0]].start, tuple(parts))
+
+    def _runs(self, parts: Sequence[int]) -> list[tuple[int, int]]:
         """The spans of statements; neighbours are one, with what is between.
 
         Comments above a header may be about anything, such as a server that is
         commented out, so they stay outside.
         """
-        runs: list[list[int]] = []
+        runs: list[tuple[int, int]] = []
         for previous, index in zip((None, *parts), parts):
             here = self.statements[index]
             if previous == index - 1:
                 between = self.text[runs[-1][1] : here.start]
                 if not (here.is_header and between.strip()):
-                    runs[-1][1] = here.end
+                    runs[-1] = (runs[-1][0], here.end)
                     continue
-            runs.append([here.start, here.end])
-        return tuple((start, end) for start, end in runs)
+            runs.append((here.start, here.end))
+        return runs
 
     def splice(self, replaced, removed, added):
         edits = []
@@ -653,14 +642,14 @@ class _Sections(_Table):
             if first.path == (*self.layout.pointer, slot.name) and first.value:
                 edits.append((*first.value, toml.dump_inline(native)))
                 continue
-            (start, end), *others = slot.spans
+            (start, end), *others = self._runs(slot.parts)
             new = self._written(slot.name, native, first)
             if not self.text[start:end].endswith("\n"):
                 new = new.removesuffix("\n")
             edits.append((start, end, new))
             edits += [self._removal(*span) for span in others]
         for slot in removed:
-            edits += [self._removal(*span) for span in slot.spans]
+            edits += [self._removal(*span) for span in self._runs(slot.parts)]
         if added:
             edits.append(self._addition(added))
         return edits
@@ -695,27 +684,16 @@ class _Sections(_Table):
         return start, end, ""
 
     def _addition(self, added: list[tuple[str, Any]]) -> _Edit:
-        """Put entries after the last one, in its style, or after their table."""
+        """Put entries after the last one, in its style, or at the end of the file.
+
+        Either place ends a section, so a new header captures no key.
+        """
         pointer = self.layout.pointer
         last = max((slot.parts[-1] for slot in self.entries), default=None)
+        position = len(self.text) if last is None else self.statements[last].end
         if last is not None and self._is_key(self.statements[last]):
-            position, apart = self.statements[last].end, ""
-            like = self.statements[last]
+            like, apart = self.statements[last], ""
         else:
-            if last is None:
-                inside = [
-                    index
-                    for index, statement in enumerate(self.statements)
-                    if statement.path[: len(pointer)] == pointer
-                ]
-                last = inside[-1] if inside else len(self.statements) - 1
-            # A header would capture the keys that follow it in the same section
-            while last + 1 < len(self.statements):
-                if self.statements[last + 1].is_header:
-                    break
-                last += 1
-            at_end = last + 1 >= len(self.statements)
-            position = len(self.text) if at_end else self.statements[last].end
             like, apart = toml.Statement((*pointer, ""), len(pointer) + 1, 0, 0), "\n"
         new = apart.join(self._written(name, native, like) for name, native in added)
         above = self.text[:position]

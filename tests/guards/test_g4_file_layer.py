@@ -190,9 +190,9 @@ def merged(view, row: Row, fmt: Format) -> list[tuple[str, Layout, Any]]:
         for name, native in row.put.items()
     }
     kept = [
-        (e.name, e.layout, put.pop((e.name, e.layout), e.native))
-        for e in view.entries
-        if e.name not in row.remove
+        (name, layout, put.pop((name, layout), native))
+        for name, layout, native in view.entries
+        if name not in row.remove
     ]
     return kept + [(name, layout, native) for (name, layout), native in put.items()]
 
