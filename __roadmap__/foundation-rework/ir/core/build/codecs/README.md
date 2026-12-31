@@ -17,7 +17,7 @@ Write one codec per host, each turning its rows of G1 green.
 
 - ⬜ G1 passes for all twelve hosts, fixture rows and generated rows
 - ⬜ Every codec ports or writes its `is_available()` check
-- ⬜ Every codec sets `carriage` with `carriage_of` from its `FIELDS`, and `is_entry`, which is `every_key` for every host but `opencode`
+- ⬜ Every codec sets `carriage` with `carriage_of` from its `FIELDS`, and `is_entry`, which is `every_key` for every host but `opencode` and `copilot`
 - ⬜ Every PR2 and PR3 answer recorded in `__reports__/foundation_rework/`
 - ⬜ U3 landed by its PR
 
