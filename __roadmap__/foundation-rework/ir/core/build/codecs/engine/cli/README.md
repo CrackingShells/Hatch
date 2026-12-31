@@ -42,6 +42,7 @@ graph TD
 | A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010 | [] | Part of A5 (see `codecs/README.md`): in `cli_frame` step 1, G3's unknown-place and piped-output rows also assert what only the real `diff` prints (R02 decisions 2 and 8); a missing verb exits 2 without color too, so under `xfail(strict)` they would have passed early and failed step 2's check |
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `cli_frame` step 3 renders a place that could not be read as failed, not as empty |
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): `cli_frame` step 1 |
+| A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `cli_frame`, a G3 row for the overlay |
 
 ## Progress
 | Node | Branch | Commits | Notes |

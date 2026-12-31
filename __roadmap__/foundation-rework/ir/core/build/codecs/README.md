@@ -67,6 +67,7 @@ graph TD
 | A5 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-010; `__reports__/foundation_rework/11-consolidation_u1_v0.md` | [] | `codex` step 2 gains a hand-written HTTP row with a static `http_headers` table: G1's generated rows only check a codec against itself, so a wrong native key would pass them; the rest of A5 is logged in `engine/cli/README.md` (`cli_frame`) and in the `finalize/README.md` of L12 |
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): each codec also has `carriage` and `is_entry`; `kiro` shows the common case, the new gate holds the other leaves to it, and `opencode` writes the one real membership test (only an untyped flat `servers` or `timeout` is not an entry), with fixture rows in G1 |
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): R03 assumption ids in every codec leaf; `cursor` step 1 may change G3's stdio rows |
+| A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `mistral_vibe`, one header with a reference per entry |
 
 ## Progress
 | Node | Branch | Commits | Notes |
