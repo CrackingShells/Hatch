@@ -357,6 +357,7 @@ class _Notation(NamedTuple):
     token: re.Pattern
     assign: str
     joint: str
+    to_bracket: re.Pattern
     # The brackets whose members may sit on lines of their own
     multiline: str
     # The blanks and comments that end a line
@@ -372,6 +373,7 @@ _JSON = _Notation(
     token=jsonc.TOKEN,
     assign=":",
     joint=": ",
+    to_bracket=jsonc.TO_BRACKET,
     multiline="{[",
     # `(?!\*/)`: a comment must not run on into the next one to reach a line end
     tail=re.compile(
@@ -425,9 +427,8 @@ class _Bracketed(_Table):
         super().__init__(layout, is_entry, slots)
 
     def _members(self, opening: int) -> tuple[list[jsonc.Member], int]:
-        return jsonc.members(
-            self.text, opening, self.notation.token, self.notation.assign
-        )
+        by = self.notation
+        return jsonc.members(self.text, opening, by.token, by.to_bracket, by.assign)
 
     def _step(self) -> tuple[int, tuple[str, ...]] | None:
         """The bracket one step closer to the table; of equal keys the last counts."""
@@ -567,6 +568,7 @@ _TOML = _Notation(
     token=toml.TOKEN,
     assign="=",
     joint=" = ",
+    to_bracket=toml.TO_BRACKET,
     multiline="[",
     tail=re.compile(r"[ \t]*(?:\#[^\r\n]*)?(?=\r?\n)"),
     parse=lambda value: tomllib.loads(f"v = {value}")["v"],
