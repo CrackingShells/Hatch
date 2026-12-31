@@ -159,7 +159,8 @@ def moves(draw: st.DrawFn) -> dict[str, Any]:
     A third are free draws. The others take a shape that free draws seldom give:
 
     - costly: `a` shows the transports of a kind as one, and `r` has another of them,
-      under which `b` does not hold a concept of `l`;
+      under which `b` does not hold a concept of `l`. `a` shows `r`'s value of that
+      concept as `l`'s, and `b` does not hold `r`'s value under `l`'s transport;
     - crossing: `l` and `r` have transports of different kinds, and `r` has a concept that
       exists under its own kind only, and that `a` does not hold.
     """
@@ -185,11 +186,13 @@ def moves(draw: st.DrawFn) -> dict[str, Any]:
         kind, concept = draw(st.sampled_from(costly))
         shown, kept = draw(st.permutations(kind))[:2]
         relabelled = [[v, shown] for v in kind if v != shown]
-        a = _with_rows(a, kind, concept, relabelled, [])
-        b = _with_rows(b, kind, concept, [], [[kept, concept, v, None] for v in values])
-        target = draw(specs(universe, host=b, under=[kept]))
+        ours, theirs = draw(st.permutations(values))[:2]
+        a = _with_rows(a, kind, concept, relabelled, [[shown, concept, ours, theirs]])
+        b_rows = [[kept, concept, theirs, None], [shown, concept, ours, None]]
+        b = _with_rows(b, kind, concept, [], b_rows)
+        target = draw(specs(universe, host=b, under=[kept])) | {concept: ours}
         source = draw(specs(universe, near=target, host=a, under=[shown])) | {
-            concept: draw(value)
+            concept: theirs
         }
     elif shape == "crossing" and crossing:
         kind, other, concept = draw(st.sampled_from(crossing))
