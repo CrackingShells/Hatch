@@ -41,6 +41,7 @@ graph TD
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): `engine` step 3 passes the codec's `is_entry` to `read_file`, builds targets from `Codec.carriage`, refuses a new name that is a non-entry key of the table it would go to (relation `!`, the others proceed), builds the `PlacePlan` of a target that could not be read, and gives a plan with no places and one `Refusal` when the source could not be read; step 4 takes a failed place's outcome from its plan |
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): `engine` |
 | A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `engine` |
+| A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `engine` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

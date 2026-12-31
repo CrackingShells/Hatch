@@ -49,6 +49,7 @@ graph TD
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): in `inspect`, `list`, `show` and `diff` report a place that could not be read and exit 2; `restore_backups` has the PI's answer to Q-016 (what `restore` does with a file the command created) as a pre-condition |
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): the test helpers in `save_profiles` and `restore_backups`; `host_writes` step 2 says `add` merges |
 | A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `restore_backups` (its Q-016 pre-condition is met and removed), `host_writes` |
+| A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `restore_backups`, `host_writes` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

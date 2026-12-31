@@ -68,6 +68,7 @@ graph TD
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): each codec also has `carriage` and `is_entry`; `kiro` shows the common case, the new gate holds the other leaves to it, and `opencode` writes the one real membership test (only an untyped flat `servers` or `timeout` is not an entry), with fixture rows in G1 |
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): R03 assumption ids in every codec leaf; `cursor` step 1 may change G3's stdio rows |
 | A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `mistral_vibe`, one header with a reference per entry |
+| A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `augment`, `gemini`, `copilot`, `mistral_vibe` |
 
 ## Progress
 | Node | Branch | Commits | Notes |
