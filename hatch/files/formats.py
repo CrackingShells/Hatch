@@ -11,10 +11,12 @@ with it when it changes.
 
 import json
 import re
+import tomllib
 from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Any, NamedTuple
 
+import tomli_w
 from pydantic import Field
 
 from hatch.files import jsonc
@@ -199,11 +201,14 @@ class _Document:
             # Give an empty file the root a splice needs; comments stay above it
             text += "\n" * (text != "" and not text.endswith("\n")) + "{}\n"
         self.text = text
-        self.data = json.loads(text) if location.format == "json" else jsonc.loads(text)
+        self.data = _PARSERS[location.format](text)
+        statements = list(_statements(text)) if location.format == "toml" else None
         self.tables: dict[Layout, _Table] = {}
         for layout in location.layouts:
             content = _content(self.data, layout, location.layouts, is_entry)
-            self.tables[layout] = _find_table(text, layout, content, is_entry)
+            self.tables[layout] = _find_table(
+                text, statements, layout, content, is_entry
+            )
 
     def holds(self, wanted: dict[Layout, list[tuple[str, Any]]]) -> bool:
         """Whether each table's entries are exactly these, in this order."""
@@ -227,7 +232,13 @@ class _Document:
         return data
 
 
+_PARSERS = {"json": json.loads, "jsonc": jsonc.loads, "toml": tomllib.loads}
+
+
 def _is_blank(text: str, format: str) -> bool:
+    """Whether a JSON file has no root value; TOML needs none."""
+    if format == "toml":
+        return False
     if format == "json":
         return not text.strip()
     return all(token.lastgroup == "comment" for token in jsonc.TOKEN.finditer(text))
@@ -568,10 +579,258 @@ def _own_name(native: Any, layout: ArrayAt) -> str | None:
     return name if isinstance(name, str) else None
 
 
-def _find_table(text: str, layout: Layout, content: Any, is_entry: IsEntry) -> _Table:
+def _toml_path(key: str) -> tuple[str, ...]:
+    """The parts of a TOML key, dotted or quoted."""
+    node, path = tomllib.loads(f"{key} = 0"), []
+    while isinstance(node, dict):
+        ((part, node),) = node.items()
+        path.append(part)
+    return tuple(path)
+
+
+def _toml_key(path: Sequence[str]) -> str:
+    return ".".join(tomli_w.dumps({part: 0}).removesuffix(" = 0\n") for part in path)
+
+
+def _toml_inline(value: Any, unit: str | None = None) -> str:
+    """A value on one line, as an inline table may hold it; `tomli_w` breaks lists."""
+    if isinstance(value, dict):
+        pairs = [f"{_toml_key((k,))} = {_toml_inline(v)}" for k, v in value.items()]
+        return "{ " + ", ".join(pairs) + " }" if pairs else "{}"
+    if isinstance(value, list | tuple):
+        return "[" + ", ".join(map(_toml_inline, value)) + "]"
+    return tomli_w.dumps({"v": value}).removeprefix("v = ").removesuffix("\n")
+
+
+_TOML = _Notation(
+    token=re.compile(
+        r"""
+          (?P<string>  \"{3}(?:[^\\]|\\.)*?\"{3,5} | '{3}.*?'{3,5}
+                     | "(?:[^"\\\n]|\\.)*" | '[^'\n]*' )
+        | (?P<comment> \#[^\r\n]* )
+        | (?P<newline> \n )
+        | (?P<mark>    [{}\[\],=] )
+        | (?P<word>    [^\s"'{}\[\],=\#]+ )
+        """,
+        re.VERBOSE | re.DOTALL,
+    ),
+    assign="=",
+    joint=" = ",
+    multiline="[",
+    tail=re.compile(r"[ \t]*(?:\#[^\r\n]*)?(?=\r?\n)"),
+    parse=lambda value: tomllib.loads(f"v = {value}")["v"],
+    path=_toml_path,
+    key=_toml_key,
+    value=_toml_inline,
+)
+
+
+class _Statement(NamedTuple):
+    """A TOML header or key with its value: whole lines, comment at the end included.
+
+    `path` starts at the root; the first `under` parts of it come from the header
+    above, all of them when this is a header. `value` is where a key's value sits.
+    """
+
+    path: tuple[str, ...]
+    under: int
+    start: int
+    end: int
+    value: tuple[int, int] | None = None
+    opens_item: bool = False
+
+    @property
+    def is_header(self) -> bool:
+        return self.value is None
+
+
+def _statements(text: str) -> Iterator[_Statement]:
+    """The statements of a valid TOML text, in order."""
+    header: tuple[str, ...] = ()
+    tokens = _TOML.token.finditer(text)
+    for token in tokens:
+        if token.lastgroup in ("comment", "newline"):
+            continue
+        start = token.start() - len(_indent_at(text, token.start()))
+        opens_item = text.startswith("[[", token.start())
+        is_header = token[0] == "["
+        first = token.start() + is_header + opens_item
+        if opens_item:
+            next(tokens)
+        stop = "]" if is_header else "="
+        while token[0] != stop:
+            token = next(tokens)
+        path = _toml_path(text[first : token.start()])
+
+        value_start, value_end, depth = None, token.end(), 0
+        for token in tokens:
+            if token.lastgroup == "newline" and depth == 0:
+                end = token.end()
+                break
+            if token.lastgroup in ("comment", "newline"):
+                continue
+            if value_start is None:
+                value_start = token.start()
+            if token.lastgroup == "mark" and not is_header:
+                depth += (token[0] in "{[") - (token[0] in "}]")
+            value_end = token.end()
+        else:
+            end = len(text)
+        if is_header:
+            header = path
+            yield _Statement(path, len(path), start, end, opens_item=opens_item)
+        else:
+            value = (value_start, value_end)
+            yield _Statement(header + path, len(header), start, end, value)
+
+
+class _Sections(_Table):
+    """A table written as TOML statements, under headers or as dotted keys."""
+
+    def __init__(
+        self,
+        layout: Layout,
+        is_entry: IsEntry,
+        content: Any,
+        text: str,
+        statements: list[_Statement],
+    ):
+        self.text, self.statements = text, statements
+        slots = () if content is _MISSING else self._slots(layout, content)
+        super().__init__(layout, is_entry, slots)
+
+    def _slots(self, layout: Layout, content: Any) -> Iterator[_Slot]:
+        depth = len(layout.pointer)
+        inside = [
+            (index, statement)
+            for index, statement in enumerate(self.statements)
+            if statement.path[:depth] == layout.pointer
+        ]
+        if isinstance(layout, ArrayAt):
+            items: list[list[int]] = []
+            for index, statement in inside:
+                if statement.opens_item and len(statement.path) == depth:
+                    items.append([])
+                items[-1].append(index)
+            for native, parts in zip(content, items):
+                name = _own_name(native, layout)
+                if name is not None:
+                    yield _Slot(name, native, tuple(parts), False, self._runs(parts))
+            return
+        spread = defaultdict(list)
+        for index, statement in inside:
+            if len(statement.path) > depth:
+                spread[statement.path[depth]].append(index)
+        for name, parts in spread.items():
+            first = self.statements[parts[0]]
+            whole = not first.is_header and len(first.path) == depth + 1
+            yield _Slot(name, content[name], tuple(parts), whole, self._runs(parts))
+
+    def _runs(self, parts: Sequence[int]) -> tuple[tuple[int, int], ...]:
+        """The spans of statements; neighbours are one, with what is between."""
+        runs: list[list[int]] = []
+        for previous, index in zip((None, *parts), parts):
+            if previous is None or index != previous + 1:
+                runs.append([self.statements[index].start, 0])
+            runs[-1][1] = self.statements[index].end
+        return tuple((start, end) for start, end in runs)
+
+    def splice(self, replaced, removed, added):
+        edits = []
+        for slot, native in replaced:
+            first = self.statements[slot.parts[0]]
+            if slot.whole:
+                edits.append((*first.value, _toml_inline(native)))
+                continue
+            (start, end), *others = slot.spans
+            new = self._written(slot.name, native, first)
+            if not self.text[start:end].endswith("\n"):
+                new = new.removesuffix("\n")
+            edits.append((start, end, new))
+            edits += [self._removal(*span) for span in others]
+        for slot in removed:
+            edits += [self._removal(*span) for span in slot.spans]
+        if added:
+            edits.append(self._addition(added))
+        return edits
+
+    def _is_key(self, statement: _Statement) -> bool:
+        """Whether an entry begun here is named in a key, not in a header."""
+        return isinstance(self.layout, MapAt) and (
+            statement.under <= len(self.layout.pointer)
+        )
+
+    def _written(self, name: str, native: Any, like: _Statement) -> str:
+        """An entry in the style of the statement `like`, and fit for its place."""
+        pointer = self.layout.pointer
+        if self._is_key(like):
+            path = (*pointer, name)[like.under :]
+            return f"{_toml_key(path)} = {_toml_inline(native)}\n"
+        if isinstance(self.layout, ArrayAt):
+            header, body = tomli_w.dumps(_nest(pointer, native)).split("\n", 1)
+            return f"[{header}]\n{body}"
+        return tomli_w.dumps(_nest((*pointer, name), native))
+
+    def _removal(self, start: int, end: int) -> _Edit:
+        """Take lines out; a section goes with the blank lines above it."""
+        text = self.text
+        if text[start:end].lstrip().startswith("["):
+            above = len(text[:start].rstrip())
+            if above:
+                start = text.index("\n", above) + 1
+            else:
+                start = 0
+                end = re.compile(r"(?:[ \t]*\r?\n)*").match(text, end).end()
+        return start, end, ""
+
+    def _addition(self, added: list[tuple[str, Any]]) -> _Edit:
+        """Put entries after the last one, in its style, or after their table."""
+        pointer = self.layout.pointer
+        last = max((slot.parts[-1] for slot in self.entries), default=None)
+        if last is not None and self._is_key(self.statements[last]):
+            position, apart = self.statements[last].end, ""
+            like = self.statements[last]
+        else:
+            if last is None:
+                inside = [
+                    index
+                    for index, statement in enumerate(self.statements)
+                    if statement.path[: len(pointer)] == pointer
+                ]
+                last = inside[-1] if inside else len(self.statements) - 1
+            # A header would capture the keys that follow it in the same section
+            while last + 1 < len(self.statements):
+                if self.statements[last + 1].is_header:
+                    break
+                last += 1
+            at_end = last + 1 >= len(self.statements)
+            position = len(self.text) if at_end else self.statements[last].end
+            like, apart = _Statement((*pointer, ""), len(pointer) + 1, 0, 0), "\n"
+        new = apart.join(self._written(name, native, like) for name, native in added)
+        above = self.text[:position]
+        if above and not above.endswith("\n"):
+            new = "\n" + apart + new
+        elif above.strip() and not re.search(r"\n[ \t]*\r?\n\Z", above):
+            new = apart + new
+        return position, position, new
+
+
+def _find_table(
+    text: str,
+    statements: list[_Statement] | None,
+    layout: Layout,
+    content: Any,
+    is_entry: IsEntry,
+) -> _Table:
     if isinstance(content, _Unwritable):
         return _Closed(layout, is_entry, content)
-    root = next(t for t in jsonc.TOKEN.finditer(text) if t.lastgroup != "comment")
-    return _Bracketed(
-        layout, is_entry, content, _JSON, text, root.start(), layout.pointer
-    )
+    pointer = layout.pointer
+    if statements is None:
+        root = next(t for t in jsonc.TOKEN.finditer(text) if t.lastgroup != "comment")
+        return _Bracketed(layout, is_entry, content, _JSON, text, root.start(), pointer)
+    for statement in statements:
+        length = len(statement.path)
+        if not statement.is_header and statement.path == pointer[:length]:
+            opening, below = statement.value[0], pointer[length:]
+            return _Bracketed(layout, is_entry, content, _TOML, text, opening, below)
+    return _Sections(layout, is_entry, content, text, statements)
