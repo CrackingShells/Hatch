@@ -21,7 +21,7 @@ Put the types, the oracle and the host-copy guard in place before any logic is w
 ## Status
 ```mermaid
 graph TD
-    core[Host-independent core]:::planned
+    core[Host-independent core]:::inprogress
     canonical_ir[Canonical IR types]:::done
     host_copy_guard[Host copy guard]:::done
     oracle_harness[Oracle harness]:::done
@@ -35,7 +35,7 @@ graph TD
 ## Nodes
 | Node | Type | Status |
 |:-----|:-----|:-------|
-| `core/` | 📁 Directory | ⬜ Planned |
+| `core/` | 📁 Directory | 🔄 In Progress |
 | `canonical_ir.md` | 📄 Leaf Task | ✅ Done |
 | `host_copy_guard.md` | 📄 Leaf Task | ✅ Done |
 | `oracle_harness.md` | 📄 Leaf Task | ✅ Done |

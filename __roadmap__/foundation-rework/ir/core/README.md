@@ -21,11 +21,11 @@ Implement the host-independent cornerstones and the file layer, each against its
 ```mermaid
 graph TD
     build[Planner, profiles, registry]:::planned
-    file_layer[File layer]:::planned
-    move[Move and losses]:::planned
-    template[Template values]:::planned
-    value_syntax[Profile value syntax]:::planned
-    write_merge[Write merge]:::planned
+    file_layer[File layer]:::inprogress
+    move[Move and losses]:::inprogress
+    template[Template values]:::inprogress
+    value_syntax[Profile value syntax]:::inprogress
+    write_merge[Write merge]:::inprogress
     classDef done       fill:#166534,color:#bbf7d0
     classDef inprogress fill:#854d0e,color:#fef08a
     classDef planned    fill:#374151,color:#e5e7eb
@@ -37,11 +37,11 @@ graph TD
 | Node | Type | Status |
 |:-----|:-----|:-------|
 | `build/` | 📁 Directory | ⬜ Planned |
-| `file_layer.md` | 📄 Leaf Task | ⬜ Planned |
-| `move.md` | 📄 Leaf Task | ⬜ Planned |
-| `template.md` | 📄 Leaf Task | ⬜ Planned |
-| `value_syntax.md` | 📄 Leaf Task | ⬜ Planned |
-| `write_merge.md` | 📄 Leaf Task | ⬜ Planned |
+| `file_layer.md` | 📄 Leaf Task | 🔄 In Progress |
+| `move.md` | 📄 Leaf Task | 🔄 In Progress |
+| `template.md` | 📄 Leaf Task | 🔄 In Progress |
+| `value_syntax.md` | 📄 Leaf Task | 🔄 In Progress |
+| `write_merge.md` | 📄 Leaf Task | 🔄 In Progress |
 
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
