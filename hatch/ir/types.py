@@ -395,6 +395,12 @@ class Location(Frozen):
     default_layout: Layout
     notes: tuple[str, ...] = ()
 
+    @model_validator(mode="after")
+    def _default_among_layouts(self) -> Self:
+        if self.default_layout not in self.layouts:
+            raise ValueError("the default layout is not one of the layouts")
+        return self
+
 
 class Undecodable(Frozen):
     """A native entry the host itself would reject, kept as read."""
