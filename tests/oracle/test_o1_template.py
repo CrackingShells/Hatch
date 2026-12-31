@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from hatch.ir.types import DirRef, EnvRef, HostId, Lit, Value
@@ -11,10 +11,7 @@ from tests.oracle.client import Oracle
 from tests.oracle.wire import value_from_wire, value_to_wire
 from tests.strategies import parts, values
 
-pytestmark = [
-    pytest.mark.oracle,
-    pytest.mark.xfail(strict=True, reason="O1 before hatch.ir.template"),
-]
+pytestmark = pytest.mark.oracle
 
 # The predicates of the wire's `P`, as the header of `Oracle/Main.lean` names them
 _PREDICATES = {
@@ -31,6 +28,7 @@ _PREDICATES = {
 # What free draws seldom put side by side
 _HARD_RUNS = st.sampled_from(
     [
+        (Lit(text="${X}"),),
         (Lit(text="$"), Lit(text="{X}")),
         (Lit(text="$"), Lit(text=""), Lit(text="{X:-d}")),
         (DirRef(dir="home"), Lit(text="/d")),
@@ -73,7 +71,9 @@ def test_o1_normal_form(oracle: Oracle, value: Value) -> None:
     assert normalize(value) == value_from_wire(answer["value"])
 
 
-@given(wire=_syntaxes(), value=values() | _split_values())
+# Each excluded implementation differs on few cases: 100 examples missed one in some runs
+@settings(max_examples=300)
+@given(wire=_syntaxes(), value=values() | _split_values() | _HARD_RUNS)
 def test_o1_carry(oracle: Oracle, wire: dict[str, Any], value: Value) -> None:
     from hatch.ir.template import Syntax, carry, normalize
 
