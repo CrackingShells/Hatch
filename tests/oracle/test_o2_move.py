@@ -68,7 +68,6 @@ def test_o2_projection(oracle: Oracle, case: dict[str, Any]) -> None:
     assert {"blocked": blocked(*on_host)} == oracle("Projection", op="blocked", **case)
 
 
-@pytest.mark.xfail(strict=True, reason="O2 before hatch.ir.move")
 @given(case=moves())
 def test_o2_lens(oracle: Oracle, case: dict[str, Any]) -> None:
     from hatch.ir.move import put, transfer

@@ -128,6 +128,115 @@ def blocked(universe: Universe, carriage: Carriage, concepts: Concepts) -> bool:
     )
 
 
+@dataclass(frozen=True)
+class MoveResult:
+    """What the target holds after a move.
+
+    `losses` are the source's concepts the target host drops or changes, computed on
+    the source alone: a move loses nothing else of it. `drops` are the concepts the
+    target had and no longer has. A concept can be in both.
+    """
+
+    concepts: dict[ConceptPath, Any]
+    losses: tuple[ConceptPath, ...]
+    drops: tuple[ConceptPath, ...]
+
+
+def transfer(
+    universe: Universe,
+    source_carriage: Carriage,
+    target_carriage: Carriage,
+    target_entry: Concepts,
+    source_entry: Concepts,
+) -> MoveResult:
+    """Merge an entry into the target host's one; an empty target is no entry.
+
+    The source's values win. The target keeps its own where the source leaves a
+    concept unset, or where the source host would show the target's value as the
+    source's, if the target host holds it as it is under the result's transport. A concept
+    the result's transport does not have is dropped.
+    """
+    transport = _result_transport(
+        universe, source_carriage, target_carriage, target_entry, source_entry
+    )
+    held_transport = target_carriage.shown(transport)
+    source_transport = source_entry.get(universe.transport, UNSET)
+
+    def merged(concept: ConceptPath) -> Any:
+        if concept == universe.transport:
+            return transport
+        if not universe.exists(concept, transport):
+            return UNSET
+        ours = target_entry.get(concept, UNSET)
+        theirs = source_entry.get(concept, UNSET)
+        compatible = theirs is UNSET or equal_as_json(
+            source_carriage.kept(source_transport, concept, ours), theirs
+        )
+        held = target_carriage.kept(held_transport, concept, ours)
+        return ours if compatible and equal_as_json(held, ours) else theirs
+
+    merge = {
+        concept: value
+        for concept in universe.concepts
+        if (concept in target_entry or concept in source_entry)
+        and (value := merged(concept)) is not UNSET
+    }
+    result = project(universe, target_carriage, merge)
+    return MoveResult(
+        concepts=result,
+        losses=losses(universe, target_carriage, source_entry),
+        drops=tuple(
+            concept
+            for concept in universe.concepts
+            if concept in target_entry and concept not in result
+        ),
+    )
+
+
+def _result_transport(
+    universe: Universe,
+    source_carriage: Carriage,
+    target_carriage: Carriage,
+    target_entry: Concepts,
+    source_entry: Concepts,
+) -> Any:
+    """The target's transport if keeping it costs the source nothing, else the source's.
+
+    It costs nothing when the source host shows it as the source's, and the target
+    host holds it, and every value of the source under it as under the source's.
+    """
+    ours = target_entry.get(universe.transport, UNSET)
+    theirs = source_entry.get(universe.transport, UNSET)
+
+    def held(concept: ConceptPath, transport: Any) -> Any:
+        if not universe.exists(concept, transport):
+            return UNSET
+        return target_carriage.kept(transport, concept, source_entry[concept])
+
+    stays = (
+        source_carriage.shown(ours) == theirs
+        and target_carriage.shown(ours) == ours
+        and all(
+            equal_as_json(
+                held(concept, ours), held(concept, target_carriage.shown(theirs))
+            )
+            for concept in source_entry
+            if concept != universe.transport
+        )
+    )
+    return ours if stays else theirs
+
+
+def put(
+    universe: Universe,
+    source_carriage: Carriage,
+    profile_entry: Concepts,
+    host_entry: Concepts,
+) -> MoveResult:
+    """Merge a host's entry into a profile's one, which loses nothing of it."""
+    return transfer(universe, source_carriage, IDENTITY, profile_entry, host_entry)
+
+
 _TRANSPORT = "transport.kind"
 _PROTOCOL = "transport.protocol"
 _HEADERS = "transport.headers"
