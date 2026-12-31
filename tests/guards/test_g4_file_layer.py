@@ -119,6 +119,7 @@ ROWS = {
     "unparseable_file_is_not_written": Row(
         Failed, "unparseable", "unparseable", put={"fetch": FETCH}
     ),
+    "nothing_to_hold_makes_no_file": Row(Unchanged, None, None),
     "missing_file_is_created": Row(Written, None, "created", put={"fetch": FETCH}),
 }
 
@@ -246,8 +247,10 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
     record = batch.close()
 
     assert type(outcome) is row.outcome, outcome
-    assert path.read_bytes().decode() == fmt.file(row.after).decode()
-    assert stat.S_IMODE(path.stat().st_mode) == mode
+    assert path.exists() is (row.after is not None)
+    if row.after:
+        assert path.read_bytes().decode() == fmt.file(row.after).decode()
+        assert stat.S_IMODE(path.stat().st_mode) == mode
     assert path.is_symlink() == linked
     if row.outcome is not Written:
         assert record is None and not list(root.glob("*")), "a batch was left behind"

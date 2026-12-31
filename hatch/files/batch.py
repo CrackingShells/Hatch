@@ -62,7 +62,8 @@ class BatchWriter:
             current = _bytes_at(target)
             if current != before:
                 return Failed(path=path, reason="changed since it was read")
-            if current == data:
+            # Nothing to put in a file that is not there: do not make an empty one
+            if data == (current or b""):
                 return Unchanged(path=path)
             if current is not None and not os.access(target, os.W_OK):
                 return Failed(path=path, reason="is read-only")
