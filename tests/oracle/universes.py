@@ -22,10 +22,11 @@ entry_names = st.one_of(
     st.text(CHARACTERS, max_size=3),
 )
 
-#: An entry or a file's rest, opaque to the model. To it `true` is not `1`, and to Python's
-#: `==` it is: few values, so that the two meet often. A batch meets an entry of its file
-#: in most runs, and in every run if it draws its names from the file.
-opaque_values = st.sampled_from([0, 1, False, True])
+#: An entry or a file's rest, opaque to the model. To it `false` is not `0`, and to Python's
+#: `==` it is: the pairs equal but for that type meet at the top level, and inside a table
+#: and a list. Few values, so that they meet often. A batch meets an entry of its file in
+#: most runs, and in every run if it draws its names from the file.
+opaque_values = st.sampled_from([0, False, {"k": [0]}, {"k": [False]}])
 
 
 @st.composite
