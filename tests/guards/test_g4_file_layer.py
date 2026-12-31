@@ -3,17 +3,20 @@
 Consumer: everyone whose host files Hatch edits. A write changes only the
 entries it targets and keeps every other byte: comments, unknown keys, entries
 Hatch cannot decode. It backs the file up first, never writes over a file it
-could not parse, and touches nothing when nothing changes.
+could not parse, and touches nothing when nothing changes or a write fails.
 
 Files under `tests/test_data/guards/g4/<format>/` are shaped after R05
 (`__reports__/future_direction/03-ir_spec_v0_host_facts.md`): Claude Code's
 `~/.claude.json`, VS Code's `mcp.json`, Codex's and Mistral Vibe's
-`config.toml`, OpenCode's `opencode.json`. The expected ones are written by
-hand, never by running Hatch, and compared byte for byte.
+`config.toml`, OpenCode's `opencode.json`. VS Code's has a BOM and CRLF line
+endings. The expected ones are written by hand, never by running Hatch, and
+compared byte for byte.
 """
 
 import hashlib
 import os
+import stat
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -21,6 +24,7 @@ import pytest
 
 from hatch.ir.types import (
     ArrayAt,
+    Batch,
     Failed,
     Layout,
     Location,
@@ -79,7 +83,8 @@ class Row(NamedTuple):
     """One write: the file before, the entries put and removed, the file after.
 
     `before` and `after` name data files; `None` is no file. A `put` maps a name
-    to its native value, in `layout`.
+    to its native value, in `layout`. `meanwhile` happens to the file between
+    its reading and its writing.
     """
 
     outcome: type
@@ -89,11 +94,17 @@ class Row(NamedTuple):
     remove: tuple[str, ...] = ()
     backup: bool = True
     layout: Layout | None = None
+    meanwhile: Callable[[Path], None] = lambda path: None
+
+
+def link(path: Path) -> None:
+    """As a dotfiles repository does. Replacing the link would cut it off."""
+    path.symlink_to(path.rename(path.with_name("dotfile")))
 
 
 CONTEXT7 = {"command": "context7", "args": ["--stdio"], "env": {"LOG": "info"}}
 FETCH = {"command": "uvx", "env": {"LOG": "info"}}
-TYPED = {"type": "local", "command": ["context7"]}
+TYPED = {"type": "local", "command": ["context7"], "enabled": True}
 
 ROWS = {
     "put_changes_only_its_entry": Row(
@@ -111,6 +122,29 @@ ROWS = {
     "missing_file_is_created": Row(Written, None, "created", put={"fetch": FETCH}),
 }
 
+TOML_TABLES_ROWS = {
+    "new_entry_does_not_capture_the_keys_after_it": Row(
+        Written, "dotted", "dotted_add", put={"fetch": FETCH}
+    ),
+    "linked_file_stays_a_link": Row(
+        Written, "before", "put", put={"context7": CONTEXT7}, meanwhile=link
+    ),
+    "read_only_file_is_not_written": Row(
+        Failed,
+        "before",
+        "before",
+        put={"context7": CONTEXT7},
+        meanwhile=lambda path: path.chmod(0o440),
+    ),
+    "failed_write_leaves_no_batch": Row(
+        Failed,
+        "before",
+        "before",
+        put={"context7": CONTEXT7},
+        meanwhile=lambda path: path.parent.chmod(0o500),
+    ),
+}
+
 OPENCODE_ROWS = {
     "put_keeps_keys_that_are_no_entries": Row(
         Written, "before", "put", put={"context7": TYPED}, layout=FLAT
@@ -121,15 +155,21 @@ OPENCODE_ROWS = {
     "same_name_in_the_other_table_is_written": Row(
         Written, "before", "other_table", put={"timeout": TYPED}, layout=NATIVE
     ),
+    "put_that_would_not_read_as_an_entry_is_refused": Row(
+        Refused, "before", "before", put={"fetch": FETCH}, layout=FLAT
+    ),
+    "entry_named_like_the_other_table_is_no_table": Row(
+        Written, "flat", "flat_remove", remove=("servers",)
+    ),
 }
 
 
 def cases():
-    for fmt in FORMATS:
-        for name, row in ROWS.items():
+    tables = [(fmt, ROWS) for fmt in FORMATS]
+    tables += [(FORMATS[2], TOML_TABLES_ROWS), (OPENCODE, OPENCODE_ROWS)]
+    for fmt, rows in tables:
+        for name, row in rows.items():
             yield pytest.param(fmt, row, id=f"{fmt.data}-{name}")
-    for name, row in OPENCODE_ROWS.items():
-        yield pytest.param(OPENCODE, row, id=f"opencode-{name}")
 
 
 def merged(view, row: Row, fmt: Format) -> list[tuple[str, Layout, Any]]:
@@ -151,19 +191,15 @@ def merged(view, row: Row, fmt: Format) -> list[tuple[str, Layout, Any]]:
 
 @pytest.fixture
 def backups_at_replace(tmp_path, monkeypatch):
-    """What the backup directory held each time a file was put over `config`."""
+    """What the backup directory held each time a host file was replaced."""
+    root = tmp_path / "backups"
     seen = []
     replace = os.replace
 
     def watched(source, target, **kwargs):
-        if Path(target).name == "config":
-            seen.append(
-                [
-                    p.read_bytes()
-                    for p in (tmp_path / "backups").rglob("*")
-                    if p.is_file()
-                ]
-            )
+        if root not in Path(target).parents:
+            files = [path for path in root.rglob("*") if path.is_file()]
+            seen.append({path.name: path.read_bytes() for path in files})
         return replace(source, target, **kwargs)
 
     monkeypatch.setattr(os, "replace", watched)
@@ -177,10 +213,12 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
     from hatch.files.formats import every_key, read_file, render
 
     root = tmp_path / "backups"
-    path = tmp_path / "config"
+    path = tmp_path / "host" / "config"
+    path.parent.mkdir()
     before = fmt.file(row.before) if row.before else None
     if before is not None:
         path.write_bytes(before)
+        path.chmod(0o640)
     location = Location(
         path=path,
         format=fmt.format,
@@ -190,6 +228,9 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
     batch = BatchWriter(("hatch", "apply"), root=root)
 
     view = read_file(location, is_typed if fmt is OPENCODE else every_key)
+    row.meanwhile(path)
+    linked = path.is_symlink()
+    mode = stat.S_IMODE(path.stat().st_mode) if before is not None else 0o600
     outcome = view
     if not isinstance(view, Failed):
         outcome = render(view, merged(view, row, fmt))
@@ -199,35 +240,25 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
 
     assert type(outcome) is row.outcome, outcome
     assert path.read_bytes().decode() == fmt.file(row.after).decode()
+    assert stat.S_IMODE(path.stat().st_mode) == mode
+    assert path.is_symlink() == linked
     if row.outcome is not Written:
-        assert record is None and not root.exists(), "a no-op left a batch behind"
+        assert record is None and not list(root.glob("*")), "a batch was left behind"
         assert backups_at_replace == []
         return
+    assert outcome.path == path
     assert outcome.created is (before is None)
     assert outcome.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
-    assert read_batch(record.id, root=root).files == (outcome,)
+    (held,) = backups_at_replace
+    recorded = Batch.model_validate_json(held.pop("batch.json", b"{}"))
+    assert recorded.files == (outcome,), "replaced before it was recorded"
     if before is not None and row.backup:
-        assert outcome.backup.read_bytes() == before
-        assert before in backups_at_replace[0], "replaced before it was backed up"
+        assert held == {outcome.backup.name: before}, "replaced before its backup"
     else:
-        assert outcome.backup is None
+        assert outcome.backup is None and not held
 
-
-def test_g4_linked_file(tmp_path):
-    """A host file linked from a dotfiles repository stays a link.
-
-    `os.replace` on the link would leave a regular file in its place, and the
-    repository would silently stop following the host's configuration.
-    """
-    from hatch.files.batch import BatchWriter
-
-    target = tmp_path / "dotfiles.toml"
-    target.write_bytes(b"old\n")
-    link = tmp_path / "config"
-    link.symlink_to(target)
-
-    outcome = BatchWriter(("hatch",), root=tmp_path / "backups").write(link, b"new\n")
-
-    assert isinstance(outcome, Written), outcome
-    assert outcome.path == link
-    assert link.is_symlink() and target.read_bytes() == b"new\n"
+    # `restore` undoes the whole command, so the first backup is the one to keep
+    again = batch.write(path, b"later", backup=row.backup)
+    assert (again.backup, again.created) == (outcome.backup, outcome.created)
+    assert read_batch(record.id, root=root).files == (again,)
+    assert outcome.backup is None or outcome.backup.read_bytes() == before

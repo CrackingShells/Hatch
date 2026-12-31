@@ -3,7 +3,7 @@
   "mcp": {
     // global defaults
     "timeout": { "startup": 5000 },
-    "context7": { "type": "local", "command": ["npx", "-y", "@upstash/context7-mcp"] },
+    "context7": { "type": "local", "command": ["context7"], "enabled": 1 },
     "servers": {
       "linear": { "type": "remote", "url": "https://mcp.linear.app/mcp" }
     }

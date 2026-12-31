@@ -22,8 +22,13 @@ note = """
 
 [mcp_servers.linear]
 url = 'https://mcp.linear.app/mcp'
-http_headers = { "X-Team" = "core" }
 
 # Trusted folders
 [projects."/work/app"]
 trust_level = "trusted"
+
+[mcp_servers.linear.http_headers]
+X-Team = "core"
+
+[tui]
+theme = "dark"

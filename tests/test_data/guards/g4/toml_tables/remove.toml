@@ -21,3 +21,6 @@ note = """
 # Trusted folders
 [projects."/work/app"]
 trust_level = "trusted"
+
+[tui]
+theme = "dark"

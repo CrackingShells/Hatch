@@ -1,4 +1,4 @@
-// Shared with the team, see "docs/mcp.md"
+﻿// Shared with the team, see "docs/mcp.md"
 {
 	"inputs": [
 		{ "type": "promptString", "id": "gh-token", "description": "PAT", "password": true }, // asked once
