@@ -1,0 +1,29 @@
+# Codex settings
+model = "gpt-5.5"   # the big one
+
+[features]
+rmcp_client = true
+
+[mcp_servers.context7]
+command = "context7"
+args = [
+    "--stdio",
+]
+
+[mcp_servers.context7.env]
+LOG = "info"
+
+# Not finished: no command yet
+[mcp_servers."broken one"]
+args = ["--port", 3000]
+note = """
+[mcp_servers.context7]
+"""
+
+[mcp_servers.linear]
+url = 'https://mcp.linear.app/mcp'
+http_headers = { "X-Team" = "core" }
+
+# Trusted folders
+[projects."/work/app"]
+trust_level = "trusted"

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    // global defaults
+    "timeout": { "startup": 5000 },
+    "context7": { "type": "local", "command": ["npx", "-y", "@upstash/context7-mcp"] },
+    "servers": {
+      "linear": { "type": "remote", "url": "https://mcp.linear.app/mcp" }
+    }
+  }
+}
