@@ -1,0 +1,29 @@
+﻿// Shared with the team, see "docs/mcp.md"
+{
+	"inputs": [
+		{ "type": "promptString", "id": "gh-token", "description": "PAT", "password": true }, // asked once
+	],
+	/* servers: { not: "the table" } */
+	"servers": {
+		// Library docs
+		"context7": {
+			"command": "npx", // needs node 20, was { "command": "bunx"
+			"args": ["-y", "@upstash/context7-mcp"],
+		},
+
+		// Not finished: no command yet
+		"broken": { "args": ["--port", 3000] },
+		"linear": {
+			"type": "http",
+			"url": "https://mcp.linear.app/mcp", // the "//" in a string is no comment
+		}, // tickets
+		"fetch": {
+			"command": "uvx",
+			"env": {
+				"LOG": "info"
+			}
+		}
+		// "old": { "command": "old-server" }
+	},
+	"sandbox": {},
+}

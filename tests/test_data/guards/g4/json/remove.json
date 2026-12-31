@@ -1,0 +1,16 @@
+{
+  "numStartups": 184,
+  "tipsHistory": {"new-user-warmup": 3, "shift-enter": 12},
+  "mcpServers": {
+    "context7": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
+    },
+    "broken": {"type": "stdio", "args": ["--port", 3000]}
+  },
+  "projects": {
+    "/work/app": {"allowedTools": [], "mcpServers": {"context7": {"command": "local"}}}
+  },
+  "userID": "caf\u00e9"
+}

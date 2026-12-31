@@ -22,10 +22,11 @@ entry_names = st.one_of(
     st.text(CHARACTERS, max_size=3),
 )
 
-#: An entry or a file's rest, opaque to the model. To it `true` is not `1`, and to Python's
-#: `==` it is: few values, so that the two meet often. A batch meets an entry of its file
-#: in most runs, and in every run if it draws its names from the file.
-opaque_values = st.sampled_from([0, 1, False, True])
+#: An entry or a file's rest, opaque to the model. To it `false` is not `0`, and to Python's
+#: `==` it is: the pairs equal but for that type meet at the top level, and inside a table
+#: and a list. Few values, so that they meet often. A batch meets an entry of its file in
+#: most runs, and in every run if it draws its names from the file.
+opaque_values = st.sampled_from([0, False, {"k": [0]}, {"k": [False]}])
 
 
 @st.composite
@@ -159,7 +160,8 @@ def moves(draw: st.DrawFn) -> dict[str, Any]:
     A third are free draws. The others take a shape that free draws seldom give:
 
     - costly: `a` shows the transports of a kind as one, and `r` has another of them,
-      under which `b` does not hold a concept of `l`;
+      under which `b` does not hold a concept of `l`. `a` shows `r`'s value of that
+      concept as `l`'s, and `b` does not hold `r`'s value under `l`'s transport;
     - crossing: `l` and `r` have transports of different kinds, and `r` has a concept that
       exists under its own kind only, and that `a` does not hold.
     """
@@ -185,11 +187,13 @@ def moves(draw: st.DrawFn) -> dict[str, Any]:
         kind, concept = draw(st.sampled_from(costly))
         shown, kept = draw(st.permutations(kind))[:2]
         relabelled = [[v, shown] for v in kind if v != shown]
-        a = _with_rows(a, kind, concept, relabelled, [])
-        b = _with_rows(b, kind, concept, [], [[kept, concept, v, None] for v in values])
-        target = draw(specs(universe, host=b, under=[kept]))
+        ours, theirs = draw(st.permutations(values))[:2]
+        a = _with_rows(a, kind, concept, relabelled, [[shown, concept, ours, theirs]])
+        b_rows = [[kept, concept, theirs, None], [shown, concept, ours, None]]
+        b = _with_rows(b, kind, concept, [], b_rows)
+        target = draw(specs(universe, host=b, under=[kept])) | {concept: ours}
         source = draw(specs(universe, near=target, host=a, under=[shown])) | {
-            concept: draw(value)
+            concept: theirs
         }
     elif shape == "crossing" and crossing:
         kind, other, concept = draw(st.sampled_from(crossing))

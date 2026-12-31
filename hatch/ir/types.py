@@ -379,6 +379,9 @@ class ArrayAt(Frozen):
 
 Layout = MapAt | ArrayAt
 
+# Name, layout, native value
+type Entry[L, E] = tuple[str, L, E]
+
 
 class Location(Frozen):
     """The file behind an address, and where entries sit in it.
@@ -391,6 +394,12 @@ class Location(Frozen):
     layouts: tuple[Layout, ...]
     default_layout: Layout
     notes: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _default_among_layouts(self) -> Self:
+        if self.default_layout not in self.layouts:
+            raise ValueError("the default layout is not one of the layouts")
+        return self
 
 
 class Undecodable(Frozen):
@@ -424,7 +433,8 @@ class Inexpressible(Frozen):
 class Refusal(Frozen):
     """Something Hatch will not do, decided before any file is touched.
 
-    `place` and `name` say what is refused, when it is one place or one entry.
+    `reason` is a full clause ("the file holds 'x' twice"). `place` and `name` say
+    what is refused, when it is one place or one entry.
     """
 
     reason: str
@@ -433,7 +443,10 @@ class Refusal(Frozen):
 
 
 class Failed(Frozen):
-    """A file that could not be read or written; it is left as it was."""
+    """A file that could not be read or written; it is left as it was.
+
+    `reason` is a predicate whose subject is `path` ("is read-only").
+    """
 
     path: Path
     reason: str
@@ -508,12 +521,23 @@ class Plan(Frozen):
 class Written(Frozen):
     """A file Hatch wrote, as `restore` needs it.
 
-    `backup` is `None` when none was taken; `sha256` is of the bytes written.
+    `path` is the name Hatch was given, possibly a link; the file itself, written
+    or created, is at the path it resolves to.
+    `created` says that no file was there before the write, so there was nothing
+    to back up. Without it, `backup=None` means that the user wanted none.
+    `sha256` is of the bytes written.
     """
 
     path: Path
     backup: Path | None
     sha256: str
+    created: StrictBool
+
+    @model_validator(mode="after")
+    def _no_backup_of_nothing(self) -> Self:
+        if self.created and self.backup is not None:
+            raise ValueError("a created file has no backup")
+        return self
 
 
 class Unchanged(Frozen):
@@ -523,7 +547,10 @@ class Unchanged(Frozen):
 
 
 class Refused(Frozen):
-    """A file Hatch could read but would not write; it is left as it was."""
+    """A file Hatch could read but would not write; it is left as it was.
+
+    `reason` is a full clause, as in `Refusal`.
+    """
 
     path: Path
     reason: str

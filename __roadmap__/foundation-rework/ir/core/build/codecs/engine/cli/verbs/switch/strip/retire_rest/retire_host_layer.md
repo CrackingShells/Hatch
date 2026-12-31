@@ -19,7 +19,7 @@ PR5 for this leaf. Start from R06's list (`tests/regression/mcp/test_field_filte
 ## Step 2: Delete the layer
 **Goal**: The models, field sets, adapters, strategies, host management, backup and reporting of 0.8 are gone.
 **Implementation Logic**:
-Delete `hatch/mcp_host_config/` (the D4 `sse → http` workaround goes with it), the tests and fixtures on step 1's list; shared helpers such as `tests/test_data_utils.py` are left to `finalize/release_metadata`, since the sibling leaf changes the test tree too. `hatch/files/jsonc.py` stays, already moved.
+Delete `hatch/mcp_host_config/` (the D4 `sse → http` workaround goes with it), the tests and fixtures on step 1's list; shared helpers such as `tests/test_data_utils.py` are left to `finalize/release_metadata`, since the sibling leaf changes the test tree too. `hatch/files/jsonc.py` stays, already moved, without `replace_top_level_value`, which only the old strategies call (A12).
 **Deliverables**: the deleted package, tests and fixtures
 **Consistency Checks**: `uv run pytest -q` (expected: PASS)
 **Commit**: `refactor(mcp): delete the 0.8 host layer`

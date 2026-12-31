@@ -1,0 +1,5 @@
+[mcp_servers.fetch]
+command = "uvx"
+
+[mcp_servers.fetch.env]
+LOG = "info"

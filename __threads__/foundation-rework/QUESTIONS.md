@@ -89,3 +89,7 @@ Hence, this requires analysis and coordination. — PI, 2026-12-27
 *priority: soft*
 *answer:* Indeed, option a. The way I see it application is an overlay. And if the user wants a strict application, then the `--replace` flag is here to do that. This also, as you mention, keeps a unique rule. — PI, 2026-12-30
 
+## Q-018 On Augment only, may Hatch refuse values that end in a backslash? Augment reads '\${' as a literal '${', so a value such as 'C:\' is safe alone but changes meaning when a variable follows it. The frozen template model assumes that what a field can hold never depends on what comes next (R03, assumption A4: 'no host found' does otherwise), so it cannot tell the two cases apart and refuses both. What you would see: an Augment server with such a value (typically a Windows folder path ending in '\') is listed as unreadable and left untouched, and copying such a value to Augment drops it with a warning. Nothing is silently changed, and the other eleven hosts are not affected. Options: (a) accept this as a known limit, written in the docs, and correct A4's wording without changing the model; (b) extend the template model so that only the ambiguous case is refused, which reopens a frozen specification and its proofs. Recommended: (a), the case is rare and never does harm. This is a hard question because the INTENT asks for one when a frozen decision is found wrong; nothing before the Augment codec (L5) depends on the answer.
+*asked: cycle-005*
+*priority: hard*
+*answer:*

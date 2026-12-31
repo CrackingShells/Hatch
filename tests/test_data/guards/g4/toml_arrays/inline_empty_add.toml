@@ -1,0 +1,10 @@
+# Vibe settings
+active_model = "devstral-2"
+mcp_servers = [
+  { name = "fetch", command = "uvx", env = { LOG = "info" } }
+]
+disabled_tools = []
+
+# Tools
+[tools.bash]
+permission = "ask"

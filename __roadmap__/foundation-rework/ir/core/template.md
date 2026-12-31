@@ -2,16 +2,16 @@
 
 **Goal**: Values have one normal form, and carrying a value into a host field follows `Template.model` exactly, so every codec translates references the same way.
 **Pre-conditions**:
-- [ ] `canonical_ir` and `oracle_harness` done
+- [x] `canonical_ir` and `oracle_harness` done
 **Success Gates**:
-- ⬜ O1 passes locally against `Template.model`
-- ⬜ O1 was seen red under each implementation Template excludes, applied one at a time (Progress notes)
+- ✅ O1 passes locally against `Template.model`
+- ✅ O1 was seen red under each implementation Template excludes, applied one at a time (Progress notes)
 **References**: [R03 §The four cornerstones (template)](../../../../__reports__/future_direction/03-ir_spec_v0.md) — what it fixes and what it excludes; [R03 §Decisions](../../../../__reports__/future_direction/03-ir_spec_v0.md) — D2, D13, D14, M1, D15, I5, T7, A4; [R07 template](../../../../__design__/ir_spec/template/) — `Template.lean`, `intent.toml`, `decisions.toml`; [R06 §Guards](../../../../__reports__/future_direction/05-roadmap_design_v1.md) — O1
 
 ## Step 1: Write O1 before the code
 **Goal**: The template logic has a differential guard that fails until it exists.
 **Implementation Logic**:
-`tests/oracle/test_o1_template.py`, marked `oracle` and `xfail(strict=True, reason="O1 before hatch.ir.template")`. Generated values and generated syntaxes go to both `hatch.ir.template` and the `Template` driver, through `value_to_wire` and `value_from_wire` of `tests/oracle/wire.py`. Values for `carry` are `values()` of `tests/strategies.py`; the normal form takes `st.lists(parts())`, because `values()` is already normal. A syntax is generated in the wire's fields (`env`, `envDefault`, `dirVar`, `hostRefs`, and the named predicates `varOK`, `defaultOK`, `litOK`) and mapped to `Syntax`; normal forms and carry results must be equal, `None` included. Bias the generator toward adjacent literals, `$` followed by a literal `{X}` (the "checking literals before merging" bug), `${userHome}`, defaults on fields without default syntax, and parsers' `${X:-d}`.
+`tests/oracle/test_o1_template.py`, marked `oracle` and `xfail(strict=True, reason="O1 before hatch.ir.template")`. Generated values and generated syntaxes go to both `hatch.ir.template` and the `Template` driver, through `value_to_wire` and `value_from_wire` of `tests/oracle/wire.py`. Values for `carry` are `values()` of `tests/strategies.py` and values that are not normal, without which a check before merging would pass; the normal form takes `st.lists(parts())`, because `values()` is already normal. The cases that decide each excluded implementation are pinned with `@example` (A12). A syntax is generated in the wire's fields (`env`, `envDefault`, `dirVar`, `hostRefs`, and the named predicates `varOK`, `defaultOK`, `litOK`) and mapped to `Syntax`; normal forms and carry results must be equal, `None` included. Bias the generator toward adjacent literals, `$` followed by a literal `{X}` (the "checking literals before merging" bug), `${userHome}`, defaults on fields without default syntax, and parsers' `${X:-d}`.
 **Deliverables**: `tests/oracle/test_o1_template.py`: `test_o1_normal_form`, `test_o1_carry`
 **Consistency Checks**: `uv run pytest -m oracle --runxfail tests/oracle/test_o1_template.py` (expected: FAIL)
 **Commit**: `test(ir): guard the template algebra against its model`

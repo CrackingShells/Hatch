@@ -1,0 +1,41 @@
+# Codex settings
+model = "gpt-5.5"   # the big one
+
+[features]
+rmcp_client = true
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]  # latest
+
+# [mcp_servers.old]
+# command = "old-server"
+
+[mcp_servers.context7.env]
+MY_VAR = "value"
+
+# Not finished: no command yet
+[mcp_servers."broken one"]
+args = ["--port", 3000]
+note = """
+[mcp_servers.context7]
+"""
+
+[mcp_servers.linear]
+url = 'https://mcp.linear.app/mcp'
+
+# Trusted folders
+[projects."/work/app"]
+trust_level = "trusted"
+
+[mcp_servers.linear.http_headers]
+X-Team = "core"
+
+[mcp_servers.fetch]
+command = "uvx"
+
+[mcp_servers.fetch.env]
+LOG = "info"
+
+[tui]
+theme = "dark"
