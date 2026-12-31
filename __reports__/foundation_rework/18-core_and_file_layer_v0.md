@@ -38,7 +38,8 @@ graph LR
 ## What the reviews caught
 
 Each leaf had its own reviewer, and four more read the merged level: harmonization, sustainability,
-scalability, efficiency. None found a wrong value written. Every must-fix is fixed; the rest is written
+scalability, efficiency. The fixes that followed (6edbf04, 5d8e55d) got a reviewer of their own, who compared
+the old and new file code on 40,415 generated documents (obs, no difference). None found a wrong value written. Every must-fix is fixed; the rest is written
 into the leaf that needs it.
 
 | Finding | Why it mattered |

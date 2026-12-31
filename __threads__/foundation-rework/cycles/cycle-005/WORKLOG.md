@@ -39,10 +39,15 @@ Suite on the merged branch: 574 passed, 5 skipped, oracle included. `dirtree-rdm
 | Amendment A12 | 6566fd0, dc28d47, 40fcfe3 and the closing commit | contracts for L4 to L8, from the leaf and lens reviews |
 | Review fixes | 6edbf04 | keyword-only moves, `Location` check, one `Entry`, G4 through the real merge, two inline-array rows |
 | Speed of large JSON files | 5d8e55d | one read and edit at 6.8 MB: 1160 to 306 ms; 36,000 generated documents read the same before and after |
+| Guard of that speed-up | d0afeb6 | G4's files gain brackets inside comments and strings; three broken patterns that passed now fail |
 
 Every leaf's verifier returned pass-with-fixes; every must-fix was applied. The last fixes of each leaf, and the
-two rows of review fixes, were checked by their implementer's own injected bugs and read by the coordinator, not by
-a second verifier; the lens reviewers then read all five leaves as merged.
+two rows of review fixes, were checked by their implementer's own injected bugs and read by the coordinator. The lens
+reviewers read the level at e01e0d0, before 6edbf04 and 5d8e55d. Those two merges got their own independent
+reviewer after the drift verifier pointed at the gap: pass, no wrong edit. It compared old and new code on
+40,415 generated documents and 121,245 renders, with no difference. Its minor findings: G4 did not guard three of the four cases
+of the new pattern (closed, see the table); a `FileView` value changed in place is not written (now
+stated on the class); the `Location` check has no test (left, see Continuity).
 
 Lens reviews at e01e0d0, one reviewer each:
 - harmonization: two must-fixes (silent swap of two arguments, a default layout that could crash), fixed;
@@ -58,6 +63,20 @@ Full account: `__reports__/foundation_rework/18-core_and_file_layer_v0.md`.
 
 ## Verifier verdict
 
+```
+verdict: minor-concern
+inbox-coverage:
+  - No INBOX item acknowledged: `__threads__/foundation-rework/INBOX.md` holds only its heading, and WORKLOG.md:3-6 says so → nothing owed
+  - PI answer consumed, Q-016 (restore deletes a file Hatch created) → `__roadmap__/foundation-rework/ir/core/build/codecs/engine/cli/verbs/restore_backups.md` (A11); `Written.created` in `hatch/ir/types.py` and `hatch/files/batch.py`. The restore verb itself is planned for L8
+  - PI answer consumed, Q-017 (apply keeps a host's extra env variables and headers) → `hatch/ir/move.py` (`_MAPS`, `concepts_of`, `universe_of`, `align_headers`); `__roadmap__/foundation-rework/ir/core/move.md` and `.../build/codecs/engine/engine.md` (A11)
+intent-tracking: drift-documented at `__threads__/foundation-rework/cycles/cycle-005/WORKLOG.md:18`. INTENT says a roadmap amendment is "asked, never applied unasked"; A12 was applied unasked, citing the PI's answer to Q-015, and is repeated in `__reports__/foundation_rework/18-core_and_file_layer_v0.md:66`. INTENT.md itself still has the old rule. Otherwise the work tracks INTENT: one level (L3), inside U2, as cycle-004's HANDOFF announced; no file under `__design__/` touched; the A4 contradiction raised as hard question Q-018 instead of being worked around.
+work-depth: The depth matches the level's commitments. All five leaves have real modules (`hatch/ir/{move,template,write_merge}.py`, `hatch/files/{formats,batch,jsonc,toml}.py`, `hatch/profiles/value_syntax.py`) and guards with no `xfail` left: `tests/oracle/test_o{1,2,3,5}_*.py` compare against the Lean driver, and `tests/guards/test_g4_file_layer.py` has 44 cases by my count of its rows, compared byte for byte, covering backup-before-replace, concurrent edits, links and read-only files. One corner is under-reported. The lens reviews ran at e01e0d0 (WORKLOG.md:47). The review fixes (6edbf04) and the speed change (5d8e55d) landed after that, and no independent reviewer read them. The speed change rewrites the bracket walk in `hatch/files/jsonc.py` (`members`, `TO_BRACKET`) that locates every JSON entry to splice, and changes how `render` in `hatch/files/formats.py` gets its document. Mitigations: `render` re-reads its result and refuses a mismatch, and the WORKLOG reports 36,000 generated documents reading the same before and after. WORKLOG.md:43-45 discloses the missing second verifier, but its closing clause, "the lens reviewers then read all five leaves as merged", can be read as covering those fixes. Report 18 (line 40) says only that each leaf had a reviewer and four more read the merged level, and its uncertainty section omits the gap, so the PI would not learn of it there. Not verified here: I did not run the suite, so "574 passed, 5 skipped", the seen-red counts (23, 19 and 8 injected bugs) and the timings are the cycle's own statements; the mutants and fuzz runs were throwaway and are not in the repository.
+recommended-action: self-correct: add one line to "What I am uncertain about" in `__reports__/foundation_rework/18-core_and_file_layer_v0.md` saying that 6edbf04 and 5d8e55d landed after the lens reviews and were checked only by their implementer and the coordinator, and make WORKLOG.md:43-45 say the lens reviewers read e01e0d0, before those commits (or have a read-only verifier read the two merges). Then finish the cycle.
+```
+
+Self-corrected: a read-only reviewer read the two merges (result under "Work executed"), and the WORKLOG and
+report now say which commits each reviewer read. The line numbers above are those before this correction.
+
 ## Continuity notes
 
 Next: level L4, `ir/core/build/`: `planner`, `profile_store`, `codec_registry`. It finishes unit U2, so
@@ -69,6 +88,7 @@ that cycle also runs U2's checkpoint; the consolidation interlude is the cycle a
   name a transport difference.
 - `codec_registry`: a `FieldMap` may carry by key and whole value (Codex, Vibe); remember `carry`'s answers.
 - `profile_store`: test `ValueSyntaxError` with `isinstance`; the empty value is falsy.
+- `Location` refuses a default layout outside its layouts; no test covers it. `codec_registry` builds the first real ones.
 - One mutant of `move`'s scope rule is seldom drawn by `moves()`.
 - The `(name, layout, native)` tuple is `Entry` of `hatch/ir/types.py`; the engine passes `view.data` as `before`.
 - An array entry's native value must hold its own `name`, or `render` refuses with a misleading reason.
