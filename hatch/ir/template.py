@@ -87,13 +87,13 @@ def _carry_part(
             if not syntax.env:
                 return None, "the field takes no reference to an environment variable"
             if not syntax.var_ok(var):
-                return None, f"the field cannot name the variable {var!r}"
+                return None, f"the field cannot name the variable '{var}'"
             if default is None:
                 return part, None
             if not syntax.env_default:
-                return EnvRef(var=var), f"the field takes no default for {var}"
+                return EnvRef(var=var), f"the field takes no default for '{var}'"
             if not syntax.default_ok(default):
-                return EnvRef(var=var), f"the field cannot write the default of {var}"
+                return EnvRef(var=var), f"the field cannot write the default of '{var}'"
             return part, None
         case DirRef(dir=name):
             if syntax.dir_var(name):
@@ -101,13 +101,13 @@ def _carry_part(
             if name == "home" and syntax.env and syntax.var_ok(home_var):
                 return (
                     EnvRef(var=home_var),
-                    f"the home directory is written as the variable {home_var}",
+                    f"the home directory is written as the variable '{home_var}'",
                 )
-            return None, f"the field has no variable for the {name} directory"
+            return None, f"the field has no variable for the '{name}' directory"
         case HostRef(host=host, expr=expr):
             if syntax.host_refs(host, expr):
                 return part, None
-            return None, f"the field takes no such reference of {host}"
+            return None, f"the field takes no such reference of '{host}'"
 
 
 @dataclass(frozen=True)

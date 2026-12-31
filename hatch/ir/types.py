@@ -433,7 +433,8 @@ class Inexpressible(Frozen):
 class Refusal(Frozen):
     """Something Hatch will not do, decided before any file is touched.
 
-    `place` and `name` say what is refused, when it is one place or one entry.
+    `reason` is a full clause ("the file holds 'x' twice"). `place` and `name` say
+    what is refused, when it is one place or one entry.
     """
 
     reason: str
@@ -442,7 +443,10 @@ class Refusal(Frozen):
 
 
 class Failed(Frozen):
-    """A file that could not be read or written; it is left as it was."""
+    """A file that could not be read or written; it is left as it was.
+
+    `reason` is a predicate whose subject is `path` ("is read-only").
+    """
 
     path: Path
     reason: str
@@ -543,7 +547,10 @@ class Unchanged(Frozen):
 
 
 class Refused(Frozen):
-    """A file Hatch could read but would not write; it is left as it was."""
+    """A file Hatch could read but would not write; it is left as it was.
+
+    `reason` is a full clause, as in `Refusal`.
+    """
 
     path: Path
     reason: str

@@ -146,7 +146,9 @@ def read_batch(id: str, root: Path = BACKUP_ROOT) -> Batch | Failed:
     try:
         batch = Batch.model_validate_json(record.read_bytes())
     except FileNotFoundError:
-        return Failed(path=record, reason=f"there is no batch '{id}'")
+        return Failed(
+            path=record, reason=f"does not exist, so there is no batch '{id}'"
+        )
     except OSError as error:
         return Failed(path=record, reason=f"cannot be read: {error.strerror}")
     except ValidationError:
