@@ -22,6 +22,7 @@ from pydantic import Field
 from hatch.files import jsonc, toml
 from hatch.ir.types import (
     ArrayAt,
+    Entry,
     Failed,
     Frozen,
     FrozenMap,
@@ -55,7 +56,7 @@ class FileView(Frozen):
 
     location: Location
     data: bytes | None = Field(repr=False)
-    entries: tuple[tuple[str, Layout, Any], ...]
+    entries: tuple[Entry[Layout, Any], ...]
     non_entries: FrozenMap[Layout, frozenset[str]]
     is_entry: IsEntry
 
@@ -97,10 +98,8 @@ def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | F
     )
 
 
-def render(
-    view: FileView, entries: Iterable[tuple[str, Layout, Any]]
-) -> bytes | Refused:
-    """The bytes of the file holding exactly `entries`: name, layout, native value.
+def render(view: FileView, entries: Iterable[Entry[Layout, Any]]) -> bytes | Refused:
+    """The bytes of the file holding exactly `entries`.
 
     An entry of the view that is not among them is removed. One with an equal
     value keeps its bytes; only changed and new ones are rendered, in the file's
@@ -241,7 +240,7 @@ def _without(node: Any, layout: Layout, pointer: Sequence[str], table: "_Table")
     if isinstance(layout, MapAt):
         names = {slot.name for slot in table.entries}
         return {name: native for name, native in node.items() if name not in names}
-    natives = [id(slot.native) for slot in table.entries]
+    natives = {id(slot.native) for slot in table.entries}
     return [native for native in node if id(native) not in natives]
 
 
@@ -392,6 +391,8 @@ class _Bracketed(_Table):
 
     `opening` is the deepest bracket on the way to the table, and `below` what
     is left of the pointer there: nothing when the bracket is the table's own.
+
+    In TOML this is mostly `mcp_servers = []`, which Vibe writes when it has none.
 
     TOML can spread entries over dotted keys in here too, `{ a.command = "x" }`.
     No host's docs show it (R05), so such a table is read but takes no change.

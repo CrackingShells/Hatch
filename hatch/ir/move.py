@@ -144,6 +144,7 @@ class MoveResult:
 
 def transfer(
     universe: Universe,
+    *,
     source_carriage: Carriage,
     target_carriage: Carriage,
     target_entry: Concepts,
@@ -229,12 +230,19 @@ def _result_transport(
 
 def put(
     universe: Universe,
+    *,
     source_carriage: Carriage,
     profile_entry: Concepts,
     host_entry: Concepts,
 ) -> MoveResult:
     """Merge a host's entry into a profile's one, which loses nothing of it."""
-    return transfer(universe, source_carriage, IDENTITY, profile_entry, host_entry)
+    return transfer(
+        universe,
+        source_carriage=source_carriage,
+        target_carriage=IDENTITY,
+        target_entry=profile_entry,
+        source_entry=host_entry,
+    )
 
 
 _TRANSPORT = "transport.kind"
@@ -328,7 +336,7 @@ def universe_of(*specs: ServerSpec) -> Universe:
     return Universe(tuple(concepts), _REQUIRED, _TRANSPORT, scope)
 
 
-def align_headers(target: Concepts, source: Concepts) -> dict[ConceptPath, Any]:
+def align_headers(*, target: Concepts, source: Concepts) -> dict[ConceptPath, Any]:
     """The target's concepts, its headers spelled as the source spells them.
 
     Header names have no case, so without this a move keeps both spellings. Call

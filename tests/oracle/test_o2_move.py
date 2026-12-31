@@ -79,12 +79,23 @@ def test_o2_lens(oracle: Oracle, case: dict[str, Any]) -> None:
     for host, moved, expected in [
         (
             case["b"],
-            transfer(universe, a, b, target, source),
+            transfer(
+                universe,
+                source_carriage=a,
+                target_carriage=b,
+                target_entry=target,
+                source_entry=source,
+            ),
             oracle("Projection", op="transfer", **case),
         ),
         (
             "id",
-            put(universe, a, target, source),
+            put(
+                universe,
+                source_carriage=a,
+                profile_entry=target,
+                host_entry=source,
+            ),
             oracle("Projection", op="put", **onto_profile),
         ),
     ]:
