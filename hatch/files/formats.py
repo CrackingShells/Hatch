@@ -302,14 +302,12 @@ def _dotted(pointer: Sequence[str]) -> str:
 class _Slot(NamedTuple):
     """A named item of a server table, entry or not.
 
-    `parts` are the indexes of the table's parts that hold it. It is `whole`
-    when one part holds its value alone, so that the value can be replaced.
+    `parts` are the indexes of the table's parts that hold it.
     """
 
     name: str
     native: Any
     parts: tuple[int, ...]
-    whole: bool
     spans: tuple[tuple[int, int], ...]
 
 
@@ -380,7 +378,7 @@ class _Notation(NamedTuple):
     tail: re.Pattern
     parse: Callable[[str], Any]
     path: Callable[[str], tuple[str, ...]]
-    key: Callable[[Sequence[str]], str]
+    key: Callable[[str], str]
     # A value on one line, or on several when given an indentation unit
     value: Callable[[Any, str | None], str]
 
@@ -396,7 +394,7 @@ _JSON = _Notation(
     ),
     parse=jsonc.loads,
     path=lambda key: (json.loads(key),),
-    key=lambda path: json.dumps(path[0], ensure_ascii=False),
+    key=lambda name: json.dumps(name, ensure_ascii=False),
     value=lambda native, unit: json.dumps(
         native, ensure_ascii=False, allow_nan=False, indent=unit
     ),
@@ -408,6 +406,9 @@ class _Bracketed(_Table):
 
     `opening` is the deepest bracket on the way to the table, and `below` what
     is left of the pointer there: nothing when the bracket is the table's own.
+
+    TOML can spread entries over dotted keys in here too, `{ a.command = "x" }`.
+    No host's docs show it (R05), so such a table is read but takes no change.
     """
 
     def __init__(
@@ -429,6 +430,10 @@ class _Bracketed(_Table):
                 break
             self.opening, self.below = step
             self.members, self.closing = self._members(self.opening)
+        self.dotted = isinstance(content, dict) and (
+            self.below != ()
+            or any(len(notation.path(member.key)) > 1 for member in self.members)
+        )
         slots = () if self.missing else self._slots(layout, content)
         super().__init__(layout, is_entry, slots)
 
@@ -446,41 +451,31 @@ class _Bracketed(_Table):
         return None
 
     def _slots(self, layout: Layout, content: Any) -> Iterator[_Slot]:
-        spans = [(member.start, member.end) for member in self.members]
-        if isinstance(layout, ArrayAt):
-            for index, native in enumerate(content):
-                name = _own_name(native, layout)
-                if name is not None:
-                    yield _Slot(name, native, (index,), True, (spans[index],))
+        if self.dotted:
+            for name, native in content.items():
+                yield _Slot(name, native, (), ((self.opening, self.closing),))
             return
-        depth = len(self.below)
-        spread = defaultdict(list)
         for index, member in enumerate(self.members):
-            path = self.notation.path(member.key)
-            if path[:depth] != self.below:
-                continue
-            if len(path) > depth + 1:
-                spread[path[depth]].append(index)
-                continue
-            # From the text, because JSON may hold a name twice
-            native = self.notation.parse(self.text[member.value : member.end])
-            yield _Slot(path[depth], native, (index,), True, (spans[index],))
-        for name, parts in spread.items():
-            places = tuple(spans[index] for index in parts)
-            yield _Slot(name, content[name], tuple(parts), False, places)
+            if isinstance(layout, ArrayAt):
+                native = content[index]
+                name = _own_name(native, layout)
+            else:
+                # From the text, because JSON may hold a name twice
+                native = self.notation.parse(self.text[member.value : member.end])
+                (name,) = self.notation.path(member.key)
+            if name is not None:
+                yield _Slot(name, native, (index,), ((member.start, member.end),))
 
     def splice(self, replaced, removed, added):
+        if self.dotted:
+            where = _dotted(self.layout.pointer)
+            raise _Unwritable(f"{where} has dotted keys in an inline table")
         text, members = self.text, self.members
         edits, gone = [], {index for slot in removed for index in slot.parts}
         for slot, native in replaced:
-            first = members[slot.parts[0]]
-            new = self._value(native, _indent_at(text, first.start))
-            if slot.whole:
-                edits.append((first.value, first.end, new))
-            else:
-                key = self.notation.key((*self.below, slot.name))
-                edits.append((first.start, first.end, key + self.notation.joint + new))
-                gone.update(slot.parts[1:])
+            member = members[slot.parts[0]]
+            new = self._value(native, _indent_at(text, member.start))
+            edits.append((member.value, member.end, new))
         for index in gone:
             edits += self._removal(members[index])
 
@@ -560,20 +555,18 @@ class _Bracketed(_Table):
         """The new members; a missing table comes as one, holding them all."""
         indent = self._item_indent()
         if isinstance(self.layout, ArrayAt):
-            natives = [native for _, native in added]
+            table = [native for _, native in added]
             if not self.missing:
-                return [self._value(native, indent) for native in natives]
-            table = natives
-        elif not self.missing:
-            pairs = [((*self.below, name), native) for name, native in added]
-            return [self._pair(path, native, indent) for path, native in pairs]
+                return [self._value(native, indent) for native in table]
         else:
             table = dict(added)
+            if not self.missing:
+                return [self._pair(name, native, indent) for name, native in added]
         head, *below = self.below
-        return [self._pair((head,), _nest(below, table), indent)]
+        return [self._pair(head, _nest(below, table), indent)]
 
-    def _pair(self, path: Sequence[str], native: Any, indent: str) -> str:
-        key = self.notation.key(path)
+    def _pair(self, name: str, native: Any, indent: str) -> str:
+        key = self.notation.key(name)
         return key + self.notation.joint + self._value(native, indent)
 
 
@@ -591,7 +584,7 @@ _TOML = _Notation(
     tail=re.compile(r"[ \t]*(?:\#[^\r\n]*)?(?=\r?\n)"),
     parse=lambda value: tomllib.loads(f"v = {value}")["v"],
     path=toml.key_path,
-    key=toml.dump_key,
+    key=lambda name: toml.dump_key((name,)),
     value=toml.dump_inline,
 )
 
@@ -627,16 +620,14 @@ class _Sections(_Table):
             for native, parts in zip(content, items):
                 name = _own_name(native, layout)
                 if name is not None:
-                    yield _Slot(name, native, tuple(parts), False, self._runs(parts))
+                    yield _Slot(name, native, tuple(parts), self._runs(parts))
             return
         spread = defaultdict(list)
         for index, statement in inside:
             if len(statement.path) > depth:
                 spread[statement.path[depth]].append(index)
         for name, parts in spread.items():
-            first = self.statements[parts[0]]
-            whole = not first.is_header and len(first.path) == depth + 1
-            yield _Slot(name, content[name], tuple(parts), whole, self._runs(parts))
+            yield _Slot(name, content[name], tuple(parts), self._runs(parts))
 
     def _runs(self, parts: Sequence[int]) -> tuple[tuple[int, int], ...]:
         """The spans of statements; neighbours are one, with what is between.
@@ -659,7 +650,7 @@ class _Sections(_Table):
         edits = []
         for slot, native in replaced:
             first = self.statements[slot.parts[0]]
-            if slot.whole:
+            if first.path == (*self.layout.pointer, slot.name) and first.value:
                 edits.append((*first.value, toml.dump_inline(native)))
                 continue
             (start, end), *others = slot.spans
