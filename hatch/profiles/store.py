@@ -383,6 +383,17 @@ def _check_json(raw: Any, at: _KeyPath) -> None:
         raise _Invalid(at, "is nan or inf, which JSON does not have")
 
 
+# What TOML calls the type an IR error asks for, by the start of the error's type
+_TOML_TYPES = {
+    "bool": "a boolean",
+    "dict": "a table",
+    "int": "an integer",
+    "model": "a table",
+    "string": "a string",
+    "tuple": "an array",
+}
+
+
 def _first_invalid(error: ValidationError, table: Any, at: _KeyPath) -> _Invalid:
     """What the IR's types refuse, at its key in the file.
 
@@ -406,11 +417,19 @@ def _first_invalid(error: ValidationError, table: Any, at: _KeyPath) -> _Invalid
                 reason = "is required"
             case "extra_forbidden":
                 reason = "is an unknown key"
-            case _:
-                reason = detail["msg"].removeprefix("Input ")
+            case kind:
+                wanted = _TOML_TYPES.get(kind.removesuffix("_type"))
+                reason = (
+                    f"should be {wanted}"
+                    if wanted
+                    else detail["msg"].removeprefix("Input ")
+                )
         found.setdefault((*at, *key), []).append(reason)
     key = max(found, key=len)
-    return _Invalid(key, " or ".join(found[key]))
+    first, *others = found[key]
+    return _Invalid(
+        key, " or ".join([first, *(o.removeprefix("should be ") for o in others)])
+    )
 
 
 def _table(block: BaseModel) -> dict[str, Any]:

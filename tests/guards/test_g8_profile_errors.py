@@ -62,6 +62,14 @@ ERROR_ROWS = {
         f"{AB}.tools.auto_approve[1]",
         "string",
     ),
+    "tools_are_no_array": Row(
+        entry(STDIO + "tools.auto_approve = 3"),
+        f"{AB}.tools.auto_approve",
+        "should be '*' or an array",
+    ),
+    "block_is_no_table": Row(
+        entry(STDIO + "oauth = 1"), f"{AB}.oauth", "should be a table"
+    ),
     "value_is_no_string": Row(entry(STDIO + "env.X = 1"), f"{AB}.env.X", "string"),
     "values_are_no_list": Row(entry(STDIO + 'args = "a"'), f"{AB}.args", "array"),
     "values_are_no_table": Row(entry(STDIO + 'env = "a"'), f"{AB}.env", "table"),
