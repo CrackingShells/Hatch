@@ -27,6 +27,10 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/opencode.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/opencode/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a JSONC file with comments; a native entry under `mcp.servers` with `disabled`, the `timeout` object and snake_case oauth; a flat entry under `mcp` with `enabled`, an integer `timeout` and camelCase oauth; a `command` array; `{file:path}` and `{env:VAR}` references; `timeout.catalog` in the bag; `mcp.timeout` beside `mcp.servers`; `oauth: false` in the bag; a flat file whose `mcp` holds `servers` (the native map) and a global `timeout` beside flat entries, where neither is an entry; flat servers named `servers` and `timeout`, entries because their `type` is `local` or `remote`; a flat `{enabled: false}` with no `type`, an entry that is `Undecodable` (the host drops it, R05 §opencode).
 
+These rows each catch a bug in `common.py` that G1's generated rows miss (A14, seen red on a stand-in codec; a bag key is `extensions.<host>.<key>`, and the encode ones are `Encoding` rows):
+- encode, remote: a `url` that is the home directory (`DirRef`) is written `{env:HOME}`, with its loss stated.
+- encode: bag `command: ["x"]` is lost.
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/opencode.py`: `ROWS`; `tests/test_data/codecs/opencode/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k opencode` (expected: FAIL)

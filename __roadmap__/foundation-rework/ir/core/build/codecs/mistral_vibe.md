@@ -27,6 +27,9 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/mistral_vibe.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/mistral_vibe/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a `[[mcp_servers]]` array of tables with other config around it; a stdio entry whose `command` holds arguments to be shell-split; an `http` and a `streamable-http` entry; an `[mcp_servers.auth]` table, and a legacy flat auth entry; timeouts in float seconds; a name with characters outside `[A-Za-z0-9_-]`.
 
+These rows each catch a bug in `common.py` that G1's generated rows miss (A14, seen red on a stand-in codec; a bag key is `extensions.<host>.<key>`, and the encode ones are `Encoding` rows):
+- decode, remote: `auth: {headers: {"X-Key": "v"}}` adds no `oauth` block.
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/mistral_vibe.py`: `ROWS`; `tests/test_data/codecs/mistral_vibe/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k mistral_vibe` (expected: FAIL)

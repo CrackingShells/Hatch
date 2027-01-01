@@ -24,10 +24,17 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 ## Step 2: Add the fixture rows
 **Goal**: G1 has real-shaped Kiro rows, written by hand from the companion and PR3.
 **Implementation Logic**:
-`tests/test_data/codecs/kiro.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/kiro/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a stdio entry with `disabled: true`, `disabledTools` and `autoApprove: ["*"]` (decodes to `enabled = False`, a deny list and `AllTools`); a remote entry with `headers` holding `${VAR}`, `timeout`, `timeoutMs` and `requestTimeout` (`timeout` wins for `startup_ms`); an `oauth` block with `mode: enterprise` and scopes under the top-level `oauthScopes`, `oauth.oauthScopes` and `oauth.scopes` (the top-level one wins on read); an `oauth.mode: auto` that rides in the bag; an unknown key that rides in the bag; the project file beside the user file; `timeout` as `30000.0` (reads as 30000) and as `1500.5` (kept in the bag, I2); `oauth.scopes: []`, which adds no `oauth` block; `oauthScopes: []` beside `oauth.scopes: ["a"]`, where the codec decides whether the empty list is written, since today the rewrite states the loss of `oauth.scopes` (A14).
+`tests/test_data/codecs/kiro.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/kiro/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a stdio entry with `disabled: true`, `disabledTools` and `autoApprove: ["*"]` (decodes to `enabled = False`, a deny list and `AllTools`); a remote entry with `headers` holding `${VAR}`, `timeout`, `timeoutMs` and `requestTimeout` (`timeout` wins for `startup_ms`); an `oauth` block with `mode: enterprise` and scopes under the top-level `oauthScopes`, `oauth.oauthScopes` and `oauth.scopes` (the top-level one wins on read); an `oauth.mode: auto` that rides in the bag; an unknown key that rides in the bag; the project file beside the user file; `timeout` as `30000.0` (reads as 30000) and as `1500.5` (kept in the bag, I2); `oauthScopes: []`, which adds no `oauth` block, and `oauth: {scopes: []}`, which is an empty one (`OAuth()`); `oauthScopes: []` beside `oauth.scopes: ["a"]`, where the codec decides whether the empty list is written, since today the rewrite states the loss of `oauth.scopes` (A14).
+
+These rows each catch a bug in `common.py` that G1's generated rows miss (A14, seen red on a stand-in codec; a bag key is `extensions.<host>.<key>`, and the encode ones are `Encoding` rows):
+- decode, remote: `timeout: 1` with `timeoutMs: 2.0` keeps the float `2.0` in the bag; the literal key `"oauth.unknown"` makes the entry `Undecodable`.
+- decode, stdio: `oauth: {}` goes to the bag, and adds no `oauth` block.
+- encode, http: bag `oauth: false` and `"oauth.unknown": true` loses `oauth` only; bag `oauth: {unknown: 1}` is lost, on stdio too; bag `disabled: true` is lost.
+
+The rows of every codec build literal values with one `lit(text)` helper, which this leaf moves from `tests/guards/test_g7_profile_roundtrip.py` to `tests/strategies.py`; no leaf writes its own (A14).
 
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
-**Deliverables**: `tests/test_data/codecs/kiro.py`: `ROWS`; `tests/test_data/codecs/kiro/`
+**Deliverables**: `tests/test_data/codecs/kiro.py`: `ROWS`; `tests/test_data/codecs/kiro/`; `tests/strategies.py`: `lit`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k kiro` (expected: FAIL)
 **Commit**: `test(codecs): add Kiro fixture rows from the host facts`
 
@@ -42,6 +49,8 @@ This leaf alone extends `hatch/codecs/common.py`, before the eleven others start
 - `names` gains `every`, the IR value that `["*"]` stands for (`"*"` for `auto_approve`, `None` for `allow`). Without it `["*"]` reads as a tool called `*`. A tool really named `*` is then a stated loss.
 - `whole`, `milliseconds` and `seconds` gain `least` and `most`: outside them `read` gives `None` and `carry` a stated loss. Each leaf passes R05's bounds and has an `Encoding` row just outside one, because G1's strategy draws valid numbers only. `milliseconds` is for the timeouts R05 types as a number, `whole` for its integers.
 - `TableCodec` holds `fields`, `rule` and `carriage`, and implements `decode`, `encode`, `is_entry` (`every_key`) and an unchanged `native_name`; `config_home(variable, default)` serves the hosts whose directory an environment variable moves.
+
+The rule has `oauth_table="oauth"`: Kiro's `oauth` table can be there with nothing set (A14).
 
 List `WORKSPACE_FOLDER` and `USER_HOME` before any `${VAR}` spelling in a `RefSyntax` order, or they read as variables.
 
