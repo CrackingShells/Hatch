@@ -102,8 +102,9 @@ def redact(
 ) -> dict[ConceptPath, Any] | SaveRefused:
     """The host's entry as it may enter the profile; an empty profile entry is none.
 
-    The profile's reference stays in every mode, and so does a literal that the
-    profile already holds, as the host shows it. `mode` is about the others.
+    The profile's value stays in every mode when it has no secret in plain text (a
+    reference, or an empty value), and so does a literal that the profile already
+    holds, as the host shows it. `mode` is about the others.
     """
     transport = host_entry.get(universe.transport, UNSET)
     redacted, new = dict(host_entry), []
@@ -125,7 +126,7 @@ def redact(
 
 
 def _sticks(secrets: Secrets, ours: Any) -> bool:
-    """Whether the profile's value at a secret place is a reference to keep."""
+    """Whether the profile's value at a secret place stays: it has no plain secret."""
     return ours is not UNSET and not secrets.literal(ours)
 
 
@@ -170,9 +171,10 @@ def save_concepts(
 class SaveNote(Frozen):
     """Something to tell about a place of a saved server.
 
-    `kept`: the profile's reference stayed over a literal of the host. `redacted`: a
-    reference took a literal's place, so its variable has to be set where the hosts
-    run. `suspect`: the text looks like it holds a secret, and was saved as it is.
+    `kept`: the profile's value, a reference or empty, stayed over a literal of the
+    host. `redacted`: a reference took a literal's place, so its variable has to be
+    set where the hosts run. `suspect`: the text looks like it holds a secret, and
+    was saved as it is.
     """
 
     concept: ConceptPath
