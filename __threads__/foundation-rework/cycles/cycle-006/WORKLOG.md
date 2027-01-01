@@ -23,7 +23,12 @@ Decisions taken and reported, not asked:
   OpenCode entry with two different timeouts gets neither (R05 suggested one).
 - G1 gained a second law, from native entries. It is a new half of an existing guard, not a fifteenth guard.
 
-Asked, all soft, each with a default: Q-019 (needed at L8), Q-020 and Q-021 (needed at L5).
+Asked:
+- Q-021, hard. Dropping a literal dotted key such as `"oauth.foo"` with a stated loss is an exception to R03 D6 and A2.
+  The code of this cycle already does it (`_carry_bag` in `hatch/codecs/common.py`) and G1 allows it, so the other
+  option means rework. Only L5 and later depend on the answer.
+- Q-019 (needed at L8) and Q-020 (needed at L5), soft, each with a default. The roadmap's rule behind Q-020 conflicts
+  with R03 M5; the default follows M5.
 
 ## Work executed
 
@@ -41,7 +46,8 @@ Suite: 653 passed, 5 skipped, 24 expected failures on the merged branch, oracle 
 | Flaky O4 | a14e8d9 | Hypothesis's 200 ms limit per example turned off: one of 22 runs failed at 244 ms on a busy machine |
 | G1 from native entries, simpler `common.py` | a017d8f | the law first, then the refactor under it |
 
-Reviews. `planner`: pass-with-fixes, two must-fixes, applied. `profile_store`: pass-with-fixes, two must-fixes, applied, then
+Reviews. `planner`: pass-with-fixes, two must-fixes, applied; the coordinator, not its
+verifier, reran both reproducers on the merged code, and both are fixed. `profile_store`: pass-with-fixes, two must-fixes, applied, then
 pass. `codec_registry`: pass-with-fixes twice (two must-fixes, then one in G1), then pass. Lens reviews of the merged
 level: harmonization, efficiency, sustainability and scalability, one reviewer each; their findings are fixed in b5abc99
 and the last merge, or written into A14. The merges that came after the lens reviews had reviewers of their own:
@@ -56,7 +62,6 @@ Accepted, with reasons: planning is formally quadratic in servers (370 ms at 500
 U2's checkpoint: full suite green with the oracle; O4, O6, G7, G8 and G9's detection rows pass (76 tests); G1's 24
 rows fail with `--runxfail`, each because Hatch has no codec for the host. Consolidation is the next cycle.
 
-
 ### Incident: temporary files deleted by wildcard
 
 The `profile_store` implementer cleaned the user's shared `$TMPDIR` with
@@ -69,16 +74,36 @@ briefs must ask for one scratch directory per agent, deleted by its exact path.
 
 ## Verifier verdict
 
+```
+verdict: minor-concern
+inbox-coverage:
+  - (none acknowledged: `__threads__/foundation-rework/INBOX.md` is empty, as WORKLOG.md:7 says) → nothing owed
+  - Related PI input, Q-018 answered (a) on 2027-01-01 → responded to by amendment A13: `__roadmap__/foundation-rework/README.md` (A13 row), `__reports__/future_direction/03-ir_spec_v0.md:323` (A4 reworded), `__roadmap__/foundation-rework/ir/core/build/codecs/augment.md` and `.../finalize/user_docs.md` (both in the diff; contents not opened)
+intent-tracking: drift-documented at `__threads__/foundation-rework/QUESTIONS.md:107`
+  - The cycle stays on level L4, as cycle-005's HANDOFF promised. A14 was applied unasked, but WORKLOG.md:20-23 owns this and cites the PI's Q-015 answer (QUESTIONS.md:80). G1's second law is owned at WORKLOG.md:24.
+  - The deviation is Q-021. Its text says the behaviour "is an exception" to R03 D6 and A2. INTENT (Out of scope) says a cycle that finds an R03/R04 decision wrong "stops and asks (`umbod ask --hard`) instead of working around it". Q-018, the same kind of case, was asked hard for that stated reason (QUESTIONS.md:92-94). Q-021 is soft, and its default is the exception.
+  - Option (a) is already in the code: `_carry_bag` in `hatch/codecs/common.py` drops such a key with "the host has no table for '…' in this entry", and `_may_lose` in `tests/guards/test_g1_projection.py` excuses it.
+  - Report 19, lines 105-111, tells the PI neither that this departs from D6/A2 nor that it is already built. WORKLOG.md:21-22 and the A14 row say no R03 decision changes, without mentioning Q-021.
+  - Q-020 is milder. It names a conflict with R03 M5 ("no fallback and no exception") and is also soft, with the conflicting rule as default (b). The Vibe codec is not built yet.
+work-depth: The depth matches the level's commitments; I found no stub. This is from reading the files. I did not re-run the suite, so "653 passed, 5 skipped, 24 xfailed", the mutant counts and the seen-red evidence are the cycle's own statements (WORKLOG.md:30, `ir/core/build/README.md` Progress). `hatch/ir/planner.py` has all the functions its leaf names, and `tests/oracle/test_o4_plan.py` compares relations, actions, names, keys and exit codes with the Lean model for every verb and flag, with no xfail marker left. `hatch/profiles/redaction.py` runs the same `save_concepts` that `tests/oracle/test_o6_redaction.py` checks, and the G7, G8 and G9 files carry no xfail marker. `hatch/codecs/registry.py` is lazy and by convention, and G1 computes its xfails per missing module, as the leaf asks. The thin spots are disclosed, not hidden: `hold`, `changed`, `losses` and header alignment in the planner have no lasting test until L7; `locate` with a `ProfilePath`, `rename_profile` and the registry have none at all; 29 of 76 mutants of `common.py` survive G1; no real codec has used the 828-line `common.py` (WORKLOG.md:79-90, report 19 lines 113-123). One gap has no planned remedy in the WORKLOG or report 19: the registry and `rename_profile` tests are named as missing, with no leaf or cycle assigned to add them. The `$TMPDIR` wildcard deletion is reported plainly to the PI (report 19 lines 125-130).
+recommended-action: self-correct: (1) re-ask or re-mark Q-021 as hard, or record in the WORKLOG why soft is enough despite INTENT and the Q-018 precedent; (2) state in report 19's Q-021 section and in the WORKLOG decision record that option (a) departs from R03 D6/A2 and is already implemented in `hatch/codecs/common.py` and allowed by G1, so choosing (b) means rework; (3) say in report 19's Q-020 section that default (b) conflicts with R03 M5; (4) name where the missing registry and `rename_profile` tests will land, or why none is wanted. None of this needs code changes before `finish-cycle`.
+```
+
+Self-corrected, all four points: Q-021 is now hard and has no default; Q-020's default is the option that follows M5;
+report 19 and the decision record say what departs from R03; the missing tests go to U2's interlude. Line numbers
+above are those before this correction.
+
 ## Continuity notes
 
 Next: U2's consolidation interlude (campaign README, "Consolidation interlude"): no leaf work; its report is
 `12-consolidation_u2_v0.md`. Then U3, level L5, `kiro` first and alone.
 
 - Read A14 in the campaign README first. `kiro` extends `common.py` for the eleven other codecs, which do not edit it.
-- Q-020 and Q-021 are needed at L5; with no answer, their defaults apply.
+- Q-021 blocks topic selection until answered. Q-020 has a default, the option that follows M5.
 - Guarded by nothing lasting until L7: `hold`, `changed`, `losses` and header alignment in `planner`. O4 plans with an
   identity `hold`. Two `noop` rows of G3 on Codex are written into `cli_frame`.
-- No lasting test: `locate` with a `ProfilePath`, `rename_profile`, `registry.py` (lazy import, unknown kind).
+- No lasting test: `locate` with a `ProfilePath`, `rename_profile`, `registry.py` (lazy import, unknown kind). The interlude
+  reviews the unit's tests and decides whether a guard of the 14 should hold them (G12 and G1 are the candidates).
 - G1 compares `carriage` and losses in the default layout only, since a plan knows no layout (R03, A5). Its native law
   cannot see keys a codec rewrites before `decode_entry` (OpenCode `command`, Vibe `auth`).
 - A codec whose layouts differ in what `command`, `args` or `url` may hold would fail G1 wrongly; no known host does.

@@ -13,8 +13,8 @@ decision-required: decide
 Cycle 006 is roadmap level L4, the last of unit U2 (the core). No user-visible behaviour changed: the
 CLI does not call the new code yet. Tags: **obs** = read or ran it; **inf** = deduced.
 
-Three decisions are asked, none urgent: **Q-019**, **Q-020** and **Q-021**, below. Each has a default, so
-the next cycle does not wait for them.
+Three decisions are asked. **Q-021** is a hard question: the topic waits for your answer, because the code departs from
+a frozen decision there. **Q-019** and **Q-020** have defaults and wait for nothing.
 
 ## Headline Result
 
@@ -76,7 +76,7 @@ entries read as before (obs, simulated codecs).
 
 **A13** records your answer to Q-018 (Augment's backslash). **A14** writes what this level settled into the
 leaves that use it. It is reported rather than asked, as your answer to Q-015 allows; it changes no R03 or R04
-decision, no Lean model and no guard of the list. Two of its choices are visible:
+decision, no Lean model and no guard of the list (Q-021, below, is apart). Two of its choices are visible:
 
 - **Mistral Vibe** takes either OAuth or static headers, never both. When a server has both, Hatch writes
   OAuth and states each header as lost.
@@ -95,20 +95,21 @@ decision, no Lean model and no guard of the list. Two of its choices are visible
 | (c) only warn | The mix-up stays possible |
 
 **Q-020. Vibe holds one header with a variable.** The profile has `X-Key: ${K}`, Vibe has
-`Authorization: ${T}`. The roadmap's rule keeps `Authorization`.
+`Authorization: ${T}`. The roadmap's rule keeps `Authorization`, against R03's M5 (the source's values win).
 
 | Option | What you would see |
 |:--|:--|
-| (a) the source wins — recommended, if the frozen plan model allows it | `apply` replaces Vibe's header and shows it in the plan |
-| (b) keep the rule — default, since it changes nothing | `apply` writes nothing and warns; `diff` says equal; `unapply` removes the entry though its credential is another |
+| (a) the source wins, as M5 says — recommended, and the default if the frozen plan model allows it | `apply` replaces Vibe's header and shows it in the plan |
+| (b) keep the rule, as an exception to M5 | `apply` writes nothing and warns; `diff` says equal; `unapply` removes the entry though its credential is another |
 
 **Q-021. A key literally spelled `"oauth.foo"`.** In an entry without OAuth, on a host that has an `oauth` table, Hatch
-cannot tell it from `foo` inside `oauth`.
+cannot tell it from `foo` inside `oauth`. R03 (D6, A2) says every key of a host survives on that host, so (a) is an
+exception to it. **The code already does (a)**, and G1 allows it; only L5 and later depend on the answer.
 
 | Option | What you would see |
 |:--|:--|
-| (a) accept as a documented limit — recommended, default | The key is dropped with a warning when Hatch rewrites that entry; no host is known to use one |
-| (b) keep such keys apart | Nothing lost; every codec names its keys differently |
+| (a) accept as a documented limit — recommended | The key is dropped with a warning when Hatch rewrites that entry; no host is known to use one |
+| (b) keep such keys apart | Nothing lost; the shared codec code is reworked, and every codec names its keys differently |
 
 ## What I am uncertain about
 
@@ -116,7 +117,8 @@ cannot tell it from `foo` inside `oauth`.
   contact with real files.
 - **Part of the planner has no lasting test:** the losses and changes it lists, and the alignment of header
   names. The Lean model does not cover them. They were checked by throwaway tests, and A14 adds rows to G3, at L7.
-- **Finding and renaming a profile file, and the codec lookup,** have no lasting test either; each was run by hand.
+- **Finding and renaming a profile file, and the codec lookup,** have no lasting test either; each was run by hand. U2's
+  consolidation, the next cycle, decides whether one is worth keeping.
 - **G1 still misses some bugs of the shared code:** 29 of 76 injected ones passed on all 5 seeds. Those that a known
   host can show have rows written into the codec leaves; they protect nothing until the codecs exist.
 - **G1 will take 7 to 10 s** for twelve hosts, against the 2.5 s estimated (inf, from 0.6 to 0.9 s measured per host).
