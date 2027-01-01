@@ -94,3 +94,12 @@ Hence, this requires analysis and coordination. — PI, 2026-12-27
 *priority: hard*
 *answer:* (a) accept as a known limit — PI, 2027-01-01
 
+## Q-019 When two servers of one profile hold different secrets under the same variable name, should 'save --redact' refuse? Example: servers a and b on a host have API_KEY=one and API_KEY=two. Each is replaced by ${API_KEY}, the name R04 (N9) gives an environment key, so the profile no longer tells them apart, and a later apply gives one server the other's credential. N9 says colliding names refuse the save, but the save is defined per server and does not see the other one. Options: (a) the command refuses only when the two values differ, names both places without their values, and saves nothing; equal values share the name; (b) put the server's name in front of every derived name (A_API_KEY), which changes N9 and the name you would export; (c) leave it and only warn. Recommended: (a). Needed by the save verb (L8); nothing before it depends on the answer. Default if unanswered: (a).
+*asked: cycle-006*
+*priority: soft*
+*answer:*
+
+## Q-020 On Mistral Vibe only, what should happen when a server's header and the one Vibe already holds cannot both fit? Vibe keeps one header whose value is a variable. Example: the profile has X-Key: ${K} and Vibe's entry has Authorization: ${T}. The merge has both, and the roadmap's rule keeps Authorization, so Vibe's value wins over the profile's. What you would see: apply writes nothing and warns that X-Key is lost, diff says equal, and unapply without --force removes the entry although its credential is another. Nothing is lost silently and 'apply --replace' does write X-Key. It sits badly with R03's rule that the source's values win (M5). Options: (a) the source wins: when both cannot fit, Hatch drops the target's header, shows it in the plan, and writes the source's; (b) keep the rule as it is, documented as a known limit. Recommended: (a), if it can be done without changing the frozen plan model; the cycle that builds the Vibe codec would stop and say so otherwise. Needed by the Vibe codec (L5). Default if unanswered: (b), since it changes no rule.
+*asked: cycle-006*
+*priority: soft*
+*answer:*
