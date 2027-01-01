@@ -77,11 +77,9 @@ def profile_file(directory: Path, profile: ProfileRef) -> Path:
 
 def list_profiles(directory: Path) -> tuple[ProfileRef, ...]:
     """The profiles of the directory, by name; a file that no name reaches is not one."""
-    found = (
-        resolve(path.stem, directory)
-        for path in sorted(directory.glob(f"*{_SUFFIX}"))
-        if path.is_file()
-    )
+    files = directory.glob(f"*{_SUFFIX}")
+    names = sorted(path.stem for path in files if path.is_file())
+    found = (resolve(name, directory) for name in names)
     return tuple(profile for profile in found if isinstance(profile, ProfileRef))
 
 
