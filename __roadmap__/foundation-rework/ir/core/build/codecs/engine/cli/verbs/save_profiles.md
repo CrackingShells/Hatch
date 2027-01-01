@@ -19,7 +19,7 @@ In `tests/guards/test_g9_secrets.py`, add `CLI_ROWS` run through `hatch.cli.fram
 ## Step 2: Save from a host
 **Goal**: `save` merges a host's servers into a profile, creating it when missing, as `put ∘ redact`.
 **Implementation Logic**:
-`hatch/cli/verbs/save_profiles.py` implements `save SOURCE --as NAME [--servers NAMES] [--replace] [--redact | --keep-secrets] [--dry-run] [--yes]`. `--as` takes a name or a path (N11); a name of a host is refused (decision 2). The engine reads the source's user scope unless a scope is given, `profile_store.save` decides each entry, and the profile is written in the command's batch. Notes printed: a hand-written default dropped (P6), comments lost when the old file had a line starting with `#` (N8), null bag keys dropped with their path (N6), the created profile's path. The help text says `--replace` keeps the profile's references (RD5).
+`hatch/cli/verbs/save_profiles.py` implements `save SOURCE --as NAME [--servers NAMES] [--replace] [--redact | --keep-secrets] [--dry-run] [--yes]`. `--as` takes a name or a path (N11); a name of a host is refused (decision 2). The engine reads the source's user scope unless a scope is given, `hatch.profiles.redaction.save` decides each entry before it is planned (A14), and the profile is written in the command's batch. Notes printed: a hand-written default dropped (P6), comments lost when the old file had a line starting with `#` (N8), null bag keys dropped with their path (N6), the created profile's path. The help text says `--replace` keeps the profile's references (RD5).
 **Deliverables**: `hatch/cli/verbs/save_profiles.py`: `run_save`
 **Consistency Checks**: `uv run pytest tests/guards/test_g9_secrets.py` (expected: PASS)
 **Commit**: `feat(cli): save host servers into profiles`
@@ -27,7 +27,7 @@ In `tests/guards/test_g9_secrets.py`, add `CLI_ROWS` run through `hatch.cli.fram
 ## Step 3: Manage profiles
 **Goal**: Profiles are listed, shown, deleted and renamed by one noun.
 **Implementation Logic**:
-In `hatch/cli/verbs/save_profiles.py`, `profile list` (`ls`, `--json`), `profile show` (`cat`, a name or a path, N11; printed in template syntax), `profile delete` (`del`, `rm`, `--yes`; the file is backed up in a batch so `restore --batch` brings it back) and `profile rename` (`mv`; the new name checked by N1). They manage the profiles directory only (P3).
+In `hatch/cli/verbs/save_profiles.py`, `profile list` (`ls`, `--json`), `profile show` (`cat`, a name or a path, N11; printed in template syntax), `profile delete` (`del`, `rm`, `--yes`; `BatchWriter.remove` backs the file up in a batch, so `restore --batch` brings it back, A14) and `profile rename` (`mv`; the new name checked by N1). They manage the profiles directory only (P3).
 **Deliverables**: `hatch/cli/verbs/save_profiles.py`: `run_profile_list`, `run_profile_show`, `run_profile_delete`, `run_profile_rename`
 **Consistency Checks**: `uv run pytest -q` (expected: PASS)
 **Commit**: `feat(cli): list, show, delete and rename profiles`

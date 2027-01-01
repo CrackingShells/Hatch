@@ -16,6 +16,7 @@ In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_gu
 - `apply claude-code --to cursor` produces the expected target file;
 - `copy_overlay`: the source has `LOG=info`, Cursor's same-name entry has `LOG=debug` and `TOKEN=x`: after `apply` Cursor has `LOG=info` and `TOKEN=x`, and after `apply --replace` only `LOG=info` (PI, Q-017);
 - running it again writes nothing and takes no backup;
+- two more `noop` rows on Codex, since O4 runs the planner with an identity `hold` and guards neither `hold`, `losses` nor the alignment of headers (A14): a second `apply` writes nothing when the file spells `authorization` in another case than the source, nor when Codex can hold only part of the source's OAuth, and the first `apply` prints that loss;
 - `diff claude-code cursor` then exits 0;
 - `diff` rows exit 1, 3, 4 and 5 for the four set relations;
 - `diff claud-code cursor` exits 2 and its error calls `claud-code` an unknown profile (R02 decision 2);

@@ -36,8 +36,8 @@
 ## Step 4: Resolve profile places
 **Goal**: A bare name resolves in the profiles directory and a path is a profile file, as R04 and R02 say.
 **Implementation Logic**:
-In `hatch/profiles/store.py`: `profiles_dir(flag, env)`: `--profiles-dir`, else `$HATCH_PROFILES_DIR`, else `~/.hatch/profiles` (R02 decision 9); `resolve(text, cwd) -> ProfileRef | ProfilePath | Refusal`: a text with `/` or ending in `.toml` is a path, relative to `-C` when given (N11, P3), else a name checked against `[a-z0-9][a-z0-9_-]{0,63}` with host ids and `all` refused (N1); no search path, no shadowing. `list_profiles(dir)`, `delete`, `rename` manage the directory only. G12 guards this through the engine; confirms here are culled.
-**Deliverables**: `hatch/profiles/store.py`: `profiles_dir`, `resolve`, `list_profiles`, `delete_profile`, `rename_profile`
+In `hatch/profiles/store.py`: `profiles_dir(flag, env)`: `--profiles-dir`, else `$HATCH_PROFILES_DIR`, else `~/.hatch/profiles` (R02 decision 9); `resolve(text, cwd) -> ProfileRef | ProfilePath | Refusal`: a text with `/` or ending in `.toml` is a path, relative to `-C` when given (N11, P3), else a name checked against `[a-z0-9][a-z0-9_-]{0,63}` with host ids and `all` refused (N1); no search path, no shadowing. `list_profiles(dir)` and `rename_profile` manage the directory only. Deleting a profile is `BatchWriter.remove(path, before)` of `hatch/files/batch.py`, which backs the file up and records `Written.sha256 = None`, so there is no `delete_profile` (A14). G12 guards this through the engine; confirms here are culled.
+**Deliverables**: `hatch/profiles/store.py`: `profiles_dir`, `resolve`, `list_profiles`, `rename_profile`; `hatch/files/batch.py`: `BatchWriter.remove`
 **Consistency Checks**: `uv run pytest -q` (expected: PASS)
 **Commit**: `feat(profiles): resolve profile names and paths`
 

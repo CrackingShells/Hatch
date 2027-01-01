@@ -16,7 +16,7 @@ Build the planner, the profile store and the codec registry on the core.
 
 - ⬜ O4 and O6 pass locally; G7, G8 and G9's detection rows pass
 - ⬜ G1 is in place over the registry, its rows red for want of codecs
-- ⬜ U2 landed by its PR and released as a patch
+- ⬜ U2's checkpoint passes on `topic/foundation-rework` (A14: nothing lands or is released per unit since 2026-12-21)
 
 ## Status
 ```mermaid
@@ -47,6 +47,7 @@ graph TD
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): `planner`, `profile_store`, `codec_registry` |
 | A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `planner`, `profile_store`, `codec_registry` |
 | A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `codec_registry`, `planner`, `profile_store` |
+| A14 | 2027-01-01 | leaf verifiers and lens reviews of level L4 (cycle-006) | [] | Part of A14 (logged in the campaign `README.md`): `planner`, `profile_store`, the third gate |
 
 ## Progress
 | Node | Branch | Commits | Notes |
