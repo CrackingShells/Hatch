@@ -103,3 +103,8 @@ Hence, this requires analysis and coordination. — PI, 2026-12-27
 *asked: cycle-006*
 *priority: soft*
 *answer:*
+
+## Q-021 A key literally spelled with a dot, such as "oauth.foo", in a stdio entry of a host that has an 'oauth' table: may Hatch drop it, with a stated loss, when it rewrites that entry? Hatch names settings by dotted path, so it cannot tell this key from 'foo' nested in 'oauth', and writing the nested one back as a literal key was a bug found in review. R03 D6 and A2 say every key of a host survives on that host, so this is an exception. No host is known to use such a key; "a.b", where 'a' is no table of the host, still survives. (a) accept it as a documented limit; (b) keep such keys apart in the bag, which changes how every codec names bag keys. Recommended: (a), which is also the default if unanswered. Needed by the first codec (L5).
+*asked: cycle-006*
+*priority: soft*
+*answer:*
