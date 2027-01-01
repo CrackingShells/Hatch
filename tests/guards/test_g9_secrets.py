@@ -143,6 +143,10 @@ DETECTION_ROWS = {
     "secret_like_arg_in_one_word": Row(
         stdio("-e", "TOKEN=s3cr3t"), suspect=("transport.args",)
     ),
+    "secret_like_query_in_an_arg": Row(
+        stdio("mcp-remote", "https://x/mcp?api_key=s3cr3t"),
+        suspect=("transport.args",),
+    ),
     "header_in_an_arg": Row(
         stdio("--header", "Authorization: Bearer s3cr3t"),
         suspect=("transport.args",),

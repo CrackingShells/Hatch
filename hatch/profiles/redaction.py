@@ -326,12 +326,18 @@ def _collision(
 def _suspects(spec: ServerSpec) -> Iterator[ConceptPath]:
     """The concepts outside N9's places whose text looks like it holds a secret."""
     args = [_text(arg) for arg in getattr(spec.transport, "args", ())]
-    if any(map(_names_a_secret, args, [*args[1:], ""])):
+    if any(map(_names_a_secret, args, [*args[1:], ""])) or any(
+        map(_url_holds_a_secret, args)
+    ):
         yield "transport.args"
-    url = _text(getattr(spec.transport, "url", ()))
-    query = (name for name in _QUERY.findall(url) if _SECRET_WORD.search(name))
-    if any(query) or _URL_PASSWORD.search(url):
+    if _url_holds_a_secret(_text(getattr(spec.transport, "url", ()))):
         yield "transport.url"
+
+
+def _url_holds_a_secret(text: str) -> bool:
+    """Whether a URL in the text has a password, or a query parameter named as one."""
+    named = any(map(_SECRET_WORD.search, _QUERY.findall(text)))
+    return named or bool(_URL_PASSWORD.search(text))
 
 
 def _names_a_secret(arg: str, following: str) -> bool:
