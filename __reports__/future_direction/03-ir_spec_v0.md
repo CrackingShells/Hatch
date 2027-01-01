@@ -320,7 +320,7 @@ Decisions the Lean recorded, for the PI's ack:
 | A1 | assumption | A concept at its default is stored as absent. |
 | A2 | assumption | A host carries what it carries unchanged (what it writes reads back as itself). |
 | A3 | assumption | Each codec has, per value field, a printer and parser that read back every value the field carries, and whose parser returns only values the field carries. This is where each host's reference syntax lives; it is tested per host (G1), not proved. |
-| A4 | assumption | What a field carries depends on the host and the field, not on where a part sits in the value. |
+| A4 | assumption | What a field carries is judged part by part: it depends on the host and the field, not on where a part sits in the value. One host breaks this: Augment reads `\${` as a literal `${`, so a literal ending in `\` is safe alone and not before a reference. Its codec refuses every such literal, with or without a reference after it, as a known limit (Q-018, PI 2027-01-01); the model is unchanged. |
 | A5 | assumption | What a host keeps of a concept depends only on the concept's value and the server's transport (CC drops `oauth` on ws). The move rule needs it to be well defined. The companion's other dependencies (Codex: `oauth.client_secret` requires `client_id`; Vibe: `client_id` excludes `client_metadata_url`) are applied by the target codec's encode after the move, and stated as its losses (P23b). |
 | M1 | ambiguity | D14's `${HOME}` on Windows: the codec built for the platform picks the variable that holds the home directory there. |
 | M2 | ambiguity | A new entry gets the codec's default when the entries that remain use two layouts (native for OpenCode, as V2's own CLI does). Acked, with D19. |
