@@ -46,6 +46,7 @@ graph TD
 | A8 | 2026-12-27 | `__threads__/foundation-rework/QUESTIONS.md` Q-013 | [] | `release_metadata` step 3 stops shipping the test suite: the wheel holds 74 files of a top-level `tests` package beside hatch's 45, because `packages.find` has no `include`; the release workflow's wheel test (job `publish-test`) also checks that the wheel holds only hatch |
 | A9 | 2026-12-28 | `__threads__/foundation-rework/QUESTIONS.md` Q-015; cycle-004's `canonical_ir` leaf and its verifier | [] | Part of A9 (logged in `core/README.md`): the codec contract `agent_docs` step 1 teaches lists `carriage` and `is_entry` |
 | A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): `release_metadata` step 1 sets the `pydantic` floor; `agent_docs` step 1 tells the author of a host to announce it |
+| A13 | 2027-01-01 | `__threads__/foundation-rework/QUESTIONS.md` Q-018 | [] | Part of A13 (logged in the campaign `README.md`): `user_docs` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

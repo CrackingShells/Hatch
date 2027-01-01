@@ -94,3 +94,17 @@ Hence, this requires analysis and coordination. — PI, 2026-12-27
 *priority: hard*
 *answer:* (a) accept as a known limit — PI, 2027-01-01
 
+## Q-019 When two servers of one profile hold different secrets under the same variable name, should 'save --redact' refuse? Example: servers a and b on a host have API_KEY=one and API_KEY=two. Each is replaced by ${API_KEY}, the name R04 (N9) gives an environment key, so the profile no longer tells them apart, and a later apply gives one server the other's credential. N9 says colliding names refuse the save, but the save is defined per server and does not see the other one. Options: (a) the command refuses only when the two values differ, names both places without their values, and saves nothing; equal values share the name; (b) put the server's name in front of every derived name (A_API_KEY), which changes N9 and the name you would export; (c) leave it and only warn. Recommended: (a). Needed by the save verb (L8); nothing before it depends on the answer. Default if unanswered: (a).
+*asked: cycle-006*
+*priority: soft*
+*answer:*
+
+## Q-020 On Mistral Vibe only, what should happen when a server's header and the one Vibe already holds cannot both fit? Vibe keeps one header whose value is a variable. Example: the profile has X-Key: ${K} and Vibe's entry has Authorization: ${T}. The merge has both, and the roadmap's rule (A11) keeps Authorization, so Vibe's value wins over the profile's. What you would see: apply writes nothing and warns that X-Key is lost, diff says equal, and unapply without --force removes the entry although its credential is another. 'apply --replace' does write X-Key. This conflicts with R03 M5, by which the source's values win. Options: (a) the source wins, as M5 says: when both cannot fit, Hatch drops the target's header, shows it in the plan, and writes the source's; (b) keep the roadmap's rule as a documented limit, which is an exception to M5. Recommended: (a). Needed by the Vibe codec (L5), not yet written. Default if unanswered: (a), if it can be done without changing the frozen plan model; otherwise that cycle stops and asks again.
+*asked: cycle-006*
+*priority: soft*
+*answer:*
+
+## Q-021 May Hatch drop a key literally spelled with a dot, such as "oauth.foo", with a stated loss, when it rewrites an entry of a local (stdio) server on a host that has an 'oauth' table? Hatch names settings by dotted path, so it cannot tell this key from 'foo' nested in 'oauth', and writing the nested one back as a literal key was a bug found in review. This is an exception to R03 D6 and A2, which say every key of a host survives on that host. The code of cycle 006 already behaves as in (a), and guard G1 allows it. No host is known to use such a key; "a.b", where 'a' is no table of the host, still survives. Options: (a) accept it as a documented limit, and say so in D6 and A2; (b) keep such keys apart in the bag, which needs rework of the shared codec code and changes how every codec names bag keys. Recommended: (a), the case is not known to exist and nothing is lost in silence. This is a hard question because the INTENT asks for one when the work departs from a frozen decision; only the codecs (L5) depend on the answer.
+*asked: cycle-006*
+*priority: hard*
+*answer:*

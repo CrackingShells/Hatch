@@ -81,11 +81,11 @@ def is_typed(name: str, native: Any, layout: Layout) -> bool:
 
 
 class Row(NamedTuple):
-    """One write: the file before, the entries put and removed, the file after.
+    """One change: the file before, the entries put and removed, the file after.
 
     `before` and `after` name data files; `None` is no file. A `put` maps a name
-    to its native value, in `layout`. `meanwhile` happens to the file between
-    its reading and its writing.
+    to its native value, in `layout`. `delete` removes the file itself. `meanwhile`
+    happens to the file between its reading and its writing.
     """
 
     outcome: type
@@ -95,6 +95,7 @@ class Row(NamedTuple):
     remove: tuple[str, ...] = ()
     backup: bool = True
     layout: Layout | None = None
+    delete: bool = False
     meanwhile: Callable[[Path], None] = lambda path: None
 
 
@@ -161,6 +162,17 @@ TOML_TABLES_ROWS = {
         put={"context7": CONTEXT7},
         meanwhile=lambda path: path.write_bytes(FORMATS[2].file("remove")),
     ),
+    "deleted_file_is_backed_up": Row(Written, "before", None, delete=True),
+    "deleted_file_behind_a_link_leaves_the_link": Row(
+        Written, "before", None, delete=True, meanwhile=link
+    ),
+    "file_edited_since_the_reading_is_not_deleted": Row(
+        Failed,
+        "before",
+        "remove",
+        delete=True,
+        meanwhile=lambda path: path.write_bytes(FORMATS[2].file("remove")),
+    ),
 }
 
 OPENCODE_ROWS = {
@@ -210,18 +222,28 @@ def merged(view, row: Row, fmt: Format) -> tuple[Entry[Layout, Any], ...]:
 
 @pytest.fixture
 def backups_at_replace(tmp_path, monkeypatch):
-    """What the backup directory held each time a host file was replaced."""
+    """What the backup directory held each time a host file was replaced or deleted."""
     root = tmp_path / "backups"
     seen = []
-    replace = os.replace
+    replace, unlink = os.replace, os.unlink
 
-    def watched(source, target, **kwargs):
+    def look(target):
         if root not in Path(target).parents:
             files = [path for path in root.rglob("*") if path.is_file()]
             seen.append({path.name: path.read_bytes() for path in files})
+
+    def watched_replace(source, target, **kwargs):
+        look(target)
         return replace(source, target, **kwargs)
 
-    monkeypatch.setattr(os, "replace", watched)
+    def watched_unlink(target, *, dir_fd=None):
+        # With a `dir_fd`, it is the writer that takes its own directory away
+        if dir_fd is None:
+            look(target)
+        return unlink(target, dir_fd=dir_fd)
+
+    monkeypatch.setattr(os, "replace", watched_replace)
+    monkeypatch.setattr(os, "unlink", watched_unlink)
     return seen
 
 
@@ -252,7 +274,9 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
     linked = path.is_symlink()
     mode = stat.S_IMODE(path.stat().st_mode) if before is not None else 0o600
     outcome = view
-    if not isinstance(view, Failed):
+    if row.delete:
+        outcome = batch.remove(path, view.data, backup=row.backup)
+    elif not isinstance(view, Failed):
         outcome = render(view, merged(view, row, fmt))
     if isinstance(outcome, bytes):
         outcome = batch.write(path, outcome, view.data, backup=row.backup)
@@ -270,7 +294,8 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
         return
     assert outcome.path == path
     assert outcome.created is (before is None)
-    assert outcome.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
+    left = path.read_bytes() if row.after else None
+    assert outcome.sha256 == (left and hashlib.sha256(left).hexdigest())
     (held,) = backups_at_replace
     recorded = Batch.model_validate_json(held.pop("batch.json", b"{}"))
     assert recorded.files == (outcome,), "replaced before it was recorded"
@@ -280,7 +305,9 @@ def test_g4_write_safety(fmt, row, tmp_path, backups_at_replace):
         assert outcome.backup is None and not held
 
     # `restore` undoes the whole command, so the first backup is the one to keep
-    again = batch.write(path, b"later", path.read_bytes(), backup=row.backup)
-    assert (again.backup, again.created) == (outcome.backup, outcome.created)
-    assert read_batch(record.id, root=root).files == (again,)
+    again = batch.write(path, b"later", left, backup=row.backup)
+    gone = batch.remove(path, b"later", backup=row.backup)
+    for later in (again, gone):
+        assert (later.backup, later.created) == (outcome.backup, outcome.created)
+    assert read_batch(record.id, root=root).files == (gone,)
     assert outcome.backup is None or outcome.backup.read_bytes() == before

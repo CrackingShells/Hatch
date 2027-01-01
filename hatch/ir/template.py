@@ -11,6 +11,7 @@ reads, `syntax_of` gives the `Syntax` they add up to, and `print_value` and
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
 from hatch.ir.types import DirRef, EnvRef, Frozen, HostId, HostRef, Lit, Part, Value
@@ -186,6 +187,21 @@ BACKSLASH_ESCAPE = RefSyntax(
 )
 
 
+def _directory(text: str, name: Literal["project", "home"]) -> RefSyntax:
+    """A fixed text for a directory, listed before any `${VAR}` that matches it too."""
+    part = DirRef(dir=name)
+    return RefSyntax(
+        re.compile(re.escape(text)),
+        read=lambda match: part,
+        write=lambda written: text if written == part else None,
+    )
+
+
+# The directories as VS Code, Cursor and Augment spell them
+WORKSPACE_FOLDER = _directory("${workspaceFolder}", "project")
+USER_HOME = _directory("${userHome}", "home")
+
+
 def syntax_of(refs: Sequence[RefSyntax]) -> Syntax:
     """The `Syntax` of a field that reads `refs`: it carries what reads back the same.
 
@@ -201,15 +217,19 @@ def syntax_of(refs: Sequence[RefSyntax]) -> Syntax:
         for part in (EnvRef(var="A"), DirRef(dir="project"), DirRef(dir="home"))
         if reads_back(part)
     ]
+    # Reading and planning an entry ask about each of its strings several times
+    memo = lru_cache(maxsize=4096)
     return Syntax(
         env=reads_back(EnvRef(var="A")),
         env_default=reads_back(EnvRef(var="A", default="d")),
         dir_var=lambda name: reads_back(DirRef(dir=name)),
         host_refs=lambda host, expr: reads_back(HostRef(host=host, expr=expr)),
-        var_ok=lambda var: reads_back(EnvRef(var=var)),
-        default_ok=lambda default: reads_back(EnvRef(var="A", default=default)),
-        lit_ok=lambda text: all(
-            reads_back(Lit(text=text), *follower) for follower in [(), *followers]
+        var_ok=memo(lambda var: reads_back(EnvRef(var=var))),
+        default_ok=memo(lambda default: reads_back(EnvRef(var="A", default=default))),
+        lit_ok=memo(
+            lambda text: all(
+                reads_back(Lit(text=text), *follower) for follower in [(), *followers]
+            )
         ),
     )
 

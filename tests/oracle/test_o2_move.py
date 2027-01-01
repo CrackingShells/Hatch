@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 
 from tests.oracle.client import Oracle
 from tests.oracle.universes import carry_tables, moves, specs, universes
+from tests.oracle.wire import carriage_from_wire, universe_from_wire
 
 pytestmark = pytest.mark.oracle
 
@@ -23,43 +24,15 @@ def _projections(draw: st.DrawFn) -> dict[str, Any]:
     }
 
 
-def _universe(case: dict[str, Any]) -> Any:
-    from hatch.ir.move import Universe
-
-    wire = case["universe"]
-    return Universe(
-        concepts=tuple(wire["concepts"]),
-        required=frozenset(wire["required"]),
-        transport=wire["tr"],
-        scope={concept: frozenset(under) for concept, under in wire["scope"].items()},
-    )
-
-
-def _carriage(host: dict[str, Any] | str) -> Any:
-    from hatch.ir.move import IDENTITY, UNSET, Carriage
-
-    if host == "id":
-        return IDENTITY
-
-    # `null` on the wire: no transport, or a value the host drops
-    def unset(value: Any) -> Any:
-        return UNSET if value is None else value
-
-    labels = {value: unset(kept) for value, kept in host["ctr"]}
-    values = {(unset(t), c, v): unset(kept) for t, c, v, kept in host["carry"]}
-    return Carriage(
-        transport=lambda value: labels.get(value, value),
-        concept=lambda transport, concept, value: values.get(
-            (transport, concept, value), value
-        ),
-    )
-
-
 @given(case=_projections())
 def test_o2_projection(oracle: Oracle, case: dict[str, Any]) -> None:
     from hatch.ir.move import blocked, losses, project
 
-    on_host = _universe(case), _carriage(case["host"]), case["spec"]
+    on_host = (
+        universe_from_wire(case["universe"]),
+        carriage_from_wire(case["host"]),
+        case["spec"],
+    )
 
     assert {"spec": project(*on_host)} == oracle("Projection", op="proj", **case)
     assert {"losses": list(losses(*on_host))} == oracle(
@@ -72,7 +45,11 @@ def test_o2_projection(oracle: Oracle, case: dict[str, Any]) -> None:
 def test_o2_lens(oracle: Oracle, case: dict[str, Any]) -> None:
     from hatch.ir.move import put, transfer
 
-    universe, a, b = _universe(case), _carriage(case["a"]), _carriage(case["b"])
+    universe, a, b = (
+        universe_from_wire(case["universe"]),
+        carriage_from_wire(case["a"]),
+        carriage_from_wire(case["b"]),
+    )
     target, source = case["r"], case["l"]
     onto_profile = {key: case[key] for key in ("universe", "a", "r", "l")}
 

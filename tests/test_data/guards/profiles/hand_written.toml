@@ -1,0 +1,12 @@
+# Defaults spelled out, keys in any order
+schema = 1
+
+[servers.fs]
+enabled = true
+args = []
+env = {}
+command = "npx"
+tools = { deny = [], allow = ["b", "a"] }
+timeouts = {}
+oauth = { scopes = [], client_id = "id", enterprise_managed = false }
+extensions = { codex = {}, vscode = { b = 1, a = {} } }

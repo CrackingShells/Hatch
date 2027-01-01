@@ -1,0 +1,39 @@
+schema = 1
+
+[servers.filesystem]
+command = "npx"
+args = [
+    "-y",
+    "@modelcontextprotocol/server-filesystem",
+    "${dir:project}",
+]
+enabled = false
+
+[servers.github]
+protocol = "http"
+url = "https://api.githubcopilot.com/mcp/"
+
+[servers.github.headers]
+Authorization = "Bearer ${GITHUB_TOKEN}"
+
+[servers.github.tools]
+deny = [
+    "delete_repository",
+]
+
+[servers."io.github.acme/search"]
+command = "uvx"
+args = [
+    "acme-search",
+    "--budget=$$5",
+]
+
+[servers."io.github.acme/search".env]
+ACME_TOKEN = "${ACME_TOKEN}"
+LOG_LEVEL = "${LOG_LEVEL:-info}"
+
+[servers."io.github.acme/search".timeouts]
+startup_ms = 20000
+
+[servers."io.github.acme/search".extensions.codex]
+required = true

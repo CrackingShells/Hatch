@@ -56,6 +56,23 @@ class BatchWriter:
         written twice in one batch keeps its first backup, so that restoring
         gives what was there before the command.
         """
+        return self._change(path, data, before, backup)
+
+    def remove(
+        self, path: Path, before: bytes, *, backup: bool = True
+    ) -> Written | Failed:
+        """Take the file at `path` away, under the same rules as `write`.
+
+        `before` is the file as read. Of a link, the file it leads to goes and the
+        link stays, so that restoring puts the file back where it was. A file that
+        this batch created is still recorded as created: restoring leaves none.
+        """
+        return self._change(path, None, before, backup)
+
+    def _change(
+        self, path: Path, data: bytes | None, before: bytes | None, backup: bool
+    ) -> Written | Unchanged | Failed:
+        """`write`, or `remove` when `data` is `None`."""
         target = Path(os.path.realpath(path))
         batch = self._batch
         try:
@@ -83,16 +100,20 @@ class BatchWriter:
             written = Written(
                 path=path,
                 backup=kept,
-                sha256=hashlib.sha256(data).hexdigest(),
+                sha256=None if data is None else hashlib.sha256(data).hexdigest(),
                 created=created,
             )
             others = tuple(file for file in batch.files if file is not first)
             self._record(batch.model_copy(update={"files": (*others, written)}))
-            target.parent.mkdir(parents=True, exist_ok=True)
-            _replace(target, data)
+            if data is None:
+                os.unlink(target)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                _replace(target, data)
         except OSError as error:
             self._undo(batch)
-            return Failed(path=path, reason=f"cannot be written: {error.strerror}")
+            done = "removed" if data is None else "written"
+            return Failed(path=path, reason=f"cannot be {done}: {error.strerror}")
         return written
 
     def close(self) -> Batch | None:

@@ -13,9 +13,9 @@ interludes of U1–U5; `16` on, cycle reports. Each level's merge lists its repo
 - Latest test-suite triage: `10-test_suite_triage_v0.md` (cycle 001, PI frame of Q-001)
 - Latest consolidation: `11-consolidation_u1_v0.md` (cycle 002, U1)
 - Latest PI-review cycle: `16-toolchain_answers_v0.md` (cycle 003, Q-006 to Q-011)
-- Latest level: `17-ir_oracle_copy_guard_v0.md` (cycle 004, L2)
-- Current assessment: U1 (L1) implemented, consolidated and settled in cycles 000 to 003; U2 started:
-  L2 done in cycle 004, L3 is next
+- Latest level: `19-planner_profiles_registry_v0.md` (cycle 006, L4)
+- Current assessment: U1 (L1) implemented, consolidated and settled in cycles 000 to 003; U2 (L2 to L4)
+  implemented in cycles 004 to 006, its consolidation is next
 
 ## Documents
 
@@ -58,3 +58,8 @@ interludes of U1–U5; `16` on, cycle reports. Each level's merge lists its repo
 
 7. `18-core_and_file_layer_v0.md` — the host-independent rules checked against four Lean models, safe
    writes in JSON, JSONC and TOML; what the reviews caught; amendments A11 and A12; Q-018 raised
+
+### L4 — planner, profiles, codec registry (cycle 006, 2027-01-01)
+
+8. `19-planner_profiles_registry_v0.md` — what each command would do, profiles that never store a secret unasked,
+   the frame the twelve codecs plug into; U2's checkpoint; amendments A13 and A14; Q-019 to Q-021 raised

@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/claude_desktop.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/claude_desktop/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a stdio entry with `env`; an entry with `extensionId` (kept, in the bag); a file with `preferences` and `coworkUserFilesPath` around `mcpServers`; a profile entry with `${VAR}` in `env`, which encodes with the value dropped and the loss stated (N10); a remote spec, which encodes to `Inexpressible`.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/claude_desktop.py`: `ROWS`; `tests/test_data/codecs/claude_desktop/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k claude_desktop` (expected: FAIL)
@@ -35,7 +37,7 @@ The rows stay expected-fail until step 3 adds the module; run them with `--runxf
 ## Step 3: Write the codec
 **Goal**: Claude Desktop reads and writes through the IR, and every loss it causes is stated.
 **Implementation Logic**:
-`hatch/codecs/claude_desktop.py`: `build(platform)` returns the codec. `scopes`: user only. `locate(address)`: macOS `~/Library/Application Support/Claude/claude_desktop_config.json`, Windows `%APPDATA%\Claude\claude_desktop_config.json`, per platform (T5); table pointer `mcpServers`; a note that the app must be restarted. `native_name`: unchanged. One `FieldMap` per transport from R05's entry keys, each field with its `Syntax` and its printer and parser from `template`: none: Claude Desktop has no reference syntax, so a value holding a reference is dropped as a stated loss (T7, N10). Transport rule: stdio only; a remote spec is `Inexpressible`. Unknown keys decode into `extensions.claude-desktop` and encode back unchanged (D6, R03 A2). `is_available()` ported verbatim from `ClaudeDesktopStrategy.is_host_available`, per platform (T5).
+`hatch/codecs/claude_desktop.py`: `build(platform)` returns the codec. `scopes`: user only. `locate(address)`: macOS `~/Library/Application Support/Claude/claude_desktop_config.json`, Windows `%APPDATA%\Claude\claude_desktop_config.json`, per platform (T5); table pointer `mcpServers`; a note that the app must be restarted. `native_name`: unchanged. `FIELDS: Fields` maps each transport, as the host shows it, to its ordered `FieldMap`s from R05's entry keys (A14), each field with its `Syntax` and its printer and parser from `template`: none: Claude Desktop has no reference syntax, so a value holding a reference is dropped as a stated loss (T7, N10). Transport rule: stdio only; a remote spec is `Inexpressible`. Unknown keys decode into `extensions.claude-desktop` and encode back unchanged (D6, R03 A2). `is_available()` ported verbatim from `ClaudeDesktopStrategy.is_host_available`, per platform (T5).
 
 Host facts the codec honours: write only `command`, `args`, `env`, and keep `extensionId`.
 

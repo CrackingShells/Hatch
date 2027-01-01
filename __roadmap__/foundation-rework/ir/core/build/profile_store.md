@@ -2,11 +2,11 @@
 
 **Goal**: Profiles are TOML files that load strictly, dump canonically, resolve by name or path, and save from a host by `put ∘ redact` without ever writing a literal secret unasked.
 **Pre-conditions**:
-- [ ] `move` and `value_syntax` done
+- [x] `move` and `value_syntax` done
 **Success Gates**:
-- ⬜ G7 and G8 pass; G9's detection rows pass
-- ⬜ O6 passes locally against `Redaction.model`, and was seen red under each implementation Redaction excludes
-- ⬜ G7, G8 and G9's detection rows were seen red under the injected bugs of R06's table (unsorted mappings, a written default, `allow = []` lost, a lenient loader, a `Bearer` scheme taken for a secret), one at a time; O6 under Redaction's excluded implementations (Progress notes)
+- ✅ G7 and G8 pass; G9's detection rows pass
+- ✅ O6 passes locally against `Redaction.model`, and was seen red under each implementation Redaction excludes
+- ✅ G7, G8 and G9's detection rows were seen red under the injected bugs of R06's table (unsorted mappings, a written default, `allow = []` lost, a lenient loader, a `Bearer` scheme taken for a secret), one at a time; O6 under Redaction's excluded implementations (Progress notes)
 **References**: [R04 §Decisions](../../../../../__reports__/future_direction/04-profile_format_v0.md) — P1–P8, N1–N11; [R04 §Redaction](../../../../../__reports__/future_direction/04-profile_format_v0.md) — RD1–RD5, the invariants and the error model; [R04 worked example](../../../../../__reports__/future_direction/04-profile_format_v0.md); [R08 redaction](../../../../../__design__/profile_format/redaction/) — `Redaction.lean`, `intent.toml` (N9 is a per-key fact, tested here, not proved); [R06 §Guards](../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — G7, G8, G9, O6
 
 ## Step 1: Write G7 and G8 before the code
@@ -36,8 +36,8 @@
 ## Step 4: Resolve profile places
 **Goal**: A bare name resolves in the profiles directory and a path is a profile file, as R04 and R02 say.
 **Implementation Logic**:
-In `hatch/profiles/store.py`: `profiles_dir(flag, env)`: `--profiles-dir`, else `$HATCH_PROFILES_DIR`, else `~/.hatch/profiles` (R02 decision 9); `resolve(text, cwd) -> ProfileRef | ProfilePath | Refusal`: a text with `/` or ending in `.toml` is a path, relative to `-C` when given (N11, P3), else a name checked against `[a-z0-9][a-z0-9_-]{0,63}` with host ids and `all` refused (N1); no search path, no shadowing. `list_profiles(dir)`, `delete`, `rename` manage the directory only. G12 guards this through the engine; confirms here are culled.
-**Deliverables**: `hatch/profiles/store.py`: `profiles_dir`, `resolve`, `list_profiles`, `delete_profile`, `rename_profile`
+In `hatch/profiles/store.py`: `profiles_dir(flag, env)`: `--profiles-dir`, else `$HATCH_PROFILES_DIR`, else `~/.hatch/profiles` (R02 decision 9); `resolve(text, cwd) -> ProfileRef | ProfilePath | Refusal`: a text with `/` or ending in `.toml` is a path, relative to `-C` when given (N11, P3), else a name checked against `[a-z0-9][a-z0-9_-]{0,63}` with host ids and `all` refused (N1); no search path, no shadowing. `list_profiles(dir)` and `rename_profile` manage the directory only. Deleting a profile is `BatchWriter.remove(path, before)` of `hatch/files/batch.py`, which backs the file up and records `Written.sha256 = None`, so there is no `delete_profile` (A14). G12 guards this through the engine; confirms here are culled.
+**Deliverables**: `hatch/profiles/store.py`: `profiles_dir`, `resolve`, `list_profiles`, `rename_profile`; `hatch/files/batch.py`: `BatchWriter.remove`
 **Consistency Checks**: `uv run pytest -q` (expected: PASS)
 **Commit**: `feat(profiles): resolve profile names and paths`
 
@@ -46,7 +46,7 @@ In `hatch/profiles/store.py`: `profiles_dir(flag, env)`: `--profiles-dir`, else 
 **Implementation Logic**:
 `hatch/profiles/redaction.py`: `secret_places(spec)` and `is_literal_secret(value)` per N9 (RD1: per-key facts, the model takes them as given); `derived_name(server, key)` and collision detection; `Secrets(secret, literal, derive)`, the model's secret facts as functions; and `save_concepts(universe, secrets, mode, replace, source_carriage, profile_entry, host_entry)`, the model's `modelSave` on concept → value mappings, which O6 runs. It is `redact`, with the same arguments but `replace`, then `move.put`, or the redacted entry itself with `--replace`.
 
-`save(server, mode, replace, source_carriage, profile_entry, host_entry) -> Saved(spec, notes, losses) | SaveRefused(places)` wraps it for `ServerSpec`s, with N9's facts as `Secrets`. Each env key and each header is its own concept here (RD1), as `transport.env.<KEY>` and `transport.headers.<NAME>`. `save` splits both entries, aligns their headers (`move.align_headers`, A11), calls `save_concepts` on them, and joins the result, all with `move`'s adapter; it has no rule of its own. The carriage of one key is the codec's carriage of a map holding only that key. In both: plain save refuses new literals and names places only, never values (P4); `--redact` replaces only what plain save would refuse with a derived reference; `--keep-secrets` lets new literals in; held literals are not new in any mode (RD3); the profile's references stick in every mode (P5, RD4); `--replace` redacts then copies (RD5). Remove O6's and G9's markers; apply each excluded implementation of Redaction (references not sticking; refusing held literals; `--redact` dropping the secret; plain save writing it; `--redact` rewriting held literals; `--replace` copying unredacted) and record each going red.
+`save(server, mode, replace, source_carriage, profile_entry, host_entry) -> Saved(spec, notes, losses) | SaveRefused(concepts)` wraps it for `ServerSpec`s, with N9's facts as `Secrets`. Each env key and each header is its own concept here (RD1), as `transport.env.<KEY>` and `transport.headers.<NAME>`. `save` splits both entries, aligns their headers (`move.align_headers`, A11), calls `save_concepts` on them, and joins the result, all with `move`'s adapter; it has no rule of its own. The carriage of one key is the codec's carriage of a map holding only that key. In both: plain save refuses new literals and names places only, never values (P4); `--redact` replaces only what plain save would refuse with a derived reference; `--keep-secrets` lets new literals in; held literals are not new in any mode (RD3); the profile's references stick in every mode (P5, RD4); `--replace` redacts then copies (RD5). Remove O6's and G9's markers; apply each excluded implementation of Redaction (references not sticking; refusing held literals; `--redact` dropping the secret; plain save writing it; `--redact` rewriting held literals; `--replace` copying unredacted) and record each going red.
 **Deliverables**: `hatch/profiles/redaction.py`: `secret_places`, `is_literal_secret`, `derived_name`, `Secrets`, `redact`, `save_concepts`, `save`, `Saved`, `SaveRefused`, `SaveMode`
 **Consistency Checks**: `uv run pytest -m oracle tests/oracle/test_o6_redaction.py` and `uv run pytest tests/guards/test_g9_secrets.py` (expected: PASS)
 **Commit**: `feat(profiles): save from hosts without leaking secrets`
