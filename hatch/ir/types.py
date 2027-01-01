@@ -493,12 +493,23 @@ class EntryPlan[S](Frozen):
 
 
 class PlacePlan(Frozen):
-    """What a verb does at one place."""
+    """What a verb does at one place.
+
+    `failed` says why the place could not be read. It then has no entries, which
+    does not mean that it is empty.
+    """
 
     place: Place
     location: Location
     exists: bool
     entries: tuple[EntryPlan, ...]
+    failed: Failed | None = None
+
+    @model_validator(mode="after")
+    def _no_entries_if_failed(self) -> Self:
+        if self.failed is not None and self.entries:
+            raise ValueError("a place that could not be read has no entries")
+        return self
 
 
 Verb = Literal["diff", "apply", "unapply", "add", "remove", "save"]
@@ -519,18 +530,18 @@ class Plan(Frozen):
 
 
 class Written(Frozen):
-    """A file Hatch wrote, as `restore` needs it.
+    """A file Hatch wrote or removed, as `restore` needs it.
 
     `path` is the name Hatch was given, possibly a link; the file itself, written
     or created, is at the path it resolves to.
     `created` says that no file was there before the write, so there was nothing
     to back up. Without it, `backup=None` means that the user wanted none.
-    `sha256` is of the bytes written.
+    `sha256` is of the bytes written, `None` when the file was removed.
     """
 
     path: Path
     backup: Path | None
-    sha256: str
+    sha256: str | None
     created: StrictBool
 
     @model_validator(mode="after")

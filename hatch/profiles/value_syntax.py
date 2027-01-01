@@ -17,7 +17,7 @@ _DEFAULT = re.compile(r"(?:[^$}]|\$[$}])*")
 _EXPR = re.compile(r"(?:[^$}]|\$[$}-])*")
 _ESCAPE = re.compile(r"\$(.)")
 # Python puts one in `argv` for each byte that is not UTF-8; no UTF-8 file can hold it
-_SURROGATE = re.compile(r"[\ud800-\udfff]")
+SURROGATE = re.compile(r"[\ud800-\udfff]")
 
 
 class ValueSyntaxError(Frozen):
@@ -41,7 +41,7 @@ def parse(text: str) -> Value | ValueSyntaxError:
     The empty text is the empty value, which is falsy: test for the error with
     `isinstance`.
     """
-    if surrogate := _SURROGATE.search(text):
+    if surrogate := SURROGATE.search(text):
         return ValueSyntaxError(
             offset=surrogate.start(), reason="a character that is not valid Unicode"
         )

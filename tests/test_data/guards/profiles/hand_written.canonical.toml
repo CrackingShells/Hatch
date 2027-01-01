@@ -1,0 +1,18 @@
+schema = 1
+
+[servers.fs]
+command = "npx"
+
+[servers.fs.tools]
+allow = [
+    "a",
+    "b",
+]
+
+[servers.fs.oauth]
+client_id = "id"
+
+[servers.fs.extensions.vscode]
+b = 1
+
+[servers.fs.extensions.vscode.a]

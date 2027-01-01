@@ -1,0 +1,41 @@
+schema = 1
+
+[servers.B]
+protocol = "auto"
+url = ""
+
+[servers.B.headers]
+Accept = "a"
+X-Trace = "${TRACE:-}"
+accept = "b"
+
+[servers.B.tools]
+auto_approve = "*"
+
+[servers.B.oauth]
+
+[servers.a]
+command = "npx"
+
+[servers.a.env]
+A = "1"
+Z = "2"
+a = "3"
+
+[servers.a.tools]
+allow = []
+
+[servers.a.oauth]
+enterprise_managed = true
+
+[servers.a.extensions.codex]
+price = "$5"
+ratio = 1.0
+trust = true
+
+[servers.a.extensions.codex.kept]
+b = 1
+
+[servers.a.extensions.codex.tools."x.y"]
+mode = "ask"
+rank = 1
