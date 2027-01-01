@@ -34,17 +34,17 @@ RELATIONS = {
     Relation.INEXPRESSIBLE: "inexpressible",
 }
 
-#: A verb and its flag, and the mode it writes in. The model has no `add`: it is `apply`.
-VERBS: list[tuple[str, dict[str, bool], str]] = [
-    ("diff", {}, "merge"),
-    ("apply", {"replace": False}, "merge"),
-    ("apply", {"replace": True}, "exact"),
-    ("add", {}, "merge"),
-    ("unapply", {"force": False}, "merge"),
-    ("unapply", {"force": True}, "merge"),
-    ("remove", {}, "merge"),
-    ("save", {"replace": False}, "merge"),
-    ("save", {"replace": True}, "exact"),
+#: A verb and its flag. The model has no `add`: it is `apply`.
+VERBS: list[tuple[str, dict[str, bool]]] = [
+    ("diff", {}),
+    ("apply", {"replace": False}),
+    ("apply", {"replace": True}),
+    ("add", {}),
+    ("unapply", {"force": False}),
+    ("unapply", {"force": True}),
+    ("remove", {}),
+    ("save", {"replace": False}),
+    ("save", {"replace": True}),
 ]
 
 BROKEN = Undecodable(name="x", raw=0, reason="is not a table")
@@ -77,11 +77,10 @@ def _entries(draw: st.DrawFn) -> dict[str, Any]:
     return case | {"l": left, "r": right}
 
 
-@pytest.mark.xfail(strict=True, reason="O4 before hatch.ir.planner")
 @given(case=_entries())
 def test_o4_relations_and_actions(oracle: Oracle, case: dict[str, Any]) -> None:
     """Each verb is also planned on what it has just put: there a lossy target shows."""
-    from hatch.ir.planner import Target, action, relation
+    from hatch.ir.planner import Target, action, mode_of, relation
 
     target = Target(
         universe=universe_from_wire(case["universe"]),
@@ -92,7 +91,8 @@ def test_o4_relations_and_actions(oracle: Oracle, case: dict[str, Any]) -> None:
     def side(wire: Any) -> Any:
         return BROKEN if wire == "bad" else wire and wire["ok"]
 
-    def check(verb: str, flags: dict[str, bool], mode: str, right: Any) -> Any:
+    def check(verb: str, flags: dict[str, bool], right: Any) -> Any:
+        mode = mode_of(verb, replace=flags.get("replace", False))
         asked = case | {"r": right}
         compared = relation(target, mode, side(case["l"]), side(right))
         assert {"rel": RELATIONS[compared.relation]} == oracle(
@@ -105,10 +105,10 @@ def test_o4_relations_and_actions(oracle: Oracle, case: dict[str, Any]) -> None:
         assert _action_to_wire(done, done.spec) == expected
         return expected
 
-    for verb, flags, mode in VERBS:
-        done = check(verb, flags, mode, case["r"])
+    for verb, flags in VERBS:
+        done = check(verb, flags, case["r"])
         if isinstance(done, dict):
-            check(verb, flags, mode, {"ok": done["put"]})
+            check(verb, flags, {"ok": done["put"]})
 
 
 #: Servers that differ in a value, or hold one the other leaves unset.
@@ -177,17 +177,17 @@ def _key_to_wire(sources: tuple[str, ...]) -> Any:
 
 
 @pytest.mark.xfail(strict=True, reason="O4 before hatch.ir.planner")
-@given(case=_places(), verb_mode=st.sampled_from(VERBS))
+@given(case=_places(), verb_flags=st.sampled_from(VERBS))
 def test_o4_names_and_exit_code(
     oracle: Oracle,
     case: dict[str, Any],
-    verb_mode: tuple[str, dict[str, bool], str],
+    verb_flags: tuple[str, dict[str, bool]],
 ) -> None:
     """A whole place: its names, each planned as the model plans it, and the code."""
     from hatch.ir.planner import Target, exit_code, plan_names, plan_place
 
     left, right, native = case["left"], case["right"], case["native"]
-    verb, flags, mode = verb_mode
+    verb, flags = verb_flags
 
     def native_name(name: str) -> str | Refusal:
         return native[name] or Refusal(reason=f"no entry can be called '{name}'")
@@ -202,6 +202,7 @@ def test_o4_names_and_exit_code(
 
     def expected(name: str, left: Any, right: Any) -> tuple[str, str, bool, Any]:
         sides = {**_PROFILES, "l": left, "r": right}
+        mode = "exact" if flags.get("replace") else "merge"
         rel = oracle("Plan", op="relation", mode=mode, **sides)["rel"]
         done = oracle("Plan", op="action", verb=_verb_to_wire(verb, flags), **sides)
         return name, rel, right is not None, done["action"]
