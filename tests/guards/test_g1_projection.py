@@ -28,6 +28,8 @@ from hatch.ir.move import (
     UNSET,
     blocked,
     concepts_of,
+    losses,
+    spec_from,
     transport_path,
     universe_of,
 )
@@ -38,6 +40,7 @@ from hatch.ir.types import (
     HostId,
     Inexpressible,
     Layout,
+    Lit,
     Refusal,
     ServerSpec,
     Undecodable,
@@ -48,6 +51,11 @@ from tests.test_data.codecs.registry import PROJECT, fixture_rows
 
 TRANSPORT = "transport.kind"
 REQUIRED = universe_of().required
+# What a host may ask for beside another OAuth setting (R05)
+OAUTH_COMPANY = {
+    "oauth.client_id": (Lit(text="id"),),
+    "oauth.enterprise_managed": True,
+}
 
 
 def _row(host: HostId) -> Any:
@@ -114,8 +122,10 @@ def test_g1_generated(host, home):
     @given(spec=specs, layout=st.sampled_from(location.layouts))
     def law(spec: ServerSpec, layout: Layout) -> None:
         encoded = codec.encode("server", spec, layout)
-        _check_law(codec, "server", spec, encoded, layout)
+        stated = _check_law(codec, "server", spec, encoded, layout)
         if isinstance(encoded, Encoded):
+            if layout == location.default_layout:  # a plan knows no layout (A5)
+                _check_plan_sees(codec, spec, stated, layout)
             # Such a key reads back, and is another setting once it is nested
             flattened = [key for key in encoded.native if key.startswith(tables)]
             assert not flattened, "a path into a table is written as one key"
@@ -145,6 +155,7 @@ def _check_law(
     """The stated losses, checked against what the written entry reads back as."""
     stated = [loss.concept for loss in encoded.losses]
     assert len(stated) == len(set(stated)), stated
+    assert _planned_losses(codec, spec) <= set(stated)
     if isinstance(encoded, Inexpressible):
         assert REQUIRED & set(stated), f"no required concept is lost: {stated}"
         # There is no read-back to compare: ask what the plan goes by
@@ -164,3 +175,39 @@ def _check_law(
         lost[path] = before[TRANSPORT]
     assert set(stated) == lost.keys()
     return set(stated)
+
+
+def _planned_losses(codec: Codec[ServerSpec], spec: ServerSpec) -> set[str]:
+    """The losses a plan shows, which come from the host's carriage alone."""
+    before = concepts_of(spec)
+    lost = set(losses(universe_of(spec), codec.carriage, before))
+    if TRANSPORT in lost:
+        shown = codec.carriage.shown(before[TRANSPORT])
+        lost = lost - {TRANSPORT} | {transport_path(before[TRANSPORT], shown)}
+    return lost
+
+
+def _check_plan_sees(
+    codec: Codec[ServerSpec], spec: ServerSpec, stated: set[str], layout: Layout
+) -> None:
+    """The plan misses a stated loss only if other concepts of the server cause it.
+
+    One that stays by itself and beside what it may need depends on its value and
+    the transport, so the carriage must have it (R03, A5). Bag keys are left out:
+    an alias is kept only beside the key that shadows it.
+    """
+    before = concepts_of(spec)
+    bare = {path: value for path, value in before.items() if path in REQUIRED}
+    for path in stated - _planned_losses(codec, spec):
+        if path.startswith("extensions."):
+            continue
+        assert path in before, f"the plan hides {path}"  # the remote protocol
+        alone = bare | {path: before[path]}
+        lost = [
+            {loss.concept for loss in codec.encode("server", it, layout).losses}
+            for it in (
+                spec_from(ServerSpec, alone),
+                spec_from(ServerSpec, OAUTH_COMPANY | alone),
+            )
+        ]
+        assert not all(path in each for each in lost), f"the plan hides {path}"
