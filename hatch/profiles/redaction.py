@@ -74,12 +74,12 @@ class Secrets:
 
 
 class SaveRefused(Frozen):
-    """The places that stop a save; nothing is saved.
+    """The concepts that stop a save; nothing is saved.
 
     `reason` is a full clause, as in `Refusal`.
     """
 
-    places: tuple[ConceptPath, ...]
+    concepts: tuple[ConceptPath, ...]
     reason: str
 
 
@@ -121,7 +121,7 @@ def redact(
                 redacted[concept] = secrets.derive(concept, value)
     if new and mode == SaveMode.PLAIN:
         reason = "the host holds literal secrets that the profile does not"
-        return SaveRefused(places=tuple(new), reason=reason)
+        return SaveRefused(concepts=tuple(new), reason=reason)
     return redacted
 
 
@@ -321,7 +321,7 @@ def _collision(
     for name, sharing in places.items():
         if len(sharing) > 1 and not set(redacted).isdisjoint(sharing):
             reason = f"`${{{name}}}` would stand for the secrets of several places"
-            return SaveRefused(places=tuple(sharing), reason=reason)
+            return SaveRefused(concepts=tuple(sharing), reason=reason)
     return None
 
 

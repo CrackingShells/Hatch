@@ -188,13 +188,13 @@ def test_g9_detection(row: Row) -> None:
 
     if row.redacted:
         assert isinstance(plain, SaveRefused), plain
-        assert set(plain.places) == set(row.redacted)
+        assert set(plain.concepts) == set(row.redacted)
     else:
         assert isinstance(plain, Saved), plain
         assert concepts_of(plain.spec) == held
     if collides:
         assert isinstance(redacted, SaveRefused), redacted
-        assert set(row.redacted) <= set(redacted.places)
+        assert set(row.redacted) <= set(redacted.concepts)
     else:
         assert isinstance(redacted, Saved), redacted
         expected = {place: parse(text) for place, text in row.redacted.items()}
