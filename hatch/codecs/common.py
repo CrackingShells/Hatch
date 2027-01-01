@@ -143,8 +143,8 @@ class EntryRule:
     those the codec handles itself.
 
     `oauth_table` is the table that holds the OAuth fields, for a host where it can
-    be there with nothing set. Without it, such an OAuth block is a stated loss. A
-    transport with no field in the table does not have it.
+    be there with nothing set. Without it, such an OAuth block is a stated loss, as
+    it is under a transport with no field in the table.
 
     `refuse_bag` gives the reason why the host cannot keep a bag value, if any.
     """
@@ -578,7 +578,7 @@ def _write_block(
     if any(field_map.concept in _IN_BLOCK for field_map in plain):
         return True
     table, tables = rule.oauth_table, _tables(own)
-    if table is None or _at(native, tables, table) is not UNSET:
+    if table not in tables or _at(native, tables, table) is not UNSET:
         return False
     _put(native, tables, table, {})
     return True
@@ -687,7 +687,9 @@ def _carry_bag(
     elif key in tables:
         if isinstance(value, Mapping):
             reason = f"'{key}' is a table of settings to this host"
-    elif key in known or any(f.native == key for each in fields.values() for f in each):
+    elif any(f.native == key for each in fields.values() for f in each) or (
+        key == rule.oauth_table and not any(f.concept in _IN_BLOCK for f in own)
+    ):
         reason = f"the host takes '{key}' only with another transport"
     elif _split(key, [*known, *(f.native for f in own)])[0] != _split(key, tables)[0]:
         reason = f"the host has no table for '{key}' in this entry"
