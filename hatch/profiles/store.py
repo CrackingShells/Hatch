@@ -47,10 +47,13 @@ _NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 type _KeyPath = tuple[str | int, ...]
 
 
-def profiles_dir(flag: str | None, env: Mapping[str, str]) -> Path:
+def profiles_dir(flag: str | None, env: Mapping[str, str]) -> Path | Refusal:
     """Where profiles are looked up by name: `--profiles-dir` if given."""
     chosen = flag or env.get("HATCH_PROFILES_DIR") or "~/.hatch/profiles"
-    return Path(chosen).expanduser().absolute()
+    try:
+        return Path(chosen).expanduser().absolute()
+    except RuntimeError:
+        return Refusal(reason=f"the home directory in '{chosen}' cannot be found")
 
 
 def resolve(text: str, cwd: Path) -> ProfileRef | ProfilePath | Refusal:
