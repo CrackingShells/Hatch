@@ -152,6 +152,8 @@ def _written(
     if blocked(universe, carriage, source):
         return None, tuple(losses.values())
     held, stated = _read_back(hold(moved.concepts))
+    if held is not None:  # A host may spell a header its own way
+        held = align_headers(target=held, source=source)
     for loss in stated:
         # A value of the target's own is no loss of the source: it is in `changed`
         of_target = loss.concept in moved.concepts and loss.concept not in source
