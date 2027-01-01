@@ -13,6 +13,7 @@ A host without a codec module has its rows expected to fail. Adding the module,
 and its fixtures, makes them real: no codec leaf edits this file.
 """
 
+import importlib
 import importlib.util
 from typing import Any
 
@@ -23,7 +24,13 @@ from hypothesis import strategies as st
 from hatch.codecs.registry import get_codec, module_name
 from hatch.files.formats import read_file
 from hatch.ir.codec import Codec
-from hatch.ir.move import UNSET, blocked, concepts_of, transport_path, universe_of
+from hatch.ir.move import (
+    UNSET,
+    blocked,
+    concepts_of,
+    transport_path,
+    universe_of,
+)
 from hatch.ir.types import (
     Address,
     Encoded,
@@ -98,12 +105,20 @@ def test_g1_generated(host, home):
 
     bags = {host, HostId.KIRO, HostId.CODEX}  # its own bag often, and foreign ones
     # Most hosts hold few of `server_specs`: a required concept often has a reference
-    specs = holdable_server_specs(sorted(bags)) | server_specs(sorted(bags))
+    keys = _native_keys(host)
+    tables = tuple(key.rpartition(".")[0] + "." for key in keys if "." in key)
+    specs = holdable_server_specs(sorted(bags), {host: keys}) | server_specs(
+        sorted(bags)
+    )
 
     @given(spec=specs, layout=st.sampled_from(location.layouts))
     def law(spec: ServerSpec, layout: Layout) -> None:
         encoded = codec.encode("server", spec, layout)
         _check_law(codec, "server", spec, encoded, layout)
+        if isinstance(encoded, Encoded):
+            # Such a key reads back, and is another setting once it is nested
+            flattened = [key for key in encoded.native if key.startswith(tables)]
+            assert not flattened, "a path into a table is written as one key"
 
     law()
 
@@ -112,6 +127,12 @@ def _codec(host: HostId) -> Codec[ServerSpec]:
     codec = get_codec(host)
     assert not isinstance(codec, Refusal), codec.reason
     return codec
+
+
+def _native_keys(host: HostId) -> set[str]:
+    """The keys of the host's settings, under any transport."""
+    fields = importlib.import_module(f"hatch.codecs.{module_name(host)}").FIELDS
+    return {field_map.native for own in fields.values() for field_map in own}
 
 
 def _check_law(
