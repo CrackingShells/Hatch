@@ -11,8 +11,6 @@ from hatch.ir.move import IDENTITY, concepts_of, universe_of
 from hatch.ir.types import (
     Action,
     Lit,
-    Location,
-    MapAt,
     PlacePlan,
     ProfileRef,
     Refusal,
@@ -21,6 +19,7 @@ from hatch.ir.types import (
     Stdio,
     Undecodable,
 )
+from hatch.profiles.store import locate
 from tests.oracle.client import Oracle
 from tests.oracle.universes import moves
 from tests.oracle.wire import carriage_from_wire, universe_from_wire, value_to_wire
@@ -131,11 +130,6 @@ _PROFILES = {
     "b": "id",
 }
 
-_LAYOUT = MapAt(pointer=("servers",), dialect="profile")
-_LOCATION = Location(
-    path=Path("dev.toml"), format="toml", layouts=(_LAYOUT,), default_layout=_LAYOUT
-)
-
 
 def _server_to_wire(spec: ServerSpec) -> dict[str, Any]:
     return {
@@ -231,6 +225,7 @@ def test_o4_names_and_exit_code(oracle: Oracle, case: dict[str, Any]) -> None:
         source_carriage=IDENTITY,
         target_carriage=IDENTITY,
     )
+    profile = ProfileRef(name="dev")
 
     def native_name(name: str) -> str | Refusal:
         return native[name] or Refusal(reason=f"no entry can be called '{name}'")
@@ -247,8 +242,8 @@ def test_o4_names_and_exit_code(oracle: Oracle, case: dict[str, Any]) -> None:
     for verb, flags in VERBS:
         planned, refusals = plan_place(
             verb,
-            place=ProfileRef(name="dev"),
-            location=_LOCATION,
+            place=profile,
+            location=locate(profile, Path("/profiles")),
             exists=True,
             left=left,
             right=right,
