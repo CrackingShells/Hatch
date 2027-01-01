@@ -565,6 +565,13 @@ def _carry_bag(
             reason = f"'{key}' is a table of settings to this host"
     elif any(f.native == key for others in fields.values() for f in others):
         reason = f"the host takes '{key}' only with another transport"
+    else:
+        # A table this transport lacks, or a field that is none, is not opened
+        opened = _split(key, _tables(own))[0]
+        natives = tuple(f.native for f in own)
+        inside = [natives, *map(_tables, fields.values())]
+        if any(len(_split(key, paths)[0]) > len(opened) for paths in inside):
+            reason = f"the host has no table for '{key}' in this entry"
     return Carried(value) if reason is None else Carried(UNSET, (reason,))
 
 
@@ -634,7 +641,8 @@ def _split(path: str, tables: Sequence[str]) -> tuple[str, str]:
 
     The key may have dots: only the tables of fields are ever opened.
     """
-    table = next((t for t in tables if path.startswith(f"{t}.")), "")
+    inside = (t for t in tables if path.startswith(f"{t}."))
+    table = max(inside, key=len, default="")
     return table, path.removeprefix(f"{table}.") if table else path
 
 
