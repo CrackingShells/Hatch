@@ -23,7 +23,7 @@ from itertools import takewhile
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from hatch.codecs.common import FieldMap, Fields
@@ -47,6 +47,7 @@ from hatch.ir.types import (
     Inexpressible,
     Layout,
     Lit,
+    OAuth,
     Refusal,
     ServerSpec,
     Undecodable,
@@ -152,6 +153,10 @@ def test_g1_generated(host, home):
         )
     )
 
+    oauth_tables = _oauth_tables(codec, fields, location.default_layout)
+
+    # Entries vary in more ways than specs: 100 miss some shadowed names and tables
+    @settings(max_examples=300)
     @given(drawn=natives)
     def native_law(drawn: tuple[Layout, dict[str, Any]]) -> None:
         layout, native = drawn
@@ -167,12 +172,12 @@ def test_g1_generated(host, home):
             key = path.removeprefix(own_bag)
             # `FIELDS` tells nothing of the keys of another layout (A14)
             if layout == location.default_layout:
-                assert _may_lose(codec, fields, spec, native, key), f"{key} is lost"
+                may = _may_lose(codec, fields, spec, native, key, oauth_tables)
+                assert may, f"{key} is lost"
         if layout == location.default_layout:
             own = fields[concepts_of(spec)[TRANSPORT]]
-            for key, value in _shadowed(own, native).items():
-                kept = equal_as_json(_native_at(encoded.native, key), value)
-                assert kept or own_bag + key in lost, f"{key} is dropped in silence"
+            silent = {own_bag + key for key in _dropped(own, native, encoded.native)}
+            assert silent <= lost, "a setting is dropped in silence"
 
     native_law()
 
@@ -211,13 +216,15 @@ def _may_lose(
     spec: ServerSpec,
     native: Mapping[str, Any],
     key: str,
+    oauth_tables: set[str],
 ) -> bool:
     """Whether a host's own entry may lose this bag key when it is written back.
 
     Only in four cases, and the loss is stated:
     - the host keeps no key that it does not know, so Hatch writes none;
-    - the key is a setting under another transport only, or its path leads into a
-      setting, though in the entry it is one key with a dot;
+    - the key is a setting under another transport only, or the table Hatch writes
+      there for an OAuth block with nothing set, or its path leads into a setting,
+      though in the entry it is one key with a dot;
     - a key the host prefers gives the concept its default. The IR has that as
       unset, so the preferred key is not written, and this one alone would be read;
     - the key the host prefers is one that Hatch reads and never writes, as a legacy
@@ -232,39 +239,70 @@ def _may_lose(
     own = fields[transport]
     settings = {f.native for f in own}
     others = {f.native for each in fields.values() for f in each} - settings
-    others |= {path.rpartition(".")[0] for path in others} - {""}
-    others -= {path.rpartition(".")[0] for path in settings}
-    inside = tuple(f"{path}." for path in settings | others)
-    if key in others or key.startswith(inside):
+    tables = {path.rpartition(".")[0] for path in others} - {""}
+    tables -= {path.rpartition(".")[0] for path in settings}
+    inside = tuple(f"{path}." for path in settings | others | tables)
+    if key in others | (tables & oauth_tables) or key.startswith(inside):
         return True
 
     # A map has no default: an empty one sets none of its names
     concept = next((f.concept for f in own if f.native == key and not f.keyed), None)
     return any(
-        f.concept == concept
-        and (read := f.read(_native_at(native, f.native))) is not None
-        and read.value is not UNSET
+        concept in (given := _given(f, native))
+        and _says(spec, concept, given[concept])
         and (concept not in concepts or f.carry("", concepts[concept]).value is UNSET)
         for f in takewhile(lambda f: f.native != key, own)
     )
 
 
-def _shadowed(own: Sequence[FieldMap], native: Mapping[str, Any]) -> dict[str, Any]:
-    """The settings that the host does not use, for one it prefers has the concept.
+def _says(spec: ServerSpec, concept: str, value: Any) -> bool:
+    """Whether the spec has this value, unset being the same as the default."""
+    concepts = concepts_of(spec)
+    same = concepts_of(spec_from(ServerSpec, concepts | {concept: value}))
+    return equal_as_json(same.get(concept, UNSET), concepts.get(concept, UNSET))
 
-    Maps are left out: their names are merged, and may be written under one key.
+
+def _oauth_tables(codec: Codec[ServerSpec], fields: Fields, layout: Layout) -> set[str]:
+    """The tables Hatch writes for an OAuth block with nothing set."""
+    url = (Lit(text="https://x.test/mcp"),)
+    tables = set()
+    for transport in fields.keys() - {"stdio"}:
+        concepts = {TRANSPORT: transport, "transport.url": url, "oauth": OAuth()}
+        encoded = codec.encode("server", spec_from(ServerSpec, concepts), layout)
+        assert isinstance(encoded, Encoded), encoded
+        tables |= {key for key, value in encoded.native.items() if value == {}}
+    return tables
+
+
+def _given(field_map: FieldMap, native: Mapping[str, Any]) -> dict[str, Any]:
+    """The concepts a field reads in an entry, each name of a map being one."""
+    value = _native_at(native, field_map.native)
+    read = None if value is UNSET else field_map.read(value)
+    if read is None or read.value is UNSET:
+        return {}
+    if not field_map.keyed:
+        return {field_map.concept: read.value}
+    return {f"{field_map.concept}.{name}": v for name, v in read.value.items()}
+
+
+def _dropped(
+    own: Sequence[FieldMap], native: Mapping[str, Any], written: Mapping[str, Any]
+) -> set[str]:
+    """The keys with a value the host does not use, and that is not written back.
+
+    The host does not use it when a key that it prefers has the same concept.
     """
-    shadowed: dict[str, Any] = {}
-    taken = set()
+    dropped = set()
+    taken: set[str] = set()
     for field_map in own:
-        value = _native_at(native, field_map.native)
-        read = None if value is UNSET else field_map.read(value)
-        if field_map.keyed or read is None or read.value is UNSET:
-            continue
-        if field_map.concept in taken:
-            shadowed[field_map.native] = value
-        taken.add(field_map.concept)
-    return shadowed
+        given, kept = _given(field_map, native), _given(field_map, written)
+        if any(
+            not equal_as_json(kept.get(path, UNSET), given[path])
+            for path in given.keys() & taken
+        ):
+            dropped.add(field_map.native)
+        taken |= given.keys()
+    return dropped
 
 
 def _native_at(native: Any, path: str) -> Any:

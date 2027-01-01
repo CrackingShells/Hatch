@@ -237,8 +237,8 @@ def native_entries(
     settings = _native_settings(fields[transport])
     aliases = [keys for keys in settings if len(keys) > 1]
     for keys in draw(st.lists(st.sampled_from(settings + aliases * 3), max_size=4)):
-        chosen = st.lists(st.sampled_from(sorted(keys)), min_size=1, unique=True)
-        for path in draw(chosen):
+        some = st.lists(st.sampled_from(sorted(keys)), min_size=1, unique=True)
+        for path in draw(st.just(sorted(keys)) | some):
             _set_native(entry, path, draw(st.sampled_from(keys[path])))
 
     own = {field_map.native for field_map in fields[transport]}
