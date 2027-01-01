@@ -72,10 +72,14 @@ class Read(NamedTuple):
 
     The rest is what the host accepts and the IR has no place for, such as a
     timeout that is no whole number of milliseconds. It keeps the native key.
+
+    With `shadows`, the rest is the concept's own value, in a form the IR cannot
+    hold: a later key for the concept is not read in its place.
     """
 
     value: Any = UNSET
     rest: Any = UNSET
+    shadows: bool = False
 
 
 def _keep(key: str, value: Any) -> Carried:
@@ -84,6 +88,11 @@ def _keep(key: str, value: Any) -> Carried:
 
 def _no_join(native: Any, rest: Any) -> None:
     return None
+
+
+def join_tables(native: Mapping[str, Any], rest: Mapping[str, Any]) -> Any | None:
+    """A `join` for a table: both sets of keys, if they share none."""
+    return None if native.keys() & rest.keys() else {**native, **rest}
 
 
 @dataclass(frozen=True)
@@ -103,7 +112,9 @@ class FieldMap:
 
     Several fields may hold one concept. A value goes to the first that keeps it as
     it is, else to the first that keeps anything. On read, the first that is there
-    wins for a plain concept, and the others stay in the bag; maps are merged.
+    wins, and the others stay in the bag; maps are merged, and the first wins for
+    each name. So list first the key the host itself prefers. A map that is not
+    first needs a `join`, for the names that it alone has are read from it.
     """
 
     native: str
@@ -249,6 +260,7 @@ def text_table(
         read,
         lambda values: {key: spell(value) for key, value in values.items()},
         lambda _, value: carry_text(value),
+        join_tables,
         keyed=True,
     )
 
@@ -297,7 +309,7 @@ def milliseconds(native: str, concept: ConceptPath) -> FieldMap:
     def read(value: Any) -> Read | None:
         if type(value) is float:
             whole_ms = value.is_integer()
-            return Read(int(value)) if whole_ms else Read(rest=value)
+            return Read(int(value)) if whole_ms else Read(rest=value, shadows=True)
         return Read(value) if type(value) is int else None
 
     return FieldMap(native, concept, read, lambda value: value)
@@ -321,7 +333,7 @@ def seconds(native: str, concept: ConceptPath) -> FieldMap:
             ms = round(value * 1000)
             if write(ms) == value:
                 return Read(ms)
-        return Read(rest=value)
+        return Read(rest=value, shadows=True)
 
     def carry_ms(key: str, ms: int) -> Carried:
         if abs(ms) < longest and read(write(ms)) == Read(ms):
@@ -410,6 +422,7 @@ def decode_entry(
 
     concepts: dict[ConceptPath, Any] = {_TRANSPORT: transport}
     bag: dict[str, Any] = {}
+    taken: set[ConceptPath] = set()
     paths = tuple(flat)
     for field_map in own:
         # The OAuth table is no leaf, unless the host takes something else there
@@ -421,17 +434,24 @@ def decode_entry(
             return fail(f"the value of '{field_map.native}' cannot be read")
         if read.rest is not UNSET:
             bag[field_map.native] = read.rest
-        if read.value is UNSET:
-            continue
-        if field_map.keyed:
-            items = {f"{field_map.concept}.{k}": v for k, v in read.value.items()}
-            if items.keys() & concepts.keys():
+        given = _given(field_map, read)
+        shadowed = given.keys() & taken
+        taken |= given.keys()
+        if read.shadows:
+            taken.add(field_map.concept)
+        if shadowed and field_map.keyed:
+            names = {
+                name: value
+                for name, value in read.value.items()
+                if _of(field_map, name) in shadowed
+            }
+            unread = _unread(field_map, names, read.rest)
+            if unread is None:
                 return fail(f"'{field_map.native}' sets a name that another key sets")
-            concepts |= items
-        elif field_map.concept in concepts:
+            bag[field_map.native] = unread
+        elif shadowed:
             bag[field_map.native] = raw
-        else:
-            concepts[field_map.concept] = read.value
+        concepts |= {path: v for path, v in given.items() if path not in shadowed}
     bag |= {path: value for path, value in flat.items() if not rule.owns(path)}
 
     # OAuth fields that are all unset are no block, unless the table is there for them
@@ -512,9 +532,14 @@ def encode_entry(
     written = {f.native: f.write(value) for f, value in plain.items()}
     for key, value in written.items():
         _put(native, tables, key, value)
-    # A bag key where a table can be comes last: it stands only without the table
-    for key in sorted(bag, key=lambda key: key in tables):
-        reason = _put_bag(native, own, written, key, bag[key])
+    held = {f: set(_given(f, Read(value))) for f, value in plain.items()}
+    # A key that another shadows comes after it. One where a table can be comes
+    # last: it stands only without the table
+    order = [f.native for f in own]
+    for key in sorted(
+        bag, key=lambda k: (k in tables, order.index(k) if k in order else -1)
+    ):
+        reason = _put_bag(native, own, written, held, key, bag[key])
         if reason:
             lost[f"{_BAGS}{rule.host}.{key}"] = reason
 
@@ -577,13 +602,8 @@ def _carry_bag(
     if rule.owns(key):
         reason = f"Hatch writes '{key}' itself"
     elif found := _field_at(own, key):
-        read = _read(found, value)
-        back = read is not None and (
-            bool(_ahead(own, found))
-            if read.value is not UNSET
-            else equal_as_json(read.rest, value)
-        )
-        reason = reason if back else f"'{key}' is a setting of the entry to this host"
+        if not _reads_back(own, found, value):
+            reason = f"'{key}' is a setting of the entry to this host"
     elif key in _tables(own):
         if isinstance(value, Mapping):
             reason = f"'{key}' is a table of settings to this host"
@@ -599,29 +619,85 @@ def _carry_bag(
     return Carried(value) if reason is None else Carried(UNSET, (reason,))
 
 
+def _reads_back(own: Sequence[FieldMap], field_map: FieldMap, value: Any) -> bool:
+    """Whether a bag value on a field's key can come back to the bag as it is.
+
+    What the field reads from it can, if a field the host prefers may shadow it.
+    """
+    read = _read(field_map, value)
+    if read is None:
+        return False
+    if read.value is UNSET:
+        return equal_as_json(read.rest, value)
+    shadowed = any(_overlap(f, field_map) for f in own[: own.index(field_map)])
+    if not field_map.keyed:
+        return shadowed
+    unread = _unread(field_map, read.value, read.rest)
+    return shadowed and equal_as_json(unread, value)
+
+
 def _put_bag(
     native: dict[str, Any],
     own: Sequence[FieldMap],
     written: Mapping[str, Any],
+    held: dict[FieldMap, set[ConceptPath]],
     key: str,
     value: Any,
 ) -> str | None:
-    """Write a bag key beside the settings written, or say why it cannot be."""
+    """Write a bag key beside the settings written, or say why it cannot be.
+
+    `held` has the concepts each field of the entry sets; a key that shadows its
+    concept is added.
+    """
     tables = _tables(own)
     if found := _field_at(own, key):
+        read = _read(found, value) or Read()
+        at = own.index(found)
+        before, after = (
+            {path for f in fields for path in held.get(f, ())}
+            for fields in (own[:at], own[at + 1 :])
+        )
+        if not _given(found, read).keys() <= before:
+            return f"the host would read '{key}' as another setting"
+        if read.shadows and found.concept in after:
+            return f"the host would read '{key}' in place of another setting"
         if key in written:
             value = found.join(written[key], value)
             if value is None:
                 return f"another setting of the entry is written as '{key}'"
-        else:
-            read = _read(found, value)
-            plain = read is not None and read.value is not UNSET
-            if plain and not any(f.native in written for f in _ahead(own, found)):
-                return f"the host would read '{key}' as another setting"
+        if read.shadows:
+            held.setdefault(found, set()).add(found.concept)
     elif key in tables and _at(native, key) is not UNSET:
         return f"other settings of the entry are written in '{key}'"
     _put(native, tables, key, value)
     return None
+
+
+def _of(field_map: FieldMap, name: str) -> ConceptPath:
+    return f"{field_map.concept}.{name}"
+
+
+def _given(field_map: FieldMap, read: Read) -> dict[ConceptPath, Any]:
+    """The concepts a field reads, each name of a map being one."""
+    if read.value is UNSET:
+        return {}
+    if field_map.keyed:
+        return {_of(field_map, name): value for name, value in read.value.items()}
+    return {field_map.concept: read.value}
+
+
+def _unread(field_map: FieldMap, names: Mapping[str, Any], rest: Any) -> Any | None:
+    """The native value of a map's shadowed names and its rest, for the bag."""
+    native = field_map.write(names)
+    return native if rest is UNSET else field_map.join(native, rest)
+
+
+def _overlap(one: FieldMap, other: FieldMap) -> bool:
+    """Whether two fields may hold the same concept."""
+    return one.concept == other.concept or any(
+        a.keyed and b.concept.startswith(f"{a.concept}.")
+        for a, b in ((one, other), (other, one))
+    )
 
 
 def _read(field_map: FieldMap, native: Any) -> Read | None:
@@ -633,14 +709,6 @@ def _read(field_map: FieldMap, native: Any) -> Read | None:
 
 def _field_at(own: Sequence[FieldMap], key: str) -> FieldMap | None:
     return next((f for f in own if f.native == key and f.concept != _BLOCK), None)
-
-
-def _ahead(own: Sequence[FieldMap], field_map: FieldMap) -> list[FieldMap]:
-    """The fields the host reads instead of this one when they are there."""
-    if field_map.keyed:
-        return []
-    before = own[: own.index(field_map)]
-    return [f for f in before if f.concept == field_map.concept]
 
 
 @lru_cache(maxsize=256)
