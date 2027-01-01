@@ -14,7 +14,6 @@ back after `encode_entry`. A concept it cannot hold because of another concept
 goes in `refused` of `encode_entry`, never in a `carry`, which sees one value.
 """
 
-import math
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -283,7 +282,7 @@ def flag(native: str, concept: ConceptPath, *, inverted: bool = False) -> FieldM
 
 
 def whole(native: str, concept: ConceptPath) -> FieldMap:
-    """An integer: a port, or a timeout in milliseconds."""
+    """An integer, for a host that takes no other number there, as a port is."""
     return FieldMap(
         native,
         concept,
@@ -292,21 +291,40 @@ def whole(native: str, concept: ConceptPath) -> FieldMap:
     )
 
 
+def milliseconds(native: str, concept: ConceptPath) -> FieldMap:
+    """A timeout the host takes as any number of ms; a fraction stays in the bag."""
+
+    def read(value: Any) -> Read | None:
+        if type(value) is float:
+            whole_ms = value.is_integer()
+            return Read(int(value)) if whole_ms else Read(rest=value)
+        return Read(value) if type(value) is int else None
+
+    return FieldMap(native, concept, read, lambda value: value)
+
+
 def seconds(native: str, concept: ConceptPath) -> FieldMap:
-    """A timeout in seconds; one that is no whole number of ms stays in the bag."""
+    """A timeout in seconds; one that is no whole number of ms stays in the bag.
+
+    So does one so long that a float no longer tells its milliseconds apart.
+    """
+    longest = 2**53
 
     def write(ms: int) -> int | float:
         return ms // 1000 if ms % 1000 == 0 else ms / 1000
 
     def read(value: Any) -> Read | None:
-        if type(value) not in (int, float) or not math.isfinite(value):
+        if type(value) not in (int, float) or value != value:
             return None
-        ms = round(value * 1000)
-        return Read(ms) if write(ms) == value else Read(rest=value)
+        # First, for a huge number cannot be multiplied or rounded
+        if abs(value) < longest // 1000:
+            ms = round(value * 1000)
+            if write(ms) == value:
+                return Read(ms)
+        return Read(rest=value)
 
     def carry_ms(key: str, ms: int) -> Carried:
-        # Beyond this a float no longer tells two integers apart
-        if abs(ms) < 2**53 and read(write(ms)) == Read(ms):
+        if abs(ms) < longest and read(write(ms)) == Read(ms):
             return Carried(ms)
         return Carried(UNSET, ("the host cannot write a timeout this long",))
 
