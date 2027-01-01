@@ -530,18 +530,18 @@ class Plan(Frozen):
 
 
 class Written(Frozen):
-    """A file Hatch wrote, as `restore` needs it.
+    """A file Hatch wrote or removed, as `restore` needs it.
 
     `path` is the name Hatch was given, possibly a link; the file itself, written
     or created, is at the path it resolves to.
     `created` says that no file was there before the write, so there was nothing
     to back up. Without it, `backup=None` means that the user wanted none.
-    `sha256` is of the bytes written.
+    `sha256` is of the bytes written, `None` when the file was removed.
     """
 
     path: Path
     backup: Path | None
-    sha256: str
+    sha256: str | None
     created: StrictBool
 
     @model_validator(mode="after")
