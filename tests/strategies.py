@@ -4,7 +4,7 @@ They lean toward what R03 and R04 name as hard: reference syntax inside
 literals, defaults, empty strings, empty blocks and nulls.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 
 from hypothesis import strategies as st
 
@@ -145,3 +145,75 @@ def server_specs(
             else st.just({})
         ),
     )
+
+
+def holdable_server_specs(
+    hosts: Collection[HostId] = tuple(HostId),
+    natives: Mapping[HostId, Collection[str]] | None = None,
+) -> st.SearchStrategy[ServerSpec]:
+    """Servers most hosts can hold: `server_specs`, where few lose no required concept.
+
+    The command, arguments and URL are mostly plain text, and sometimes a reference
+    or a literal that looks like one. A variable or header may have the one shape
+    that a host with no reference syntax takes: `NAME=${NAME}`, and
+    `Authorization: Bearer ${X}`.
+
+    `natives` gives the keys each host has for its settings, as dotted paths. The
+    host's bag then has some of them, and unknown keys in the tables they are in.
+    """
+    plain = ["npx", "-y", "https://x.test/mcp"]
+    texts = st.sampled_from(
+        [(Lit(text=text),) for text in plain * 7]
+        + [(Lit(text="$X"),), (EnvRef(var="TOKEN"),)]
+    )
+    references = st.sampled_from(["TOKEN", "HOME"]).map(lambda var: EnvRef(var=var))
+    settings = st.fixed_dictionaries(
+        {
+            host: st.dictionaries(_setting_keys(keys), _SETTINGS, max_size=3)
+            for host, keys in (natives or {}).items()
+        }
+    )
+
+    def held(
+        spec: ServerSpec,
+        text: Value,
+        args: list[Value],
+        reference: EnvRef | None,
+        bags: dict[HostId, dict],
+    ) -> ServerSpec:
+        transport = spec.transport
+        if isinstance(transport, Stdio):
+            shaped = {"TOKEN": (reference,)} if reference else {}
+            changes = {"command": text, "args": args, "env": transport.env | shaped}
+        else:
+            bearer = (Lit(text="Bearer "), reference)
+            shaped = {"Authorization": bearer} if reference else {}
+            changes = {"url": text, "headers": transport.headers | shaped}
+        kept = {host: {**spec.extensions.get(host, {}), **bags[host]} for host in bags}
+        # Built again, so that the maps are frozen as in any spec
+        changed = type(transport)(**{**dict(transport), **changes})
+        extensions = {**spec.extensions, **kept}
+        fields = {**dict(spec), "transport": changed, "extensions": extensions}
+        return ServerSpec(**fields)
+
+    return st.builds(
+        held,
+        server_specs(hosts),
+        texts,
+        st.lists(texts, max_size=2),
+        st.none() | references,
+        settings,
+    )
+
+
+# What a setting may hold that the IR cannot, or that only looks like one
+_SETTINGS = bag_values() | st.sampled_from(
+    [100, 0.0005, 1500.5, 1e306, True, "auto", "TOKEN", ["TOKEN"], {"TOKEN": "X"}, {}]
+)
+
+
+def _setting_keys(natives: Collection[str]) -> st.SearchStrategy[str]:
+    tables = {key.rpartition(".")[0] for key in natives} - {""}
+    known = st.sampled_from(sorted({*natives, *tables}))
+    unknown = [f"{table}.unknown" for table in sorted(tables)]
+    return known | st.sampled_from(unknown) if unknown else known

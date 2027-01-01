@@ -8,7 +8,7 @@ can replace some and keep every other byte. It does not check the syntax:
 
 import re
 import tomllib
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, NamedTuple
 
 import tomli_w
@@ -49,6 +49,13 @@ def key_path(key: str) -> tuple[str, ...]:
 
 def dump_key(path: Sequence[str]) -> str:
     return ".".join(tomli_w.dumps({part: 0}).removesuffix(" = 0\n") for part in path)
+
+
+def holds_null(value: Any) -> bool:
+    """Whether a null is in the value, which TOML cannot write."""
+    inner = value.values() if isinstance(value, Mapping) else value
+    nested = isinstance(value, Mapping | list | tuple) and any(map(holds_null, inner))
+    return value is None or nested
 
 
 def dump_inline(value: Any, unit: str | None = None) -> str:

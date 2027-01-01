@@ -186,6 +186,21 @@ BACKSLASH_ESCAPE = RefSyntax(
 )
 
 
+def _directory(text: str, name: Literal["project", "home"]) -> RefSyntax:
+    """A fixed text for a directory, listed before any `${VAR}` that matches it too."""
+    part = DirRef(dir=name)
+    return RefSyntax(
+        re.compile(re.escape(text)),
+        read=lambda match: part,
+        write=lambda written: text if written == part else None,
+    )
+
+
+# The directories as VS Code, Cursor and Augment spell them
+WORKSPACE_FOLDER = _directory("${workspaceFolder}", "project")
+USER_HOME = _directory("${userHome}", "home")
+
+
 def syntax_of(refs: Sequence[RefSyntax]) -> Syntax:
     """The `Syntax` of a field that reads `refs`: it carries what reads back the same.
 

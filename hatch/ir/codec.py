@@ -49,6 +49,10 @@ class Codec[S](Protocol):
         """The name this host gives an entry called `name`."""
         ...
 
+    def is_entry(self, name: str, native: Any, layout: Layout) -> bool:
+        """Whether a key of the host's server table is a server, for `read_file`."""
+        ...
+
     def decode(self, name: str, native: Any, layout: Layout) -> S | Undecodable:
         """Read a native entry; every key the host defines is kept."""
         ...
