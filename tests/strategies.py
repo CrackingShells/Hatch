@@ -145,3 +145,41 @@ def server_specs(
             else st.just({})
         ),
     )
+
+
+def holdable_server_specs(
+    hosts: Collection[HostId] = tuple(HostId),
+) -> st.SearchStrategy[ServerSpec]:
+    """Servers most hosts can hold: `server_specs`, where few lose no required concept.
+
+    The command, arguments and URL are plain text. A variable or header may have
+    the one shape that a host with no reference syntax takes: `NAME=${NAME}`, and
+    `Authorization: Bearer ${X}`.
+    """
+    plain = st.sampled_from(["npx", "-y", "https://x.test/mcp"]).map(
+        lambda text: (Lit(text=text),)
+    )
+    references = st.sampled_from(["TOKEN", "HOME"]).map(lambda var: EnvRef(var=var))
+
+    def held(
+        spec: ServerSpec, text: Value, args: list[Value], reference: EnvRef | None
+    ) -> ServerSpec:
+        transport = spec.transport
+        if isinstance(transport, Stdio):
+            shaped = {"TOKEN": (reference,)} if reference else {}
+            changes = {"command": text, "args": args, "env": transport.env | shaped}
+        else:
+            bearer = (Lit(text="Bearer "), reference)
+            shaped = {"Authorization": bearer} if reference else {}
+            changes = {"url": text, "headers": transport.headers | shaped}
+        # Built again, so that the maps are frozen as in any spec
+        changed = type(transport)(**{**dict(transport), **changes})
+        return spec.model_copy(update={"transport": changed})
+
+    return st.builds(
+        held,
+        server_specs(hosts),
+        plain,
+        st.lists(plain, max_size=2),
+        st.none() | references,
+    )
