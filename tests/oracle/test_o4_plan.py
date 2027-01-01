@@ -13,6 +13,7 @@ from hatch.ir.types import (
     Lit,
     Location,
     MapAt,
+    PlacePlan,
     ProfileRef,
     Refusal,
     Relation,
@@ -176,64 +177,37 @@ def _key_to_wire(sources: tuple[str, ...]) -> Any:
     return "bad"
 
 
-@pytest.mark.xfail(strict=True, reason="O4 before hatch.ir.planner")
-@given(case=_places(), verb_flags=st.sampled_from(VERBS))
-def test_o4_names_and_exit_code(
+type _Row = tuple[str, str, bool, Any]
+
+
+def _model_rows(
     oracle: Oracle,
     case: dict[str, Any],
-    verb_flags: tuple[str, dict[str, bool]],
-) -> None:
-    """A whole place: its names, each planned as the model plans it, and the code."""
-    from hatch.ir.planner import Target, exit_code, plan_names, plan_place
-
-    left, right, native = case["left"], case["right"], case["native"]
-    verb, flags = verb_flags
-
-    def native_name(name: str) -> str | Refusal:
-        return native[name] or Refusal(reason=f"no entry can be called '{name}'")
-
-    names = oracle("Plan", op="names", native=native, src=[*left], right=[*right])
-    keys, stray = names["keys"], names["stray"]
-    listed = plan_names(left, right, native_name)
-    # In name order (D20), which is not the model's
-    assert list(listed.sources) == sorted(names["names"])
-    assert {n: _key_to_wire(s) for n, s in listed.sources.items()} == keys
-    assert sorted(listed.refused) == sorted(stray)
-
-    def expected(name: str, left: Any, right: Any) -> tuple[str, str, bool, Any]:
-        sides = {**_PROFILES, "l": left, "r": right}
-        mode = "exact" if flags.get("replace") else "merge"
-        rel = oracle("Plan", op="relation", mode=mode, **sides)["rel"]
-        done = oracle("Plan", op="action", verb=_verb_to_wire(verb, flags), **sides)
-        return name, rel, right is not None, done["action"]
-
-    # The model's `diffEntries`
-    rows = [
-        expected(
+    names: dict[str, Any],
+    verb: str,
+    flags: dict[str, bool],
+) -> list[_Row]:
+    """The model's `diffEntries`, in name order, each with the action of the verb."""
+    sides = [
+        (
             name,
-            _side_to_wire(left[key["src"]]) if isinstance(key, dict) else key,
-            _side_to_wire(right.get(name)),
+            _side_to_wire(case["left"][key["src"]]) if isinstance(key, dict) else key,
+            _side_to_wire(case["right"].get(name)),
         )
-        for name, key in keys.items()
-    ] + [expected(name, "bad", None) for name in stray]
+        for name, key in names["keys"].items()
+    ] + [(name, "bad", None) for name in names["stray"]]
+    mode = "exact" if flags.get("replace") else "merge"
+    rows = []
+    for name, left, right in sorted(sides, key=lambda side: side[0]):
+        entry = {**_PROFILES, "l": left, "r": right}
+        rel = oracle("Plan", op="relation", mode=mode, **entry)["rel"]
+        done = oracle("Plan", op="action", verb=_verb_to_wire(verb, flags), **entry)
+        rows.append((name, rel, right is not None, done["action"]))
+    return rows
 
-    planned, refusals = plan_place(
-        verb,
-        ProfileRef(name="dev"),
-        _LOCATION,
-        True,
-        left,
-        right,
-        Target(
-            universe=universe_of(*_SERVERS),
-            source_carriage=IDENTITY,
-            target_carriage=IDENTITY,
-        ),
-        native_name,
-        lambda name, spec: (spec, ()),
-        **flags,
-    )
-    assert [
+
+def _rows(plan: PlacePlan) -> list[_Row]:
+    return [
         (
             entry.name,
             RELATIONS[entry.relation],
@@ -242,11 +216,54 @@ def test_o4_names_and_exit_code(
                 entry.action, entry.action.spec and _server_to_wire(entry.action.spec)
             ),
         )
-        for entry in planned.entries
-    ] == sorted(rows, key=lambda row: row[0])
-    assert sorted(refusal.name for refusal in refusals) == sorted(
-        name for name in left if name in stray or keys[native[name]] == "bad"
+        for entry in plan.entries
+    ]
+
+
+@given(case=_places())
+def test_o4_names_and_exit_code(oracle: Oracle, case: dict[str, Any]) -> None:
+    """A whole place: its names, each planned as the model plans it, and the code."""
+    from hatch.ir.planner import Target, exit_code, plan_names, plan_place
+
+    left, right, native = case["left"], case["right"], case["native"]
+    target = Target(
+        universe=universe_of(*_SERVERS),
+        source_carriage=IDENTITY,
+        target_carriage=IDENTITY,
     )
-    assert {"code": exit_code([planned])} == oracle(
-        "Plan", op="exitCode", entries=[[rel, present] for _, rel, present, _ in rows]
-    )
+
+    def native_name(name: str) -> str | Refusal:
+        return native[name] or Refusal(reason=f"no entry can be called '{name}'")
+
+    names = oracle("Plan", op="names", native=native, src=[*left], right=[*right])
+    listed = plan_names(left, right, native_name)
+    # In name order (D20), which is not the model's
+    assert list(listed.sources) == sorted(names["names"])
+    assert names["keys"] == {
+        name: _key_to_wire(sources) for name, sources in listed.sources.items()
+    }
+    assert sorted(listed.refused) == sorted(names["stray"])
+
+    for verb, flags in VERBS:
+        planned, refusals = plan_place(
+            verb,
+            ProfileRef(name="dev"),
+            _LOCATION,
+            True,
+            left,
+            right,
+            target,
+            native_name,
+            lambda name, spec: (spec, ()),
+            **flags,
+        )
+        rows = _model_rows(oracle, case, names, verb, flags)
+        assert _rows(planned) == rows
+        assert sorted(refusal.name for refusal in refusals) == sorted(
+            name
+            for name in left
+            if name in names["stray"] or names["keys"][native[name]] == "bad"
+        )
+        entries = [[rel, present] for _, rel, present, _ in rows]
+        code = oracle("Plan", op="exitCode", entries=entries)
+        assert {"code": exit_code([planned])} == code

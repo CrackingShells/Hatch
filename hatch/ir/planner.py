@@ -6,7 +6,7 @@ what a host cannot hold does not differ for ever. `relation` and `action` work o
 concept → value mappings, as `hatch.ir.move` does; `plan_entry` joins them to specs.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -30,7 +30,12 @@ from hatch.ir.types import (
     ConceptPath,
     EntryPlan,
     Inexpressible,
+    Location,
+    Place,
+    PlacePlan,
+    Refusal,
     Relation,
+    ServerSpec,
     Undecodable,
     Verb,
     equal_as_json,
@@ -40,10 +45,11 @@ from hatch.ir.types import (
 Mode = Literal["merge", "exact"]
 
 # What the target reads back of an entry written to it, and what writing it loses
-Hold = Callable[[Concepts], tuple[Concepts, tuple[ConceptLoss, ...]] | Inexpressible]
+type ReadBack[E] = tuple[E, tuple[ConceptLoss, ...]] | Inexpressible
+Hold = Callable[[Concepts], ReadBack[Concepts]]
 
 
-def _hold_all(concepts: Concepts) -> tuple[Concepts, tuple[ConceptLoss, ...]]:
+def _hold_all(concepts: Concepts) -> ReadBack[Concepts]:
     return concepts, ()
 
 
@@ -155,7 +161,7 @@ def _written(
 
 
 def _read_back(
-    outcome: tuple[Concepts, tuple[ConceptLoss, ...]] | Inexpressible,
+    outcome: ReadBack[Concepts],
 ) -> tuple[Concepts | None, tuple[ConceptLoss, ...]]:
     if isinstance(outcome, Inexpressible):
         return None, outcome.losses
@@ -176,7 +182,8 @@ def _changed(
     return tuple(
         _path(universe, concept, old, new)
         for concept in universe.concepts
-        if not equal_as_json(
+        if (concept in before or concept in after)
+        and not equal_as_json(
             old := before.get(concept, UNSET), new := after.get(concept, UNSET)
         )
     )
@@ -242,14 +249,21 @@ def plan_entry[S: BaseModel](
     *,
     replace: bool = False,
     force: bool = False,
+    refused: str | None = None,
 ) -> EntryPlan[S]:
-    """Plan one entry of a place; `note` says why a side could not be read."""
-    mode = mode_of(verb, replace=replace)
-    compared = relation(target, mode, _concepts(left), _concepts(right), hold)
+    """Plan one entry of a place; `note` says why a side could not be used.
+
+    `refused` is why the target cannot have the source's entry under this name.
+    """
+    if refused is None:
+        mode = mode_of(verb, replace=replace)
+        compared = relation(target, mode, _concepts(left), _concepts(right), hold)
+    else:
+        compared = Comparison(relation=Relation.INEXPRESSIBLE)
     done = action(
         verb, compared, present=right is not None, replace=replace, force=force
     )
-    broken = [side for side in (left, right) if isinstance(side, Undecodable)]
+    reasons = [side.reason for side in (left, right) if isinstance(side, Undecodable)]
     return EntryPlan[spec_type](
         name=name,
         left=left,
@@ -261,7 +275,7 @@ def plan_entry[S: BaseModel](
             kind=done.kind,
             spec=None if done.spec is None else spec_from(spec_type, done.spec),
         ),
-        note=broken[0].reason if broken else None,
+        note=refused or next(iter(reasons), None),
     )
 
 
@@ -269,3 +283,150 @@ def _concepts(side: BaseModel | None) -> Concepts | Undecodable | None:
     if side is None or isinstance(side, Undecodable):
         return side
     return concepts_of(side)
+
+
+@dataclass(frozen=True)
+class PlanNames:
+    """The names a plan lists.
+
+    `sources` has every name the target holds or would hold, in order, with the
+    source names that become it: none when only the target has it, and several when
+    they collide. `refused` has the source names that the target cannot hold.
+    """
+
+    sources: dict[str, tuple[str, ...]]
+    refused: dict[str, Refusal]
+
+
+def plan_names(
+    left: Iterable[str],
+    right: Iterable[str],
+    native_name: Callable[[str], str | Refusal],
+) -> PlanNames:
+    """List every name of either side once, the source's by what they become."""
+    sources: dict[str, list[str]] = {name: [] for name in right}
+    refused = {}
+    for name in left:
+        native = native_name(name)
+        if isinstance(native, Refusal):
+            refused[name] = native
+        else:
+            sources.setdefault(native, []).append(name)
+    return PlanNames({name: tuple(sources[name]) for name in sorted(sources)}, refused)
+
+
+def plan_place[S: BaseModel](
+    verb: Verb,
+    place: Place,
+    location: Location,
+    exists: bool,
+    left: Mapping[str, S | Undecodable],
+    right: Mapping[str, S | Undecodable],
+    target: Target,
+    native_name: Callable[[str], str | Refusal],
+    hold: Callable[[str, S], ReadBack[S]],
+    *,
+    replace: bool = False,
+    force: bool = False,
+    spec_type: type[S] = ServerSpec,
+) -> tuple[PlacePlan, tuple[Refusal, ...]]:
+    """Plan a verb at one place that was read, its entries in name order.
+
+    `hold(name, spec)` is what the target reads back of `spec` written under `name`,
+    a name of the target's, with what writing it loses. A source name that is
+    refused, or that becomes the same as another, is an entry `!` and a `Refusal`;
+    the others go on. A refused name stays apart from a target entry so called.
+    """
+    names = plan_names(left, right, native_name)
+    refusals = [
+        Refusal(reason=refusal.reason, place=place, name=name)
+        for name, refusal in names.refused.items()
+    ]
+
+    def entry(
+        name: str,
+        source: S | Undecodable | None,
+        held: S | Undecodable | None,
+        refused: str | None = None,
+    ) -> EntryPlan[S]:
+        return plan_entry(
+            spec_type,
+            verb,
+            name,
+            source,
+            held,
+            target,
+            _bound(hold, name, spec_type),
+            replace=replace,
+            force=force,
+            refused=refused,
+        )
+
+    entries = []
+    for name, sources in names.sources.items():
+        held = right.get(name)
+        if len(sources) > 1:
+            listed = ", ".join(f"'{source}'" for source in sources)
+            reason = f"{listed} have one name on the target, '{name}'"
+            refusals += [
+                Refusal(reason=reason, place=place, name=source) for source in sources
+            ]
+            entries.append(entry(name, None, held, reason))
+            continue
+        planned = entry(name, left[sources[0]] if sources else None, held)
+        if sources and sources[0] != name:
+            renamed = ConceptLoss(
+                concept="name", reason=f"the target calls '{sources[0]}' '{name}'"
+            )
+            planned = planned.model_copy(update={"losses": (renamed, *planned.losses)})
+        entries.append(planned)
+    entries += [
+        entry(name, left[name], None, refusal.reason)
+        for name, refusal in names.refused.items()
+    ]
+    return (
+        PlacePlan(
+            place=place,
+            location=location,
+            exists=exists,
+            entries=tuple(sorted(entries, key=lambda entry: entry.name)),
+        ),
+        tuple(refusals),
+    )
+
+
+def _bound[S: BaseModel](
+    hold: Callable[[str, S], ReadBack[S]],
+    name: str,
+    spec_type: type[S],
+) -> Hold:
+    """`hold` of one name, on concepts."""
+
+    def held(concepts: Concepts) -> ReadBack[Concepts]:
+        outcome = hold(name, spec_from(spec_type, concepts))
+        if isinstance(outcome, Inexpressible):
+            return outcome
+        spec, losses = outcome
+        return concepts_of(spec), losses
+
+    return held
+
+
+def exit_code(places: Iterable[PlacePlan]) -> int:
+    """`diff`'s exit code: how the two sides, as sets of entries, relate.
+
+    0 equal, 1 left inside right, 3 right inside left, 4 overlap, 5 disjoint. A name
+    on both sides is an overlap, whatever its content. A place that could not be read
+    counts for nothing here: the caller exits 2.
+    """
+    left = right = both = False
+    for entry in (entry for place in places for entry in place.entries):
+        held = entry.right is not None
+        left |= entry.relation not in (Relation.SAME, Relation.ONLY_RIGHT)
+        right |= held and entry.relation is not Relation.SAME
+        both |= held and entry.relation is not Relation.ONLY_RIGHT
+    if left and right:
+        return 4 if both else 5
+    if left:
+        return 3
+    return 1 if right else 0
