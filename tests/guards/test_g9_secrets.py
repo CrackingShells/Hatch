@@ -10,9 +10,9 @@ from typing import NamedTuple
 
 import pytest
 
-from hatch.ir.move import IDENTITY
-from hatch.ir.types import OAuth, Remote, ServerSpec, Stdio
-from hatch.profiles.value_syntax import parse
+from hatch.ir.move import IDENTITY, Carriage
+from hatch.ir.types import HostId, OAuth, Remote, ServerSpec, Stdio, Value
+from hatch.profiles.value_syntax import parse, render
 
 SERVER = "io.github.acme/search"
 
@@ -205,3 +205,78 @@ def test_g9_detection(row: Row) -> None:
         } | {(place, "kept") for place in row.kept}
     for shown in [o for o in (plain, redacted) if isinstance(o, SaveRefused)]:
         assert "s3cr3t" not in repr(shown) and "0th3r" not in repr(shown)
+
+
+def trimmed(transport: str, concept: str, value: Value) -> Value:
+    """What a host that trims its values shows."""
+    return parse(render(value).strip()) if concept.startswith(ENV) else value
+
+
+TRIMMING = Carriage(transport=lambda transport: transport, concept=trimmed)
+
+
+class SaveRow(NamedTuple):
+    """A save over a profile entry, and all it gives: entry, notes and losses."""
+
+    mode: str
+    profile: ServerSpec
+    entry: ServerSpec
+    saved: ServerSpec
+    notes: tuple[tuple[str, str], ...] = ()
+    losses: tuple[str, ...] = ()
+    replace: bool = False
+    carriage: Carriage = IDENTITY
+
+
+SAVE_ROWS = {
+    "replace_keeps_only_the_references": SaveRow(
+        "plain",
+        profile=stdio(TOKEN="${T}", LOG="info"),
+        entry=stdio(TOKEN="s3cr3t"),
+        saved=stdio(TOKEN="${T}"),
+        notes=((f"{ENV}TOKEN", "kept"),),
+        replace=True,
+    ),
+    "keep_stores_the_literal": SaveRow(
+        "keep",
+        profile=stdio(LOG="info"),
+        entry=stdio(TOKEN="s3cr3t"),
+        saved=stdio(TOKEN="s3cr3t", LOG="info"),
+    ),
+    "literal_the_host_shows_differently_is_held": SaveRow(
+        "plain",
+        profile=stdio(TOKEN=" s3cr3t "),
+        entry=stdio(TOKEN="s3cr3t"),
+        saved=stdio(TOKEN=" s3cr3t "),
+        carriage=TRIMMING,
+    ),
+    "null_in_a_bag_is_a_stated_loss": SaveRow(
+        "plain",
+        profile=stdio(),
+        entry=stdio().model_copy(
+            update={"extensions": {HostId.CODEX: {"a": None, "b": 1}}}
+        ),
+        saved=stdio().model_copy(update={"extensions": {HostId.CODEX: {"b": 1}}}),
+        losses=("extensions.codex.a",),
+    ),
+}
+
+
+@pytest.mark.parametrize("row", SAVE_ROWS.values(), ids=SAVE_ROWS)
+def test_g9_save(row: SaveRow) -> None:
+    """Every option of a save counts, and everything it drops is told."""
+    from hatch.profiles.redaction import Saved, SaveMode, save
+
+    outcome = save(
+        SERVER,
+        mode=SaveMode(row.mode),
+        replace=row.replace,
+        source_carriage=row.carriage,
+        profile_entry=row.profile,
+        host_entry=row.entry,
+    )
+
+    assert isinstance(outcome, Saved), outcome
+    assert outcome.spec == row.saved
+    assert tuple((note.concept, note.kind) for note in outcome.notes) == row.notes
+    assert tuple(loss.concept for loss in outcome.losses) == row.losses
