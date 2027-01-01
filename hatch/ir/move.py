@@ -38,6 +38,13 @@ UNSET = Unset.UNSET
 
 Concepts = Mapping[ConceptPath, Any]
 
+# The concept paths that other modules name too
+TRANSPORT = "transport.kind"
+ENV = "transport.env"
+HEADERS = "transport.headers"
+# What the path of a bag key starts with
+BAGS = "extensions."
+
 
 @dataclass(frozen=True)
 class Universe:
@@ -245,14 +252,12 @@ def put(
     )
 
 
-_TRANSPORT = "transport.kind"
 _PROTOCOL = "transport.protocol"
-_HEADERS = "transport.headers"
 # The maps whose keys are concepts of their own
-_MAPS = ("transport.env", _HEADERS)
+_MAPS = (ENV, HEADERS)
 _STDIO = "stdio"
 _REQUIRED = frozenset(
-    {_TRANSPORT, "transport.command", "transport.args", "transport.url"}
+    {TRANSPORT, "transport.command", "transport.args", "transport.url"}
 )
 
 
@@ -264,7 +269,7 @@ def concepts_of(spec: BaseModel) -> dict[ConceptPath, Any]:
     """
     concepts = dict(_set_fields(spec))
     for host, bag in spec.extensions.items():
-        concepts |= {f"extensions.{host}.{key}": value for key, value in bag.items()}
+        concepts |= {f"{BAGS}{host}.{key}": value for key, value in bag.items()}
     return concepts
 
 
@@ -273,7 +278,7 @@ def _set_fields(model: BaseModel, prefix: str = "") -> Iterator[tuple[str, Any]]
         path, value = prefix + name, getattr(model, name)
         if name == "extensions" or path == _PROTOCOL:
             continue
-        if path == _TRANSPORT:
+        if path == TRANSPORT:
             yield path, getattr(model, "protocol", _STDIO)
         elif path in _MAPS:
             yield from ((f"{path}.{key}", item) for key, item in value.items())
@@ -297,7 +302,7 @@ def spec_from[S: BaseModel](spec_type: type[S], concepts: Concepts) -> S:
         table = fields
         for parent in parents:
             table = table.setdefault(parent, {})
-        if path == _TRANSPORT:
+        if path == TRANSPORT:
             table |= (
                 {"kind": _STDIO}
                 if value == _STDIO
@@ -312,7 +317,7 @@ def spec_from[S: BaseModel](spec_type: type[S], concepts: Concepts) -> S:
 
 def _field_keys(path: ConceptPath) -> list[str]:
     """A path as the keys that lead to its value; the last one may hold dots."""
-    in_map = path.startswith(("extensions.", *(f"{name}." for name in _MAPS)))
+    in_map = path.startswith((BAGS, *(f"{name}." for name in _MAPS)))
     return path.split(".", 2) if in_map else path.split(".")
 
 
@@ -330,10 +335,10 @@ def universe_of(*specs: ServerSpec) -> Universe:
             keys = {key for s in specs for key in getattr(s.transport, name, ())}
             paths = [f"{path}.{key}" for key in sorted(keys)]
         concepts += paths
-        if block == "transport" and path != _TRANSPORT:
+        if block == "transport" and path != TRANSPORT:
             under = frozenset({_STDIO}) if name in Stdio.model_fields else remote
             scope |= dict.fromkeys(paths, under)
-    return Universe(tuple(concepts), _REQUIRED, _TRANSPORT, scope)
+    return Universe(tuple(concepts), _REQUIRED, TRANSPORT, scope)
 
 
 def align_headers(*, target: Concepts, source: Concepts) -> dict[ConceptPath, Any]:
@@ -343,9 +348,7 @@ def align_headers(*, target: Concepts, source: Concepts) -> dict[ConceptPath, An
     it before a move and before comparing two entries. If the target has a header
     in several spellings, the source's own is the one kept.
     """
-    spelling = {
-        path.lower(): path for path in source if path.startswith(f"{_HEADERS}.")
-    }
+    spelling = {path.lower(): path for path in source if path.startswith(f"{HEADERS}.")}
     respelled = {
         path: spelling[path.lower()]
         for path in target
@@ -363,5 +366,5 @@ def transport_path(before: Any, after: Any) -> ConceptPath:
     `UNSET` is a transport that is not there.
     """
     if _STDIO in (before, after) or UNSET in (before, after):
-        return _TRANSPORT
+        return TRANSPORT
     return _PROTOCOL

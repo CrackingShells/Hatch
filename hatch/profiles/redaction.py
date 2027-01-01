@@ -18,6 +18,8 @@ from enum import StrEnum
 from typing import Any, Literal
 
 from hatch.ir.move import (
+    ENV,
+    HEADERS,
     UNSET,
     Carriage,
     Concepts,
@@ -40,7 +42,7 @@ from hatch.ir.types import (
 )
 from hatch.profiles.store import drop_nulls
 
-_ENV, _HEADERS = "transport.env.", "transport.headers."
+_ENV, _HEADERS = f"{ENV}.", f"{HEADERS}."
 _CLIENT_SECRET = "oauth.client_secret"
 # `PASSWORD`, `Authorization` and `Proxy-Authorization` match too
 _SECRET_WORD = re.compile("TOKEN|SECRET|KEY|PASS|AUTH|CREDENTIAL", re.IGNORECASE)
