@@ -8,6 +8,7 @@ Nothing here writes a file: what `dump` gives goes through `BatchWriter`, like
 every other write of a command.
 """
 
+import os
 import re
 import tomllib
 from collections.abc import Iterator, Mapping
@@ -89,9 +90,13 @@ def list_profiles(directory: Path) -> tuple[ProfileRef, ...]:
 def rename_profile(
     directory: Path, old: ProfileRef, new: ProfileRef
 ) -> Path | Refusal | Failed:
-    """Give a profile's file another name, and say where it is now."""
+    """Give a profile's file another name, and say where it is now.
+
+    A file that another program puts at the new name during the call is lost: no
+    portable call renames a file only where there is none.
+    """
     source, target = profile_file(directory, old), profile_file(directory, new)
-    if target.exists():
+    if os.path.lexists(target):
         return Refusal(reason=f"a profile '{new.name}' exists", place=new)
     try:
         return source.rename(target)
