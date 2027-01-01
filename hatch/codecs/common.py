@@ -14,7 +14,7 @@ back after `encode_entry`. A concept it cannot hold because of another concept
 goes in `refused` of `encode_entry`, never in a `carry`, which sees one value.
 """
 
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, NamedTuple
@@ -54,6 +54,8 @@ from hatch.ir.types import (
 )
 
 _BLOCK = "oauth"
+# The concepts inside the block, each with the value that means it is unset
+_IN_BLOCK = {f"{_BLOCK}.{k}": info.default for k, info in OAuth.model_fields.items()}
 _REQUIRED = universe_of().required
 
 
@@ -411,68 +413,83 @@ def decode_entry(
     own = fields[transport]
     tables = _tables(own)
     flat: dict[str, Any] = {}
-    for table, key, value in _leaves(native, tables):
-        path = f"{table}.{key}" if table else key
-        if _split(path, tables) != (table, key):
+    for path, value in _leaves(native, tables):
+        if value is UNSET:
             return fail(f"the key '{path}' has a dot, and reads as another key")
         flat[path] = value
 
-    concepts: dict[ConceptPath, Any] = {TRANSPORT: transport}
-    bag: dict[str, Any] = {}
-    taken: set[ConceptPath] = set()
-    paths = tuple(flat)
-    for field_map in own:
-        if field_map.native not in flat:
-            continue
-        raw = flat.pop(field_map.native)
-        read = _read(field_map, raw)
-        if read is None:
-            return fail(f"the value of '{field_map.native}' cannot be read")
-        if read.rest is not UNSET:
-            bag[field_map.native] = read.rest
-        given = _given(field_map, read)
-        shadowed = given.keys() & taken
-        taken |= given.keys()
-        if read.shadows:
-            taken.add(field_map.concept)
-        if shadowed and field_map.keyed:
-            names = {
-                name: value
-                for name, value in read.value.items()
-                if _of(field_map, name) in shadowed
-            }
-            unread = _unread(field_map, names, read.rest)
-            if unread is None:
-                return fail(f"'{field_map.native}' sets a name that another key sets")
-            bag[field_map.native] = unread
-        elif shadowed:
-            bag[field_map.native] = raw
-        concepts |= {path: v for path, v in given.items() if path not in shadowed}
-    bag |= {path: value for path, value in flat.items() if not rule.owns(path)}
-
-    # OAuth fields that are all unset are no block, unless the table is there for them
-    oauth = {f.native: f.concept for f in own if f.concept.startswith(f"{_BLOCK}.")}
-    unset = OAuth.model_fields
-    if all(
-        concepts[path] == unset[path.split(".")[1]].default
-        for path in oauth.values()
-        if path in concepts
-    ):
-        concepts = {p: v for p, v in concepts.items() if p not in oauth.values()}
-        block = rule.oauth_table
-        inside = [path for path in paths if path.startswith(f"{block}.")]
-        empty = all(path in oauth and path not in bag for path in inside)
-        if block in tables and isinstance(_at(native, block), Mapping) and empty:
-            concepts[_BLOCK] = OAuth()
-    target = "transport.command" if transport == "stdio" else "transport.url"
-    if target not in concepts:
-        keys = " or ".join(f"'{f.native}'" for f in own if f.concept == target)
-        return fail(f"the entry has no {keys}")
+    entry = _read_fields(own, flat)
+    if isinstance(entry, str):
+        return fail(entry)
+    concepts, bag = entry
+    natives = {f.native for f in own}
+    bag |= {k: v for k, v in flat.items() if k not in natives and not rule.owns(k)}
+    concepts = _read_block(own, rule, native, concepts, bag)
     concepts |= {f"{BAGS}{rule.host}.{key}": value for key, value in bag.items()}
     try:
-        return spec_from(ServerSpec, concepts)
+        return spec_from(ServerSpec, {TRANSPORT: transport, **concepts})
     except ValidationError as error:
-        return fail(f"Hatch cannot hold the value of {_invalid_key(own, error)}")
+        return fail(_invalid(own, error))
+
+
+def _read_fields(
+    own: Sequence[FieldMap], flat: Mapping[str, Any]
+) -> tuple[dict[ConceptPath, Any], dict[str, Any]] | str:
+    """What the fields read: the concepts, and what goes to the bag under their keys.
+
+    Or the reason why the host would reject the entry, or the bag could not hold it.
+    """
+    concepts: dict[ConceptPath, Any] = {}
+    bag: dict[str, Any] = {}
+    taken: set[ConceptPath] = set()
+    for field_map in own:
+        key = field_map.native
+        if key not in flat:
+            continue
+        read = _read(field_map, flat[key])
+        if read is None:
+            return f"the value of '{key}' cannot be read"
+        given = _given(field_map, read)
+        shadowed = given.keys() & taken
+        left = read.rest
+        if shadowed and field_map.keyed:
+            names = {n: v for n, v in read.value.items() if _of(field_map, n) in taken}
+            left = _unread(field_map, names, read.rest)
+            if left is None:
+                return f"'{key}' sets a name that another key sets"
+        elif shadowed:
+            left = flat[key]
+        if left is not UNSET:
+            bag[key] = left
+        concepts |= {path: v for path, v in given.items() if path not in shadowed}
+        taken |= given.keys() | ({field_map.concept} if read.shadows else set())
+    return concepts, bag
+
+
+def _read_block(
+    own: Sequence[FieldMap],
+    rule: EntryRule,
+    native: Mapping[str, Any],
+    concepts: Mapping[ConceptPath, Any],
+    bag: Mapping[str, Any],
+) -> dict[ConceptPath, Any]:
+    """The concepts, with an OAuth block only if the entry has one.
+
+    An OAuth field at its default makes none. The table does, if nothing in it says
+    that it is there for something else.
+    """
+    found = {
+        path: value
+        for path, value in concepts.items()
+        if path not in _IN_BLOCK or value != _IN_BLOCK[path]
+    }
+    table, tables = rule.oauth_table, _tables(own)
+    inside = _at(native, tables, table) if table in tables else UNSET
+    if isinstance(inside, Mapping):
+        block = {f.native for f in own if f.concept in _IN_BLOCK} - bag.keys()
+        if all(f"{table}.{key}" in block for key in inside):
+            found[_BLOCK] = OAuth()
+    return found
 
 
 def encode_entry(
@@ -486,7 +503,6 @@ def encode_entry(
     `refused` gives the concepts the host cannot hold beside others of this spec,
     each with the reason.
     """
-    refused = refused or {}
     concepts = concepts_of(spec)
     source = concepts.pop(TRANSPORT)
     transport = rule.shown.get(source, UNSET)
@@ -497,27 +513,11 @@ def encode_entry(
         reason = f"the host shows '{source}' as '{transport}'"
         lost[transport_path(source, transport)] = reason
 
-    plain: dict[FieldMap, Any] = {}
-    bag: dict[str, Any] = {}
-    unheld = transport is UNSET
-    for concept, value in concepts.items():
-        if concept in refused:
-            field_map, kept = None, Carried(UNSET, (refused[concept],))
-        else:
-            field_map, kept = _carry(fields, rule, transport, concept, value)
-        if not equal_as_json(kept.value, value):
-            reason = "; ".join(kept.reasons) or "the host does not keep it as it is"
-            lost[concept] = reason
-        if kept.value is UNSET:
-            unheld = unheld or concept in _REQUIRED
-        elif concept.startswith(BAGS):
-            bag[concept.split(".", 2)[2]] = kept.value
-        elif field_map and field_map.keyed:
-            key = concept.removeprefix(f"{field_map.concept}.")
-            plain.setdefault(field_map, {})[key] = kept.value
-        elif field_map:
-            plain[field_map] = kept.value
-    if unheld:
+    plain, bag, changed = _keep_concepts(
+        fields, rule, transport, concepts, refused or {}
+    )
+    lost |= changed
+    if _REQUIRED & concepts.keys() - {field_map.concept for field_map in plain}:
         return Inexpressible(losses=_losses(lost))
 
     own = fields[transport]
@@ -525,28 +525,109 @@ def encode_entry(
     native: dict[str, Any] = {}
     for key, value in rule.writes.get(transport, {}).items():
         _put(native, tables, key, value)
-    written = {f.native: f.write(value) for f, value in plain.items()}
-    for key, value in written.items():
-        _put(native, tables, key, value)
-    held = {f: set(_given(f, Read(value))) for f, value in plain.items()}
+    for field_map, value in plain.items():
+        _put(native, tables, field_map.native, field_map.write(value))
+    for key, reason in _write_bag(native, own, plain, bag).items():
+        lost[f"{BAGS}{rule.host}.{key}"] = reason
+    if _BLOCK in concepts.keys() - lost.keys():
+        if not _write_block(native, own, rule, plain):
+            lost[_BLOCK] = "the host cannot write an OAuth block with nothing set"
+    return Encoded(native=native, losses=_losses(lost))
+
+
+def _keep_concepts(
+    fields: Fields,
+    rule: EntryRule,
+    transport: Any,
+    concepts: Mapping[ConceptPath, Any],
+    refused: Mapping[ConceptPath, str],
+) -> tuple[dict[FieldMap, Any], dict[str, Any], dict[ConceptPath, str]]:
+    """What the host keeps: the value of each field, and its bag.
+
+    Then the concepts it drops or changes, each with the reason.
+    """
+    plain: dict[FieldMap, Any] = {}
+    bag: dict[str, Any] = {}
+    lost: dict[ConceptPath, str] = {}
+    for concept, value in concepts.items():
+        field_map, kept = _carry(fields, rule, transport, concept, value)
+        if concept in refused:
+            kept = Carried(UNSET, (refused[concept],))
+        if not equal_as_json(kept.value, value):
+            reason = "; ".join(kept.reasons) or "the host does not keep it as it is"
+            lost[concept] = reason
+        if kept.value is UNSET:
+            continue
+        if concept.startswith(BAGS):
+            bag[concept.split(".", 2)[2]] = kept.value
+        elif field_map and field_map.keyed:
+            name = concept.removeprefix(f"{field_map.concept}.")
+            plain.setdefault(field_map, {})[name] = kept.value
+        elif field_map:
+            plain[field_map] = kept.value
+    return plain, bag, lost
+
+
+def _write_block(
+    native: dict[str, Any],
+    own: Sequence[FieldMap],
+    rule: EntryRule,
+    plain: Mapping[FieldMap, Any],
+) -> bool:
+    """Whether the entry has an OAuth block, its table added if no field brings it."""
+    if any(field_map.concept in _IN_BLOCK for field_map in plain):
+        return True
+    table, tables = rule.oauth_table, _tables(own)
+    if table is None or _at(native, tables, table) is not UNSET:
+        return False
+    _put(native, tables, table, {})
+    return True
+
+
+def _write_bag(
+    native: dict[str, Any],
+    own: Sequence[FieldMap],
+    plain: Mapping[FieldMap, Any],
+    bag: Mapping[str, Any],
+) -> dict[str, str]:
+    """Add the bag to an entry that has the settings `plain`.
+
+    Gives the keys that cannot stand beside them, each with the reason.
+    """
+    tables = _tables(own)
+    order = {f.native: at for at, f in enumerate(own)}
+    # The place in `own` of the key that the host takes each concept from
+    first = {
+        path: order[f.native]
+        for f, value in plain.items()
+        for path in _given(f, Read(value))
+    }
+    lost: dict[str, str] = {}
     # A key that another shadows comes after it. One where a table can be comes
     # last: it stands only without the table
-    order = [f.native for f in own]
-    for key in sorted(
-        bag, key=lambda k: (k in tables, order.index(k) if k in order else -1)
-    ):
-        reason = _put_bag(native, own, written, held, key, bag[key])
-        if reason:
-            lost[f"{BAGS}{rule.host}.{key}"] = reason
-
-    if _BLOCK in concepts and _BLOCK not in lost:
-        block = rule.oauth_table
-        if not any(f.concept.startswith(f"{_BLOCK}.") for f in plain):
-            if block is None or _at(native, block) is not UNSET:
-                lost[_BLOCK] = "the host cannot write an OAuth block with nothing set"
-            else:
-                _put(native, tables, block, {})
-    return Encoded(native=native, losses=_losses(lost))
+    for key in sorted(bag, key=lambda key: (key in tables, order.get(key, -1))):
+        value, reason = bag[key], None
+        written = _at(native, tables, key)
+        if key in order:
+            at, field_map = order[key], own[order[key]]
+            read = _read(field_map, value)
+            if any(first.get(path, at) >= at for path in _given(field_map, read)):
+                reason = f"the host would read '{key}' as another setting"
+            elif read.shadows and first.get(field_map.concept, at) > at:
+                reason = f"the host would read '{key}' in place of another setting"
+            elif written is not UNSET:
+                value = field_map.join(written, value)
+                if value is None:
+                    reason = f"another setting of the entry is written as '{key}'"
+            if read.shadows:
+                first.setdefault(field_map.concept, at)
+        elif written is not UNSET:
+            reason = f"other settings of the entry are written in '{key}'"
+        if reason is None:
+            _put(native, tables, key, value)
+        else:
+            lost[key] = reason
+    return lost
 
 
 def _losses(lost: Mapping[ConceptPath, str]) -> tuple[ConceptLoss, ...]:
@@ -594,27 +675,22 @@ def _carry_bag(
     if host != rule.host:
         return Carried(UNSET, (f"only '{host}' has this key",))
     own = fields[transport]
+    tables = _tables(own)
+    # Tables of every transport: one that this transport lacks is not opened
+    known = {table for each in fields.values() for table in _tables(each)}
     reason = rule.refuse_bag(value)
     if rule.owns(key):
         reason = f"Hatch writes '{key}' itself"
-    elif found := _field_at(own, key):
+    elif found := next((f for f in own if f.native == key), None):
         if not _reads_back(own, found, value):
             reason = f"'{key}' is a setting of the entry to this host"
-    elif key in _tables(own):
+    elif key in tables:
         if isinstance(value, Mapping):
             reason = f"'{key}' is a table of settings to this host"
-    elif any(
-        key in _tables(others) or any(f.native == key for f in others)
-        for others in fields.values()
-    ):
+    elif key in known or any(f.native == key for each in fields.values() for f in each):
         reason = f"the host takes '{key}' only with another transport"
-    else:
-        # A table this transport lacks, or a field that is none, is not opened
-        opened = _split(key, _tables(own))[0]
-        natives = tuple(f.native for f in own)
-        inside = [natives, *map(_tables, fields.values())]
-        if any(len(_split(key, paths)[0]) > len(opened) for paths in inside):
-            reason = f"the host has no table for '{key}' in this entry"
+    elif _split(key, [*known, *(f.native for f in own)])[0] != _split(key, tables)[0]:
+        reason = f"the host has no table for '{key}' in this entry"
     return Carried(value) if reason is None else Carried(UNSET, (reason,))
 
 
@@ -633,43 +709,6 @@ def _reads_back(own: Sequence[FieldMap], field_map: FieldMap, value: Any) -> boo
         return shadowed
     unread = _unread(field_map, read.value, read.rest)
     return shadowed and equal_as_json(unread, value)
-
-
-def _put_bag(
-    native: dict[str, Any],
-    own: Sequence[FieldMap],
-    written: Mapping[str, Any],
-    held: dict[FieldMap, set[ConceptPath]],
-    key: str,
-    value: Any,
-) -> str | None:
-    """Write a bag key beside the settings written, or say why it cannot be.
-
-    `held` has the concepts each field of the entry sets; a key that shadows its
-    concept is added.
-    """
-    tables = _tables(own)
-    if found := _field_at(own, key):
-        read = _read(found, value) or Read()
-        at = own.index(found)
-        before, after = (
-            {path for f in fields for path in held.get(f, ())}
-            for fields in (own[:at], own[at + 1 :])
-        )
-        if not _given(found, read).keys() <= before:
-            return f"the host would read '{key}' as another setting"
-        if read.shadows and found.concept in after:
-            return f"the host would read '{key}' in place of another setting"
-        if key in written:
-            value = found.join(written[key], value)
-            if value is None:
-                return f"another setting of the entry is written as '{key}'"
-        if read.shadows:
-            held.setdefault(found, set()).add(found.concept)
-    elif key in tables and _at(native, key) is not UNSET:
-        return f"other settings of the entry are written in '{key}'"
-    _put(native, tables, key, value)
-    return None
 
 
 def _of(field_map: FieldMap, name: str) -> ConceptPath:
@@ -692,11 +731,9 @@ def _unread(field_map: FieldMap, names: Mapping[str, Any], rest: Any) -> Any | N
 
 
 def _overlap(one: FieldMap, other: FieldMap) -> bool:
-    """Whether two fields may hold the same concept."""
-    return one.concept == other.concept or any(
-        a.keyed and b.concept.startswith(f"{a.concept}.")
-        for a, b in ((one, other), (other, one))
-    )
+    """Whether two fields may hold the same concept, such as one header of a map."""
+    a, b = f"{one.concept}.", f"{other.concept}."
+    return a.startswith(b) or b.startswith(a)
 
 
 def _read(field_map: FieldMap, native: Any) -> Read | None:
@@ -706,25 +743,21 @@ def _read(field_map: FieldMap, native: Any) -> Read | None:
     return read._replace(value=UNSET) if empty else read
 
 
-def _field_at(own: Sequence[FieldMap], key: str) -> FieldMap | None:
-    return next((f for f in own if f.native == key), None)
-
-
 @lru_cache(maxsize=256)
-def _tables_of(natives: tuple[str, ...]) -> tuple[str, ...]:
+def _tables_of(natives: tuple[str, ...]) -> frozenset[str]:
     tables = set()
     for native in natives:
         parts = native.split(".")[:-1]
         tables |= {".".join(parts[: i + 1]) for i in range(len(parts))}
-    return tuple(sorted(tables, key=len, reverse=True))
+    return frozenset(tables)
 
 
-def _tables(own: Sequence[FieldMap]) -> tuple[str, ...]:
-    """The paths of the tables that hold fields, the deepest first."""
+def _tables(own: Sequence[FieldMap]) -> frozenset[str]:
+    """The paths of the tables that hold fields."""
     return _tables_of(tuple(f.native for f in own))
 
 
-def _split(path: str, tables: Sequence[str]) -> tuple[str, str]:
+def _split(path: str, tables: Collection[str]) -> tuple[str, str]:
     """The table a path is in, empty for the entry itself, and its key there.
 
     The key may have dots: only the tables of fields are ever opened.
@@ -735,38 +768,59 @@ def _split(path: str, tables: Sequence[str]) -> tuple[str, str]:
 
 
 def _leaves(
-    native: Mapping[str, Any], tables: Sequence[str], table: str = ""
-) -> Iterator[tuple[str, str, Any]]:
-    """Each table, key and value of an entry, the tables of fields opened."""
+    native: Mapping[str, Any], tables: Collection[str], table: str = ""
+) -> Iterator[tuple[str, Any]]:
+    """Each path of an entry and its value, the tables of fields opened.
+
+    `UNSET` for a key with a dot whose path is the one of another key.
+    """
     for key, value in native.items():
         path = f"{table}.{key}" if table else key
-        if "." not in key and path in tables and isinstance(value, Mapping):
+        if _split(path, tables) != (table, key):
+            yield path, UNSET
+        elif path in tables and isinstance(value, Mapping):
             yield from _leaves(value, tables, path)
         else:
-            yield table, key, value
+            yield path, value
 
 
-def _at(native: Any, table: str) -> Any:
-    for key in table.split("."):
+def _steps(path: str, tables: Collection[str]) -> list[str]:
+    """The keys that lead to the value at a path."""
+    table, key = _split(path, tables)
+    return [*table.split("."), key] if table else [key]
+
+
+def _at(native: Any, tables: Collection[str], path: str) -> Any:
+    for key in _steps(path, tables):
         if not isinstance(native, Mapping) or key not in native:
             return UNSET
         native = native[key]
     return native
 
 
-def _put(native: dict[str, Any], tables: Sequence[str], path: str, value: Any) -> None:
-    table, key = _split(path, tables)
-    for name in table.split(".") if table else ():
+def _put(
+    native: dict[str, Any], tables: Collection[str], path: str, value: Any
+) -> None:
+    *parents, key = _steps(path, tables)
+    for name in parents:
         native = native.setdefault(name, {})
     native[key] = value
 
 
-def _invalid_key(own: Sequence[FieldMap], error: ValidationError) -> str:
-    """The native key of the first value the IR refuses, never the value."""
-    loc = [str(name) for name in error.errors(include_input=False)[0]["loc"]]
+def _invalid(own: Sequence[FieldMap], error: ValidationError) -> str:
+    """Why the IR refuses an entry, by the native key of the first error.
+
+    Never the value.
+    """
+    first = error.errors(include_input=False)[0]
+    loc = [str(name) for name in first["loc"]]
     if loc[0] == "extensions":
-        return f"'{loc[2]}'" if len(loc) > 2 else "a key"
-    # pydantic puts the kind of the transport in the path too
-    path = ".".join(loc[:1] + loc[2:] if loc[0] == "transport" else loc)
-    natives = [f.native for f in own if f"{path}.".startswith(f"{f.concept}.")]
-    return f"'{natives[-1]}'" if natives else "a key"
+        natives = loc[2:3]
+    else:
+        # pydantic puts the kind of the transport in the path too
+        path = ".".join(loc[:1] + loc[2:] if loc[0] == "transport" else loc)
+        natives = [f.native for f in own if f"{path}.".startswith(f"{f.concept}.")]
+    keys = [f"'{native}'" for native in natives]
+    if first["type"] == "missing":
+        return f"the entry has no {' or '.join(keys)}"
+    return f"Hatch cannot hold the value of {keys[-1] if keys else 'a key'}"
