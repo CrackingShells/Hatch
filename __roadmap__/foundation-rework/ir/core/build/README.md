@@ -22,9 +22,9 @@ Build the planner, the profile store and the codec registry on the core.
 ```mermaid
 graph TD
     codecs[Host codecs]:::planned
-    codec_registry[Codec registry]:::planned
-    planner[Planner]:::planned
-    profile_store[Profile store]:::planned
+    codec_registry[Codec registry]:::inprogress
+    planner[Planner]:::inprogress
+    profile_store[Profile store]:::inprogress
     classDef done       fill:#166534,color:#bbf7d0
     classDef inprogress fill:#854d0e,color:#fef08a
     classDef planned    fill:#374151,color:#e5e7eb
@@ -36,9 +36,9 @@ graph TD
 | Node | Type | Status |
 |:-----|:-----|:-------|
 | `codecs/` | 📁 Directory | ⬜ Planned |
-| `codec_registry.md` | 📄 Leaf Task | ⬜ Planned |
-| `planner.md` | 📄 Leaf Task | ⬜ Planned |
-| `profile_store.md` | 📄 Leaf Task | ⬜ Planned |
+| `codec_registry.md` | 📄 Leaf Task | 🔄 In Progress |
+| `planner.md` | 📄 Leaf Task | 🔄 In Progress |
+| `profile_store.md` | 📄 Leaf Task | 🔄 In Progress |
 
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |

@@ -20,7 +20,7 @@ Implement the host-independent cornerstones and the file layer, each against its
 ## Status
 ```mermaid
 graph TD
-    build[Planner, profiles, registry]:::planned
+    build[Planner, profiles, registry]:::inprogress
     file_layer[File layer]:::done
     move[Move and losses]:::done
     template[Template values]:::done
@@ -36,7 +36,7 @@ graph TD
 ## Nodes
 | Node | Type | Status |
 |:-----|:-----|:-------|
-| `build/` | 📁 Directory | ⬜ Planned |
+| `build/` | 📁 Directory | 🔄 In Progress |
 | `file_layer.md` | 📄 Leaf Task | ✅ Done |
 | `move.md` | 📄 Leaf Task | ✅ Done |
 | `template.md` | 📄 Leaf Task | ✅ Done |
