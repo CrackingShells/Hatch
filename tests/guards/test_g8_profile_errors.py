@@ -10,8 +10,6 @@ from typing import NamedTuple
 
 import pytest
 
-pytestmark = pytest.mark.xfail(strict=True, reason="G8 before hatch.profiles.store")
-
 SECRET = "sk-123"
 
 

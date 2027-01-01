@@ -32,8 +32,6 @@ from hatch.ir.types import (
 )
 from tests.strategies import CHARACTERS, server_specs
 
-pytestmark = pytest.mark.xfail(strict=True, reason="G7 before hatch.profiles.store")
-
 DATA = Path(__file__).resolve().parents[1] / "test_data" / "guards" / "profiles"
 
 
