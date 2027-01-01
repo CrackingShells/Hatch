@@ -36,7 +36,7 @@ from hatch.ir.types import (
     Stdio,
     Value,
 )
-from hatch.profiles.value_syntax import ValueSyntaxError, parse, render
+from hatch.profiles.value_syntax import SURROGATE, ValueSyntaxError, parse, render
 
 SCHEMA = 1
 _SUFFIX = ".toml"
@@ -161,8 +161,10 @@ def loads(data: bytes, path: Path) -> Profile | ProfileLoadError:
     return ProfileLoadError(path=path, key=None, reason=reason)
 
 
-def dump(profile: Profile) -> bytes:
-    """The canonical bytes of a profile.
+def dump(profile: Profile) -> bytes | Refusal:
+    """The canonical bytes of a profile, or which server TOML cannot hold.
+
+    A JSON host file can hold half a character (`"\\ud800"`), and no UTF-8 file can.
 
     TOML has no null: the keys `drop_nulls` drops are not written. Call it first
     to tell the user which.
@@ -173,7 +175,37 @@ def dump(profile: Profile) -> bytes:
             name: _table(drop_nulls(spec)[0])
             for name, spec in sorted(profile.servers.items())
         }
-    return tomli_w.dumps(document).encode()
+    try:
+        return tomli_w.dumps(document).encode()
+    except UnicodeEncodeError:
+        # Not passed on: the error holds the whole text
+        pass
+    at = _invalid_text(document, ())
+    # Escaped, because a key can be the text at fault
+    name, key = (
+        text.encode(errors="backslashreplace").decode()
+        for text in (str(at[1]), _dotted(at))
+    )
+    return Refusal(
+        reason=f"`{key}` holds a character that is not valid Unicode", name=name
+    )
+
+
+def _invalid_text(value: Any, at: _KeyPath) -> _KeyPath | None:
+    """Where the first text that is not valid Unicode is, a key or a value."""
+    if isinstance(value, str):
+        return at if SURROGATE.search(value) else None
+    if isinstance(value, Mapping):
+        items = value.items()
+    else:
+        items = enumerate(value) if isinstance(value, list) else ()
+    for key, item in items:
+        below = (*at, key)
+        if isinstance(key, str) and SURROGATE.search(key):
+            return below
+        if found := _invalid_text(item, below):
+            return found
+    return None
 
 
 def drop_nulls(spec: ServerSpec) -> tuple[ServerSpec, tuple[ConceptLoss, ...]]:

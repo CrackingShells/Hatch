@@ -22,6 +22,7 @@ from hatch.ir.types import (
     HostId,
     Lit,
     OAuth,
+    Refusal,
     Remote,
     ServerSpec,
     Stdio,
@@ -180,6 +181,27 @@ def test_g7_written_defaults_are_dropped() -> None:
         "timeouts",
         "tools.deny",
     ]
+
+
+@pytest.mark.parametrize(
+    "bag, key",
+    [
+        ({"k": "sk-123\ud800"}, "servers.a.extensions.codex.k"),
+        ({"k": [{"x\ud800": 1}]}, 'servers.a.extensions.codex.k[0]."x\\ud800"'),
+    ],
+    ids=["value", "key"],
+)
+def test_g7_invalid_unicode_is_refused(bag: dict[str, Any], key: str) -> None:
+    """JSON can hold half a character, and TOML cannot: the refusal says only where."""
+    from hatch.profiles.store import Profile, dump
+
+    bad = EDGES["a"].model_copy(update={"extensions": {HostId.CODEX: bag}})
+    refusal = dump(Profile(servers={"B": EDGES["B"], "a": bad}))
+
+    assert isinstance(refusal, Refusal), refusal
+    assert refusal.name == "a" and f"`{key}`" in refusal.reason
+    assert "sk-123" not in repr(refusal)
+    refusal.reason.encode()
 
 
 def test_g7_null_drops_the_innermost_key() -> None:
