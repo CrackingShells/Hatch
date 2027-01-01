@@ -95,7 +95,7 @@ def test_o4_relations_and_actions(oracle: Oracle, case: dict[str, Any]) -> None:
     def check(verb: str, flags: dict[str, bool], right: Any) -> Any:
         mode = mode_of(verb, replace=flags.get("replace", False))
         asked = case | {"r": right}
-        compared = relation(target, mode, side(case["l"]), side(right))
+        compared = relation(target, mode, left=side(case["l"]), right=side(right))
         assert {"rel": RELATIONS[compared.relation]} == oracle(
             "Plan", op="relation", mode=mode, **asked
         )
@@ -236,7 +236,7 @@ def test_o4_names_and_exit_code(oracle: Oracle, case: dict[str, Any]) -> None:
         return native[name] or Refusal(reason=f"no entry can be called '{name}'")
 
     names = oracle("Plan", op="names", native=native, src=[*left], right=[*right])
-    listed = plan_names(left, right, native_name)
+    listed = plan_names(native_name, left=left, right=right)
     # In name order (D20), which is not the model's
     assert list(listed.sources) == sorted(names["names"])
     assert names["keys"] == {
@@ -247,14 +247,14 @@ def test_o4_names_and_exit_code(oracle: Oracle, case: dict[str, Any]) -> None:
     for verb, flags in VERBS:
         planned, refusals = plan_place(
             verb,
-            ProfileRef(name="dev"),
-            _LOCATION,
-            True,
-            left,
-            right,
-            target,
-            native_name,
-            lambda name, spec: (spec, ()),
+            place=ProfileRef(name="dev"),
+            location=_LOCATION,
+            exists=True,
+            left=left,
+            right=right,
+            target=target,
+            native_name=native_name,
+            hold=lambda name, spec: (spec, ()),
             **flags,
         )
         rows = _model_rows(oracle, case, names, verb, flags)

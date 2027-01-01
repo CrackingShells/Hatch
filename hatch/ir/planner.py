@@ -88,9 +88,10 @@ def mode_of(verb: Verb, *, replace: bool = False) -> Mode:
 def relation(
     target: Target,
     mode: Mode,
+    hold: Hold = _hold_all,
+    *,
     left: Concepts | Undecodable | None,
     right: Concepts | Undecodable | None,
-    hold: Hold = _hold_all,
 ) -> Comparison:
     """Compare what the target would hold of `left` with what it holds, `right`.
 
@@ -244,11 +245,11 @@ def plan_entry[S: BaseModel](
     spec_type: type[S],
     verb: Verb,
     name: str,
-    left: S | Undecodable | None,
-    right: S | Undecodable | None,
     target: Target,
     hold: Hold = _hold_all,
     *,
+    left: S | Undecodable | None,
+    right: S | Undecodable | None,
     replace: bool = False,
     force: bool = False,
     refused: str | None = None,
@@ -259,7 +260,9 @@ def plan_entry[S: BaseModel](
     """
     if refused is None:
         mode = mode_of(verb, replace=replace)
-        compared = relation(target, mode, _concepts(left), _concepts(right), hold)
+        compared = relation(
+            target, mode, hold, left=_concepts(left), right=_concepts(right)
+        )
     else:
         compared = Comparison(relation=Relation.INEXPRESSIBLE)
     done = action(
@@ -301,9 +304,10 @@ class PlanNames:
 
 
 def plan_names(
+    native_name: Callable[[str], str | Refusal],
+    *,
     left: Iterable[str],
     right: Iterable[str],
-    native_name: Callable[[str], str | Refusal],
 ) -> PlanNames:
     """List every name of either side once, the source's by what they become."""
     sources: dict[str, list[str]] = {name: [] for name in right}
@@ -319,6 +323,7 @@ def plan_names(
 
 def plan_place[S: BaseModel](
     verb: Verb,
+    *,
     place: Place,
     location: Location,
     exists: bool,
@@ -327,7 +332,6 @@ def plan_place[S: BaseModel](
     target: Target,
     native_name: Callable[[str], str | Refusal],
     hold: Callable[[str, S], ReadBack[S]],
-    *,
     replace: bool = False,
     force: bool = False,
     spec_type: type[S] = ServerSpec,
@@ -343,7 +347,7 @@ def plan_place[S: BaseModel](
     an entry of that name, the plan has one entry `!` and one `·`. Do not key the
     entries by name.
     """
-    names = plan_names(left, right, native_name)
+    names = plan_names(native_name, left=left, right=right)
     refusals = [
         Refusal(reason=refusal.reason, place=place, name=name)
         for name, refusal in names.refused.items()
@@ -359,10 +363,10 @@ def plan_place[S: BaseModel](
             spec_type,
             verb,
             name,
-            source,
-            held,
             target,
             _bound(hold, name, spec_type),
+            left=source,
+            right=held,
             replace=replace,
             force=force,
             refused=refused,
