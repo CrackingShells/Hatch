@@ -8,6 +8,7 @@ Nothing here writes a file: what `dump` gives goes through `BatchWriter`, like
 every other write of a command.
 """
 
+import re
 import tomllib
 from collections.abc import Iterator, Mapping
 from datetime import date, time
@@ -20,11 +21,16 @@ from pydantic import BaseModel, ValidationError
 
 from hatch.files.toml import dump_key
 from hatch.ir.types import (
+    ALL,
     ConceptLoss,
+    Failed,
     Frozen,
     FrozenMap,
     HostId,
     OAuth,
+    ProfilePath,
+    ProfileRef,
+    Refusal,
     Remote,
     ServerSpec,
     Stdio,
@@ -33,9 +39,65 @@ from hatch.ir.types import (
 from hatch.profiles.value_syntax import ValueSyntaxError, parse, render
 
 SCHEMA = 1
+_SUFFIX = ".toml"
+# Lowercase, so that no two names are one file where the file system ignores case
+_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
 # Where a value sits in a file: its keys, and its indexes in arrays
 type _KeyPath = tuple[str | int, ...]
+
+
+def profiles_dir(flag: str | None, env: Mapping[str, str]) -> Path:
+    """Where profiles are looked up by name: `--profiles-dir` if given."""
+    chosen = flag or env.get("HATCH_PROFILES_DIR") or "~/.hatch/profiles"
+    return Path(chosen).expanduser().absolute()
+
+
+def resolve(text: str, cwd: Path) -> ProfileRef | ProfilePath | Refusal:
+    """The profile a text means: a file if it has a `/` or ends in `.toml`, or a name.
+
+    `cwd` is an absolute directory: `-C`, or where the command runs.
+    """
+    if "/" in text or text.endswith(_SUFFIX):
+        return ProfilePath(path=cwd / text)
+    if text == ALL or text in HostId:
+        return Refusal(reason=f"'{text}' names a host, not a profile")
+    if not _NAME.fullmatch(text):
+        return Refusal(
+            reason=f"'{text}' is no profile name: one has up to 64 of a-z, 0-9, '_' "
+            "and '-', and starts with a letter or a digit"
+        )
+    return ProfileRef(name=text)
+
+
+def profile_file(directory: Path, profile: ProfileRef) -> Path:
+    """The file of a profile of the profiles directory, there or not."""
+    return directory / f"{profile.name}{_SUFFIX}"
+
+
+def list_profiles(directory: Path) -> tuple[ProfileRef, ...]:
+    """The profiles of the directory, by name; a file that no name reaches is not one."""
+    found = (
+        resolve(path.stem, directory)
+        for path in sorted(directory.glob(f"*{_SUFFIX}"))
+        if path.is_file()
+    )
+    return tuple(profile for profile in found if isinstance(profile, ProfileRef))
+
+
+def rename_profile(
+    directory: Path, old: ProfileRef, new: ProfileRef
+) -> Path | Refusal | Failed:
+    """Give a profile's file another name, and say where it is now."""
+    source, target = profile_file(directory, old), profile_file(directory, new)
+    if target.exists():
+        return Refusal(reason=f"a profile '{new.name}' exists", place=new)
+    try:
+        return source.rename(target)
+    except FileNotFoundError:
+        return Failed(path=source, reason="does not exist")
+    except OSError as error:
+        return Failed(path=source, reason=f"cannot be renamed: {error.strerror}")
 
 
 class LoadNote(Frozen):
