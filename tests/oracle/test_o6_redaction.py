@@ -71,7 +71,7 @@ def _save(case: dict[str, Any], mode: str, replace: bool) -> dict[str, Any]:
         host_entry=case["entry"],
     )
     if isinstance(outcome, SaveRefused):
-        return {"refused": list(outcome.places)}
+        return {"refused": list(outcome.concepts)}
     return {"saved": outcome.concepts, "notes": list(outcome.notes)}
 
 

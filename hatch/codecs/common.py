@@ -23,6 +23,8 @@ from pydantic import BaseModel, ValidationError
 
 from hatch.files.toml import holds_null
 from hatch.ir.move import (
+    BAGS,
+    TRANSPORT,
     UNSET,
     Carriage,
     concepts_of,
@@ -51,9 +53,7 @@ from hatch.ir.types import (
     equal_as_json,
 )
 
-_TRANSPORT = "transport.kind"
 _BLOCK = "oauth"
-_BAGS = "extensions."
 _REQUIRED = universe_of().required
 
 
@@ -389,7 +389,7 @@ def carriage_of(fields: Fields, rule: EntryRule) -> Carriage:
         return _carry(fields, rule, transport, concept, value)[1].value
 
     def concept_kept(transport: Any, concept: ConceptPath, value: Any) -> Any:
-        ask = kept.__wrapped__ if concept.startswith(_BAGS) else kept
+        ask = kept.__wrapped__ if concept.startswith(BAGS) else kept
         return ask(transport, concept, value)
 
     return Carriage(
@@ -420,7 +420,7 @@ def decode_entry(
             return fail(f"the key '{path}' has a dot, and reads as another key")
         flat[path] = value
 
-    concepts: dict[ConceptPath, Any] = {_TRANSPORT: transport}
+    concepts: dict[ConceptPath, Any] = {TRANSPORT: transport}
     bag: dict[str, Any] = {}
     taken: set[ConceptPath] = set()
     paths = tuple(flat)
@@ -472,7 +472,7 @@ def decode_entry(
     if target not in concepts:
         keys = " or ".join(f"'{f.native}'" for f in own if f.concept == target)
         return fail(f"the entry has no {keys}")
-    concepts |= {f"{_BAGS}{rule.host}.{key}": value for key, value in bag.items()}
+    concepts |= {f"{BAGS}{rule.host}.{key}": value for key, value in bag.items()}
     try:
         return spec_from(ServerSpec, concepts)
     except ValidationError as error:
@@ -492,11 +492,11 @@ def encode_entry(
     """
     refused = refused or {}
     concepts = concepts_of(spec)
-    source = concepts.pop(_TRANSPORT)
+    source = concepts.pop(TRANSPORT)
     transport = rule.shown.get(source, UNSET)
     lost: dict[ConceptPath, str] = {}
     if transport is UNSET:
-        lost[_TRANSPORT] = f"the host has no '{source}' transport"
+        lost[TRANSPORT] = f"the host has no '{source}' transport"
     elif transport != source:
         reason = f"the host shows '{source}' as '{transport}'"
         lost[transport_path(source, transport)] = reason
@@ -514,7 +514,7 @@ def encode_entry(
             lost[concept] = reason
         if kept.value is UNSET:
             unheld = unheld or concept in _REQUIRED
-        elif concept.startswith(_BAGS):
+        elif concept.startswith(BAGS):
             bag[concept.split(".", 2)[2]] = kept.value
         elif field_map and field_map.keyed:
             key = concept.removeprefix(f"{field_map.concept}.")
@@ -541,7 +541,7 @@ def encode_entry(
     ):
         reason = _put_bag(native, own, written, held, key, bag[key])
         if reason:
-            lost[f"{_BAGS}{rule.host}.{key}"] = reason
+            lost[f"{BAGS}{rule.host}.{key}"] = reason
 
     if _BLOCK in concepts and _BLOCK not in lost:
         block = next((f.native for f in own if f.concept == _BLOCK), None)
@@ -567,7 +567,7 @@ def _carry(
     if transport is UNSET:
         return None, Carried(UNSET, ("the host has no such transport",))
     own = fields[transport]
-    if concept.startswith(_BAGS):
+    if concept.startswith(BAGS):
         return None, _carry_bag(fields, rule, transport, concept, value)
     if isinstance(value, BaseModel):  # the block, which its fields bring along
         held = next((f for f in own if f.concept.split(".")[0] == concept), None)

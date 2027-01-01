@@ -28,6 +28,8 @@ from hatch.ir.types import (
     Frozen,
     FrozenMap,
     HostId,
+    Location,
+    MapAt,
     OAuth,
     ProfilePath,
     ProfileRef,
@@ -41,6 +43,7 @@ from hatch.profiles.value_syntax import SURROGATE, ValueSyntaxError, parse, rend
 
 SCHEMA = 1
 _SUFFIX = ".toml"
+_LAYOUT = MapAt(pointer=("servers",), dialect="profile")
 # Lowercase, so that no two names are one file where the file system ignores case
 _NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
@@ -74,9 +77,15 @@ def resolve(text: str, cwd: Path) -> ProfileRef | ProfilePath | Refusal:
     return ProfileRef(name=text)
 
 
-def profile_file(directory: Path, profile: ProfileRef) -> Path:
-    """The file of a profile of the profiles directory, there or not."""
-    return directory / f"{profile.name}{_SUFFIX}"
+def locate(profile: ProfileRef | ProfilePath, directory: Path) -> Location:
+    """The file of a profile, there or not; `directory` is where names are looked up."""
+    if isinstance(profile, ProfilePath):
+        path = profile.path
+    else:
+        path = directory / f"{profile.name}{_SUFFIX}"
+    return Location(
+        path=path, format="toml", layouts=(_LAYOUT,), default_layout=_LAYOUT
+    )
 
 
 def list_profiles(directory: Path) -> tuple[ProfileRef, ...]:
@@ -95,7 +104,7 @@ def rename_profile(
     A file that another program puts at the new name during the call is lost: no
     portable call renames a file only where there is none.
     """
-    source, target = profile_file(directory, old), profile_file(directory, new)
+    source, target = locate(old, directory).path, locate(new, directory).path
     if os.path.lexists(target):
         return Refusal(reason=f"a profile '{new.name}' exists", place=new)
     try:
