@@ -337,7 +337,11 @@ def plan_place[S: BaseModel](
     `hold(name, spec)` is what the target reads back of `spec` written under `name`,
     a name of the target's, with what writing it loses. A source name that is
     refused, or that becomes the same as another, is an entry `!` and a `Refusal`;
-    the others go on. A refused name stays apart from a target entry so called.
+    the others go on.
+
+    A name can be listed twice: when a source name is refused and the target holds
+    an entry of that name, the plan has one entry `!` and one `·`. Do not key the
+    entries by name.
     """
     names = plan_names(left, right, native_name)
     refusals = [
