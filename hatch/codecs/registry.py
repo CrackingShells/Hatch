@@ -1,8 +1,16 @@
 """Finds the codec of a host by naming convention, importing no other.
 
 A codec is a module of this package named after its host (`claude-code` is
-`claude_code`) with `build(platform)`, where `platform` is a `sys.platform`. A
-kind other than `mcp-server` will have a subpackage of its own.
+`claude_code`) with two names:
+
+- `build(platform)` gives the codec, where `platform` is a `sys.platform`.
+  `get_codec` calls it, and it is all that this module reads.
+- `FIELDS: Fields` maps each transport, as the host shows it, to its `FieldMap`s,
+  the key that the host prefers first. A host with two layouts gives the table of
+  its default one. The codec reads, writes and plans by it (`hatch/codecs/common.py`),
+  and guard G1 draws its entries and bag keys from it.
+
+A kind other than `mcp-server` will have a subpackage of its own.
 """
 
 import importlib
