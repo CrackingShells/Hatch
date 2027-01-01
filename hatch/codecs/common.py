@@ -22,6 +22,7 @@ from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ValidationError
 
+from hatch.files.toml import holds_null
 from hatch.ir.move import (
     UNSET,
     Carriage,
@@ -165,9 +166,7 @@ def detect_by(
 
 def refuse_null(value: Any) -> str | None:
     """A `refuse_bag` for a host whose file is TOML, which has no null."""
-    inner = value.values() if isinstance(value, Mapping) else value
-    nested = isinstance(value, Mapping | list | tuple) and any(map(refuse_null, inner))
-    return "a TOML file has no null" if value is None or nested else None
+    return "a TOML file has no null" if holds_null(value) else None
 
 
 def oauth_table(native: str) -> FieldMap:

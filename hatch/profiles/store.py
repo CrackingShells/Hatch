@@ -20,7 +20,7 @@ from typing import Any
 import tomli_w
 from pydantic import BaseModel, ValidationError
 
-from hatch.files.toml import dump_key
+from hatch.files.toml import dump_key, holds_null
 from hatch.ir.types import (
     ALL,
     ConceptLoss,
@@ -227,7 +227,7 @@ def drop_nulls(spec: ServerSpec) -> tuple[ServerSpec, tuple[ConceptLoss, ...]]:
         for key, value in table.items():
             if isinstance(value, Mapping):
                 result[key] = kept(value, (*path, key))
-            elif _holds_null(value):
+            elif holds_null(value):
                 reason = "a profile cannot hold a null"
                 lost.append(ConceptLoss(concept=dump_key((*path, key)), reason=reason))
             else:
@@ -239,12 +239,6 @@ def drop_nulls(spec: ServerSpec) -> tuple[ServerSpec, tuple[ConceptLoss, ...]]:
         return spec, ()
     fields = dict(spec) | {"extensions": bags}
     return ServerSpec.model_validate(fields), tuple(lost)
-
-
-def _holds_null(value: Any) -> bool:
-    if isinstance(value, Mapping):
-        return any(map(_holds_null, value.values()))
-    return value is None or isinstance(value, tuple) and any(map(_holds_null, value))
 
 
 class _Invalid(Exception):
