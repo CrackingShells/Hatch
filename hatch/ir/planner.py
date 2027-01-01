@@ -143,7 +143,7 @@ def _written(
         # The moved entry no longer has these concepts: only the source tells why
         _, stated = _read_back(hold(source))
         reasons = {loss.concept: loss for loss in stated}
-        transport = source[universe.transport]
+        transport = source.get(universe.transport, UNSET)
         for concept in moved.losses:
             path = _path(universe, concept, transport, carriage.shown(transport))
             losses[path] = reasons.get(path) or ConceptLoss(
