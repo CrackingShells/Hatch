@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/copilot.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/copilot/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a wrapped user file; a bare project `.mcp.json`; a `local` and a `stdio` entry (both decode to stdio); an `env` value that is literal text and one written `${NAME}`; `tools`, `timeout`, `oauthClientId`, `oauthScopes` and `auth.redirectPort`; bag keys `oauthPublicClient`, `oauthGrantType` and another `auth.*` key; `tools: ["*"]` (A14).
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/copilot.py`: `ROWS`; `tests/test_data/codecs/copilot/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k copilot` (expected: FAIL)

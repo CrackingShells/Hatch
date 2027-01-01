@@ -33,6 +33,8 @@ These rows each catch a bug in `common.py` that G1's generated rows miss (A14, s
 
 The rows of every codec build literal values with one `lit(text)` helper, which this leaf moves from `tests/guards/test_g7_profile_roundtrip.py` to `tests/strategies.py`; no leaf writes its own (A14).
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/kiro.py`: `ROWS`; `tests/test_data/codecs/kiro/`; `tests/strategies.py`: `lit`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k kiro` (expected: FAIL)

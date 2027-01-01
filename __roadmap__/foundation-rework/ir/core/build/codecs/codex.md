@@ -34,6 +34,8 @@ These rows each catch a bug in `common.py` that G1's generated rows miss (A14, s
 - encode, the bag key is lost: `startup_timeout_sec: 0.0005` beside `startup_ms = 2**53 + 1`; `env_http_headers: {Authorization: "OTHER"}` beside an `Authorization` of `Bearer ${TOKEN}`; `auth: "chatgpt"` beside `enterprise_managed`; `env_vars: [{name: "TOKEN"}]` beside a literal `TOKEN`; `env_http_headers: {}`; `unknown: null`.
 - decode, if `FIELDS` has `bearer_token_env_var` before `http_headers`: both, with `Authorization` in `http_headers` too, round-trip with no loss.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/codex.py`: `ROWS`; `tests/test_data/codecs/codex/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k codex` (expected: FAIL)

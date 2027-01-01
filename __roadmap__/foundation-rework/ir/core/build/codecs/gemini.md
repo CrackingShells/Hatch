@@ -25,7 +25,9 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 ## Step 2: Add the fixture rows
 **Goal**: G1 has real-shaped Gemini CLI rows, written by hand from the companion and PR3.
 **Implementation Logic**:
-`tests/test_data/codecs/gemini.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/gemini/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a settings file with comments and non-MCP keys around `mcpServers`; a legacy `httpUrl` entry (decodes as `url` with `http`); `trust: true` (decodes to `AllTools`); `includeTools` and `excludeTools` together; `timeout` (decodes to `tool_ms`); a `tcp` key in the bag; a nested `oauth` block; a literal containing `$` in an expanded field.
+`tests/test_data/codecs/gemini.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/gemini/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a settings file with comments and non-MCP keys around `mcpServers`; a legacy `httpUrl` entry (decodes as `url` with `http`); an entry with both `httpUrl` and `url`, where neither is lost in silence (A14); `trust: true` (decodes to `AllTools`); `includeTools` and `excludeTools` together; `timeout` (decodes to `tool_ms`); a `tcp` key in the bag; a nested `oauth` block; a literal containing `$` in an expanded field.
+
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
 
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/gemini.py`: `ROWS`; `tests/test_data/codecs/gemini/`

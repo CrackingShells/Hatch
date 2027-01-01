@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/claude_desktop.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/claude_desktop/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a stdio entry with `env`; an entry with `extensionId` (kept, in the bag); a file with `preferences` and `coworkUserFilesPath` around `mcpServers`; a profile entry with `${VAR}` in `env`, which encodes with the value dropped and the loss stated (N10); a remote spec, which encodes to `Inexpressible`.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/claude_desktop.py`: `ROWS`; `tests/test_data/codecs/claude_desktop/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k claude_desktop` (expected: FAIL)

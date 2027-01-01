@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/claude_code.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/claude_code/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a stdio entry with `env` holding `${VAR}` and `${VAR:-default}`; `args` with a default and a literal `$` (R03's limit: no A3 instance for CC `args`, so G1 checks it here); `${CLAUDE_PROJECT_DIR:-.}` reading back as `DirRef(project)` (RD2); a remote entry of each `type` (`http`, `sse`, `ws`) with headers and an `oauth` block whose `scopes` is one space-separated string; a `cwd` key (decoded, and on encode a stated loss); `discoveryCache` on a remote entry; a local-scope entry under `projects["<git root>"]`.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/claude_code.py`: `ROWS`; `tests/test_data/codecs/claude_code/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k claude_code` (expected: FAIL)

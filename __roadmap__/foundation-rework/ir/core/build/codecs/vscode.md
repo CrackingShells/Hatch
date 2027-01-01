@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/vscode.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/vscode/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a JSONC user file with comments, a top-level `inputs` block and a `sandbox` block; a stdio entry with `env` values that are a number and `null`; `${input:x}` and `${env:X}` references; a remote `http` entry with `oauth.enterpriseManaged: true`, and an SSE entry written as `type` plus `transport: sse`; a workspace `.vscode/mcp.json`.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/vscode.py`: `ROWS`; `tests/test_data/codecs/vscode/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k vscode` (expected: FAIL)

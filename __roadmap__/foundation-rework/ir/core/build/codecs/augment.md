@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/augment.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/augment/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a settings file with comments and non-MCP keys; a stdio entry whose arguments need shell quoting (spaces, quotes, `$`); an entry with an inner `name` different from its key (the key wins); a remote `http` and an `sse` entry; a literal holding `${` that needs Augment's escape; the local file.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/augment.py`: `ROWS`; `tests/test_data/codecs/augment/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k augment` (expected: FAIL)

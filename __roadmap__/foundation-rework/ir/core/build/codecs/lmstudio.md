@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/lmstudio.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/lmstudio/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a strict JSON file; a stdio entry with `cwd` and `env`; a remote entry with `headers` and `auth` and no `type` (decodes to `protocol = auto`); `timeout` as PR2 decides; no unknown key; a profile entry with `${VAR}` in `env`, which encodes with the value dropped and the loss stated.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/lmstudio.py`: `ROWS`; `tests/test_data/codecs/lmstudio/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k lmstudio` (expected: FAIL)

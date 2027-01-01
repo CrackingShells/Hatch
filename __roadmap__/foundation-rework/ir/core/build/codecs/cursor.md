@@ -27,6 +27,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 **Implementation Logic**:
 `tests/test_data/codecs/cursor.py` declares `ROWS`; fixture files live in `tests/test_data/codecs/cursor/`, each citing its source in the companion's form. Each row gives the file, the address and layout, and the specs it must decode to, written by hand from R05's entry-keys table, never produced by Hatch. Rows: a stdio entry with `env` and `envFile`; a remote entry as `url` and `headers` with no `type` (decodes to `protocol = auto`); an `auth` block with interpolated values; an unknown key in the bag; the project file.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/cursor.py`: `ROWS`; `tests/test_data/codecs/cursor/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k cursor` (expected: FAIL)

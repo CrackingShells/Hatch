@@ -31,6 +31,8 @@ These rows each catch a bug in `common.py` that G1's generated rows miss (A14, s
 - encode, remote: a `url` that is the home directory (`DirRef`) is written `{env:HOME}`, with its loss stated.
 - encode: bag `command: ["x"]` is lost.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/opencode.py`: `ROWS`; `tests/test_data/codecs/opencode/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k opencode` (expected: FAIL)

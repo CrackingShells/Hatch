@@ -30,6 +30,8 @@ A key two hosts mean the same way, kept in both bags, gets an `observation` repo
 These rows each catch a bug in `common.py` that G1's generated rows miss (A14, seen red on a stand-in codec; a bag key is `extensions.<host>.<key>`, and the encode ones are `Encoding` rows):
 - decode, remote: `auth: {headers: {"X-Key": "v"}}` adds no `oauth` block.
 
+For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
+
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/mistral_vibe.py`: `ROWS`; `tests/test_data/codecs/mistral_vibe/`
 **Consistency Checks**: `uv run pytest --runxfail tests/guards/test_g1_projection.py -k mistral_vibe` (expected: FAIL)
