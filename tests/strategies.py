@@ -259,6 +259,8 @@ _NATIVES: list[Any] = [
     *("", "npx", "a b", "auto", "TOKEN", "$X", "${TOKEN}", "https://x.test/mcp"),
     *([], ["read"], ["read", "write"], ["*"], ["TOKEN"]),
     *({}, {"TOKEN": "X"}, {"TOKEN": "${TOKEN}"}, {"Authorization": "TOKEN"}),
+    # Beside those, maps that share one name of two
+    *(["TOKEN", "OTHER"], {"Authorization": "X", "OTHER": "TOKEN"}),
     {"read": {"limit": 5}},
 ]
 

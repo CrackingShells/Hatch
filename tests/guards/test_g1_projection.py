@@ -18,7 +18,7 @@ and its fixtures, makes them real: no codec leaf edits this file.
 
 import importlib
 import importlib.util
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from itertools import takewhile
 from typing import Any
 
@@ -26,7 +26,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from hatch.codecs.common import Fields
+from hatch.codecs.common import FieldMap, Fields
 from hatch.codecs.registry import get_codec, module_name
 from hatch.files.formats import read_file
 from hatch.ir.codec import Codec
@@ -160,13 +160,19 @@ def test_g1_generated(host, home):
             return
         encoded = codec.encode("server", spec, layout)
         assert isinstance(encoded, Encoded), encoded
-        for path in _check_law(codec, "server", spec, encoded, layout):
-            own_bag = f"{BAG}{host}."
+        own_bag = f"{BAG}{host}."
+        lost = _check_law(codec, "server", spec, encoded, layout)
+        for path in lost:
             assert path.startswith(own_bag), f"{path} is read, and not written back"
             key = path.removeprefix(own_bag)
             # `FIELDS` tells nothing of the keys of another layout (A14)
             if layout == location.default_layout:
                 assert _may_lose(codec, fields, spec, native, key), f"{key} is lost"
+        if layout == location.default_layout:
+            own = fields[concepts_of(spec)[TRANSPORT]]
+            for key, value in _shadowed(own, native).items():
+                kept = equal_as_json(_native_at(encoded.native, key), value)
+                assert kept or own_bag + key in lost, f"{key} is dropped in silence"
 
     native_law()
 
@@ -208,12 +214,14 @@ def _may_lose(
 ) -> bool:
     """Whether a host's own entry may lose this bag key when it is written back.
 
-    Only in three cases, and the loss is stated:
+    Only in four cases, and the loss is stated:
     - the host keeps no key that it does not know, so Hatch writes none;
     - the key is a setting under another transport only, or its path leads into a
       setting, though in the entry it is one key with a dot;
     - a key the host prefers gives the concept its default. The IR has that as
-      unset, so the preferred key is not written, and this one alone would be read.
+      unset, so the preferred key is not written, and this one alone would be read;
+    - the key the host prefers is one that Hatch reads and never writes, as a legacy
+      spelling is. Its value takes the place of this key's.
     """
     concepts = concepts_of(spec)
     transport = concepts[TRANSPORT]
@@ -230,13 +238,33 @@ def _may_lose(
     if key in others or key.startswith(inside):
         return True
 
-    concept = next((f.concept for f in own if f.native == key), None)
-    return concept not in concepts and any(
+    # A map has no default: an empty one sets none of its names
+    concept = next((f.concept for f in own if f.native == key and not f.keyed), None)
+    return any(
         f.concept == concept
         and (read := f.read(_native_at(native, f.native))) is not None
         and read.value is not UNSET
+        and (concept not in concepts or f.carry("", concepts[concept]).value is UNSET)
         for f in takewhile(lambda f: f.native != key, own)
     )
+
+
+def _shadowed(own: Sequence[FieldMap], native: Mapping[str, Any]) -> dict[str, Any]:
+    """The settings that the host does not use, for one it prefers has the concept.
+
+    Maps are left out: their names are merged, and may be written under one key.
+    """
+    shadowed: dict[str, Any] = {}
+    taken = set()
+    for field_map in own:
+        value = _native_at(native, field_map.native)
+        read = None if value is UNSET else field_map.read(value)
+        if field_map.keyed or read is None or read.value is UNSET:
+            continue
+        if field_map.concept in taken:
+            shadowed[field_map.native] = value
+        taken.add(field_map.concept)
+    return shadowed
 
 
 def _native_at(native: Any, path: str) -> Any:
