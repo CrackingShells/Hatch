@@ -123,8 +123,11 @@ def test_g1_generated(host, home):
     def law(spec: ServerSpec, layout: Layout) -> None:
         encoded = codec.encode("server", spec, layout)
         stated = _check_law(codec, "server", spec, encoded, layout)
+        known = layout == location.default_layout  # a plan knows no other (A5)
+        if known:
+            assert _planned_losses(codec, spec) <= stated, "the plan invents a loss"
         if isinstance(encoded, Encoded):
-            if layout == location.default_layout:  # a plan knows no layout (A5)
+            if known:
                 _check_plan_sees(codec, spec, stated, layout)
             # Such a key reads back, and is another setting once it is nested
             flattened = [key for key in encoded.native if key.startswith(tables)]
@@ -155,7 +158,6 @@ def _check_law(
     """The stated losses, checked against what the written entry reads back as."""
     stated = [loss.concept for loss in encoded.losses]
     assert len(stated) == len(set(stated)), stated
-    assert _planned_losses(codec, spec) <= set(stated)
     if isinstance(encoded, Inexpressible):
         assert REQUIRED & set(stated), f"no required concept is lost: {stated}"
         # There is no read-back to compare: ask what the plan goes by
