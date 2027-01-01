@@ -140,6 +140,10 @@ class EntryRule:
     field nor for the bag: those that `detect` reads for the transport alone, and
     those the codec handles itself.
 
+    `oauth_table` is the table that holds the OAuth fields, for a host where it can
+    be there with nothing set. Without it, such an OAuth block is a stated loss. A
+    transport with no field in the table does not have it.
+
     `refuse_bag` gives the reason why the host cannot keep a bag value, if any.
     """
 
@@ -148,6 +152,7 @@ class EntryRule:
     detect: Callable[[Mapping[str, Any]], str | None]
     writes: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     reserved: frozenset[str] = frozenset()
+    oauth_table: str | None = None
     refuse_bag: Callable[[Any], str | None] = lambda value: None
 
     def owns(self, key: str) -> bool:
@@ -177,14 +182,6 @@ def detect_by(
 def refuse_null(value: Any) -> str | None:
     """A `refuse_bag` for a host whose file is TOML, which has no null."""
     return "a TOML file has no null" if holds_null(value) else None
-
-
-def oauth_table(native: str) -> FieldMap:
-    """The table that holds the OAuth fields, for a host where it can be empty.
-
-    Without it, an OAuth block with nothing set is a stated loss.
-    """
-    return FieldMap(native, _BLOCK, read=Read, write=lambda block: {})
 
 
 def text(
@@ -425,8 +422,7 @@ def decode_entry(
     taken: set[ConceptPath] = set()
     paths = tuple(flat)
     for field_map in own:
-        # The OAuth table is no leaf, unless the host takes something else there
-        if field_map.native not in flat or field_map.concept == _BLOCK:
+        if field_map.native not in flat:
             continue
         raw = flat.pop(field_map.native)
         read = _read(field_map, raw)
@@ -463,10 +459,10 @@ def decode_entry(
         if path in concepts
     ):
         concepts = {p: v for p, v in concepts.items() if p not in oauth.values()}
-        block = next((f.native for f in own if f.concept == _BLOCK), None)
+        block = rule.oauth_table
         inside = [path for path in paths if path.startswith(f"{block}.")]
         empty = all(path in oauth and path not in bag for path in inside)
-        if block and isinstance(_at(native, block), Mapping) and empty:
+        if block in tables and isinstance(_at(native, block), Mapping) and empty:
             concepts[_BLOCK] = OAuth()
     target = "transport.command" if transport == "stdio" else "transport.url"
     if target not in concepts:
@@ -519,7 +515,7 @@ def encode_entry(
         elif field_map and field_map.keyed:
             key = concept.removeprefix(f"{field_map.concept}.")
             plain.setdefault(field_map, {})[key] = kept.value
-        elif field_map and concept != _BLOCK:
+        elif field_map:
             plain[field_map] = kept.value
     if unheld:
         return Inexpressible(losses=_losses(lost))
@@ -544,7 +540,7 @@ def encode_entry(
             lost[f"{BAGS}{rule.host}.{key}"] = reason
 
     if _BLOCK in concepts and _BLOCK not in lost:
-        block = next((f.native for f in own if f.concept == _BLOCK), None)
+        block = rule.oauth_table
         if not any(f.concept.startswith(f"{_BLOCK}.") for f in plain):
             if block is None or _at(native, block) is not UNSET:
                 lost[_BLOCK] = "the host cannot write an OAuth block with nothing set"
@@ -570,8 +566,8 @@ def _carry(
     if concept.startswith(BAGS):
         return None, _carry_bag(fields, rule, transport, concept, value)
     if isinstance(value, BaseModel):  # the block, which its fields bring along
-        held = next((f for f in own if f.concept.split(".")[0] == concept), None)
-        return held, Carried(value) if held else _NO_FIELD
+        held = any(f.concept.startswith(f"{concept}.") for f in own)
+        return None, Carried(value) if held else _NO_FIELD
     tried = [
         (f, f.carry(concept.removeprefix(f.concept).removeprefix("."), value))
         for f in own
@@ -607,7 +603,10 @@ def _carry_bag(
     elif key in _tables(own):
         if isinstance(value, Mapping):
             reason = f"'{key}' is a table of settings to this host"
-    elif any(f.native == key for others in fields.values() for f in others):
+    elif any(
+        key in _tables(others) or any(f.native == key for f in others)
+        for others in fields.values()
+    ):
         reason = f"the host takes '{key}' only with another transport"
     else:
         # A table this transport lacks, or a field that is none, is not opened
@@ -708,12 +707,12 @@ def _read(field_map: FieldMap, native: Any) -> Read | None:
 
 
 def _field_at(own: Sequence[FieldMap], key: str) -> FieldMap | None:
-    return next((f for f in own if f.native == key and f.concept != _BLOCK), None)
+    return next((f for f in own if f.native == key), None)
 
 
 @lru_cache(maxsize=256)
-def _tables_of(natives: tuple[str, ...], blocks: tuple[str, ...]) -> tuple[str, ...]:
-    tables = set(blocks)
+def _tables_of(natives: tuple[str, ...]) -> tuple[str, ...]:
+    tables = set()
     for native in natives:
         parts = native.split(".")[:-1]
         tables |= {".".join(parts[: i + 1]) for i in range(len(parts))}
@@ -722,10 +721,7 @@ def _tables_of(natives: tuple[str, ...], blocks: tuple[str, ...]) -> tuple[str, 
 
 def _tables(own: Sequence[FieldMap]) -> tuple[str, ...]:
     """The paths of the tables that hold fields, the deepest first."""
-    return _tables_of(
-        tuple(f.native for f in own),
-        tuple(f.native for f in own if f.concept == _BLOCK),
-    )
+    return _tables_of(tuple(f.native for f in own))
 
 
 def _split(path: str, tables: Sequence[str]) -> tuple[str, str]:
