@@ -2,12 +2,12 @@
 
 **Goal**: Codecs are found lazily per (host, kind) for the running platform, installed hosts are detected as today, and G1 stands over every host before any codec exists.
 **Pre-conditions**:
-- [ ] `template`, `move` (`Carriage`, `Codec.carriage`) and `file_layer` done
+- [x] `template`, `move` (`Carriage`, `Codec.carriage`) and `file_layer` done
 **Success Gates**:
-- ⬜ `hatch.codecs.registry` returns a codec by (host, kind) without importing the others, and detects installed hosts by the loop of `MCPHostRegistry.detect_available_hosts`
-- ⬜ G1 exists over all twelve hosts, every row red (expected-fail) for want of a codec, and seen failing with `--runxfail`
-- ⬜ `Codec` has `is_entry`, and G1's fixture rows read their files through it
-- ⬜ A codec leaf adds only its own files: no shared file needs editing to register a codec or its fixtures
+- ✅ `hatch.codecs.registry` returns a codec by (host, kind) without importing the others, and detects installed hosts by the loop of `MCPHostRegistry.detect_available_hosts`
+- ✅ G1 exists over all twelve hosts, every row red (expected-fail) for want of a codec, and seen failing with `--runxfail`
+- ✅ `Codec` has `is_entry`, and G1's fixture rows read their files through it
+- ✅ A codec leaf adds only its own files: no shared file needs editing to register a codec or its fixtures
 **References**: [R03 §The types](../../../../../__reports__/future_direction/03-ir_spec_v0.md) — codecs in a lazily imported registry, no abstract factory, built per platform (T5); [R06 §Host detection, §Guards, §Trust boundaries and fixtures](../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — the ported loop, G1, fixture rules; `hatch/mcp_host_config/host_management.py` — `detect_available_hosts`
 
 ## Step 1: Add the registry and the detection loop

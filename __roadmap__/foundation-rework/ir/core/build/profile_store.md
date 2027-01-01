@@ -2,11 +2,11 @@
 
 **Goal**: Profiles are TOML files that load strictly, dump canonically, resolve by name or path, and save from a host by `put ∘ redact` without ever writing a literal secret unasked.
 **Pre-conditions**:
-- [ ] `move` and `value_syntax` done
+- [x] `move` and `value_syntax` done
 **Success Gates**:
-- ⬜ G7 and G8 pass; G9's detection rows pass
-- ⬜ O6 passes locally against `Redaction.model`, and was seen red under each implementation Redaction excludes
-- ⬜ G7, G8 and G9's detection rows were seen red under the injected bugs of R06's table (unsorted mappings, a written default, `allow = []` lost, a lenient loader, a `Bearer` scheme taken for a secret), one at a time; O6 under Redaction's excluded implementations (Progress notes)
+- ✅ G7 and G8 pass; G9's detection rows pass
+- ✅ O6 passes locally against `Redaction.model`, and was seen red under each implementation Redaction excludes
+- ✅ G7, G8 and G9's detection rows were seen red under the injected bugs of R06's table (unsorted mappings, a written default, `allow = []` lost, a lenient loader, a `Bearer` scheme taken for a secret), one at a time; O6 under Redaction's excluded implementations (Progress notes)
 **References**: [R04 §Decisions](../../../../../__reports__/future_direction/04-profile_format_v0.md) — P1–P8, N1–N11; [R04 §Redaction](../../../../../__reports__/future_direction/04-profile_format_v0.md) — RD1–RD5, the invariants and the error model; [R04 worked example](../../../../../__reports__/future_direction/04-profile_format_v0.md); [R08 redaction](../../../../../__design__/profile_format/redaction/) — `Redaction.lean`, `intent.toml` (N9 is a per-key fact, tested here, not proved); [R06 §Guards](../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — G7, G8, G9, O6
 
 ## Step 1: Write G7 and G8 before the code

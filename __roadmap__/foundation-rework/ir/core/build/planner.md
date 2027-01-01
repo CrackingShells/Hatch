@@ -2,10 +2,10 @@
 
 **Goal**: For each place, the relation of every name, the action each verb takes on it, and diff's exit code follow `Plan.model`, built on the move's lens.
 **Pre-conditions**:
-- [ ] `move` done (the lens the planner's targets are built from, Plan intent A9, A10)
+- [x] `move` done (the lens the planner's targets are built from, Plan intent A9, A10)
 **Success Gates**:
-- ⬜ O4 passes locally against `Plan.model`
-- ⬜ O4 was seen red under each implementation Plan excludes (Progress notes)
+- ✅ O4 passes locally against `Plan.model`
+- ✅ O4 was seen red under each implementation Plan excludes (Progress notes)
 **References**: [R03 §The four cornerstones (plan)](../../../../../__reports__/future_direction/03-ir_spec_v0.md); [R03 §Places, codecs and plans and §Decisions](../../../../../__reports__/future_direction/03-ir_spec_v0.md) — D16, D17, D18, D21, I9, M4, M6, M7; [R02 decisions 5, 7, 8](../../../../../__reports__/future_direction/02-cli_surface_study_v1.md) — unapply by content, save merges, diff markers; [R07 plan](../../../../../__design__/ir_spec/plan/) — `Plan.lean`, `intent.toml`; [R06 §Guards](../../../../../__reports__/future_direction/05-roadmap_design_v1.md) — O4
 
 ## Step 1: Write O4 before the code
