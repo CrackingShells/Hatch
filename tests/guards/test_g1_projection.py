@@ -7,7 +7,10 @@ a server it says which part: nothing is lost in silence, no loss is made up.
 Fixture rows are real-shaped files with the specs they mean, written by hand from
 R05 (`tests/test_data/codecs/`), so a native key that is wrong both ways fails.
 Generated rows check the law itself: what `encode` states as lost is exactly where
-the spec and its read-back differ.
+the spec and its read-back differ. They start from specs, and from entries as the
+host may have them in its file, which an encoded spec never looks like: two keys
+for one setting, keys Hatch does not know. Written back in its layout, such an
+entry loses nothing but what `_may_lose` lists.
 
 A host without a codec module has its rows expected to fail. Adding the module,
 and its fixtures, makes them real: no codec leaf edits this file.
@@ -15,12 +18,15 @@ and its fixtures, makes them real: no codec leaf edits this file.
 
 import importlib
 import importlib.util
+from collections.abc import Mapping
+from itertools import takewhile
 from typing import Any
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from hatch.codecs.common import Fields
 from hatch.codecs.registry import get_codec, module_name
 from hatch.files.formats import read_file
 from hatch.ir.codec import Codec
@@ -46,10 +52,11 @@ from hatch.ir.types import (
     Undecodable,
     equal_as_json,
 )
-from tests.strategies import holdable_server_specs, server_specs
+from tests.strategies import holdable_server_specs, native_entries, server_specs
 from tests.test_data.codecs.registry import PROJECT, fixture_rows
 
 TRANSPORT = "transport.kind"
+BAG = "extensions."
 REQUIRED = universe_of().required
 # What a host may ask for beside another OAuth setting (R05)
 OAUTH_COMPANY = {
@@ -113,7 +120,8 @@ def test_g1_generated(host, home):
 
     bags = {host, HostId.KIRO, HostId.CODEX}  # its own bag often, and foreign ones
     # Most hosts hold few of `server_specs`: a required concept often has a reference
-    keys = _native_keys(host)
+    fields = _fields(host)
+    keys = {field_map.native for own in fields.values() for field_map in own}
     tables = tuple(key.rpartition(".")[0] + "." for key in keys if "." in key)
     specs = holdable_server_specs(sorted(bags), {host: keys}) | server_specs(
         sorted(bags)
@@ -135,6 +143,33 @@ def test_g1_generated(host, home):
 
     law()
 
+    natives = st.one_of(
+        *(
+            st.tuples(st.just(layout), native_entries(fields, transport, bare))
+            for layout in location.layouts
+            for transport in fields
+            for bare in _bare_entries(codec, transport, layout)
+        )
+    )
+
+    @given(drawn=natives)
+    def native_law(drawn: tuple[Layout, dict[str, Any]]) -> None:
+        layout, native = drawn
+        spec = codec.decode("server", native, layout)
+        if isinstance(spec, Undecodable):
+            return
+        encoded = codec.encode("server", spec, layout)
+        assert isinstance(encoded, Encoded), encoded
+        for path in _check_law(codec, "server", spec, encoded, layout):
+            own_bag = f"{BAG}{host}."
+            assert path.startswith(own_bag), f"{path} is read, and not written back"
+            key = path.removeprefix(own_bag)
+            # `FIELDS` tells nothing of the keys of another layout (A14)
+            if layout == location.default_layout:
+                assert _may_lose(codec, fields, spec, native, key), f"{key} is lost"
+
+    native_law()
+
 
 def _codec(host: HostId) -> Codec[ServerSpec]:
     codec = get_codec(host)
@@ -142,10 +177,75 @@ def _codec(host: HostId) -> Codec[ServerSpec]:
     return codec
 
 
-def _native_keys(host: HostId) -> set[str]:
-    """The keys of the host's settings, under any transport."""
-    fields = importlib.import_module(f"hatch.codecs.{module_name(host)}").FIELDS
-    return {field_map.native for own in fields.values() for field_map in own}
+def _fields(host: HostId) -> Fields:
+    return importlib.import_module(f"hatch.codecs.{module_name(host)}").FIELDS
+
+
+def _bare_entries(
+    codec: Codec[ServerSpec], transport: str, layout: Layout
+) -> list[dict[str, Any]]:
+    """Entries with little but what the host needs to take one, as it spells it."""
+    text = (Lit(text="https://x.test/mcp"),)
+    command = {"transport.command": text, "transport.args": (text,)}
+    plain = {TRANSPORT: transport}
+    plain |= command if transport == "stdio" else {"transport.url": text}
+    entries = []
+    for concepts in (plain, plain | OAUTH_COMPANY):
+        encoded = codec.encode("server", spec_from(ServerSpec, concepts), layout)
+        assert isinstance(encoded, Encoded), encoded
+        back = codec.decode("server", encoded.native, layout)
+        assert isinstance(back, ServerSpec), back
+        entries.append(encoded.native)
+    return entries
+
+
+def _may_lose(
+    codec: Codec[ServerSpec],
+    fields: Fields,
+    spec: ServerSpec,
+    native: Mapping[str, Any],
+    key: str,
+) -> bool:
+    """Whether a host's own entry may lose this bag key when it is written back.
+
+    Only in three cases, and the loss is stated:
+    - the host keeps no key that it does not know, so Hatch writes none;
+    - the key is a setting under another transport only, or its path leads into a
+      setting, though in the entry it is one key with a dot;
+    - a key the host prefers gives the concept its default. The IR has that as
+      unset, so the preferred key is not written, and this one alone would be read.
+    """
+    concepts = concepts_of(spec)
+    transport = concepts[TRANSPORT]
+    unknown = f"{BAG}{codec.host}.unknown"
+    if codec.carriage.concept(transport, unknown, True) is UNSET:
+        return True
+
+    own = fields[transport]
+    settings = {f.native for f in own}
+    others = {f.native for each in fields.values() for f in each} - settings
+    others |= {path.rpartition(".")[0] for path in others} - {""}
+    others -= {path.rpartition(".")[0] for path in settings}
+    inside = tuple(f"{path}." for path in settings | others)
+    if key in others or key.startswith(inside):
+        return True
+
+    concept = next((f.concept for f in own if f.native == key), None)
+    return concept not in concepts and any(
+        f.concept == concept
+        and (read := f.read(_native_at(native, f.native))) is not None
+        and read.value is not UNSET
+        for f in takewhile(lambda f: f.native != key, own)
+    )
+
+
+def _native_at(native: Any, path: str) -> Any:
+    """The value at a path of an entry, `UNSET` if there is none."""
+    for key in path.split("."):
+        if not isinstance(native, Mapping) or key not in native:
+            return UNSET
+        native = native[key]
+    return native
 
 
 def _check_law(
