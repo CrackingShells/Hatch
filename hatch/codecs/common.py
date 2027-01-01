@@ -410,6 +410,7 @@ def decode_entry(
 
     concepts: dict[ConceptPath, Any] = {_TRANSPORT: transport}
     bag: dict[str, Any] = {}
+    paths = tuple(flat)
     for field_map in own:
         # The OAuth table is no leaf, unless the host takes something else there
         if field_map.native not in flat or field_map.concept == _BLOCK:
@@ -433,15 +434,20 @@ def decode_entry(
             concepts[field_map.concept] = read.value
     bag |= {path: value for path, value in flat.items() if not rule.owns(path)}
 
-    oauth = [path for path in concepts if path.startswith(f"{_BLOCK}.")]
-    block = next((f.native for f in own if f.concept == _BLOCK), None)
-    if block is None:
-        # A block with nothing set is one this host cannot write
-        unset = OAuth.model_fields
-        if all(concepts[p] == unset[p.split(".")[1]].default for p in oauth):
-            concepts = {p: v for p, v in concepts.items() if p not in oauth}
-    elif not oauth and _at(native, block) == {}:
-        concepts[_BLOCK] = OAuth()
+    # OAuth fields that are all unset are no block, unless the table is there for them
+    oauth = {f.native: f.concept for f in own if f.concept.startswith(f"{_BLOCK}.")}
+    unset = OAuth.model_fields
+    if all(
+        concepts[path] == unset[path.split(".")[1]].default
+        for path in oauth.values()
+        if path in concepts
+    ):
+        concepts = {p: v for p, v in concepts.items() if p not in oauth.values()}
+        block = next((f.native for f in own if f.concept == _BLOCK), None)
+        inside = [path for path in paths if path.startswith(f"{block}.")]
+        empty = all(path in oauth and path not in bag for path in inside)
+        if block and isinstance(_at(native, block), Mapping) and empty:
+            concepts[_BLOCK] = OAuth()
     target = "transport.command" if transport == "stdio" else "transport.url"
     if target not in concepts:
         keys = " or ".join(f"'{f.native}'" for f in own if f.concept == target)
