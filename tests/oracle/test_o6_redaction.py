@@ -17,17 +17,32 @@ from tests.oracle.wire import carriage_from_wire, universe_from_wire
 
 @st.composite
 def _saves(draw: st.DrawFn) -> dict[str, Any]:
-    """A host entry saved over a profile entry, or over none."""
+    """A host entry saved over a profile entry, or over none.
+
+    When it can, half of them hold a literal secret of the profile that the host
+    shows as another one, which free draws seldom give.
+    """
     universe = draw(universes())
+    values, scope = universe["values"], universe["scope"]
+    facts = draw(secrets(universe))
     host = draw(carry_tables(universe))
     profile = draw(st.just({}) | specs(universe))
-    near = profile or None
+    entry = draw(specs(universe, near=profile or None, host=host))
+    transport = entry[universe["tr"]]
+    places = [c for c in facts["secret"] if transport in scope.get(c, values)]
+    if places and len(facts["lit"]) > 1 and draw(st.booleans()):
+        place = draw(st.sampled_from(places))
+        ours, shown = draw(st.permutations(facts["lit"]))[:2]
+        rows = [row for row in host["carry"] if row[1] != place]
+        host = {**host, "carry": [*rows, [transport, place, ours, shown]]}
+        profile = draw(specs(universe, under=[transport])) | {place: ours}
+        entry = entry | {place: shown}
     return {
         "universe": universe,
-        "secrets": draw(secrets(universe)),
+        "secrets": facts,
         "host": host,
         "profile": profile,
-        "entry": draw(specs(universe, near=near, host=host)),
+        "entry": entry,
     }
 
 
@@ -61,7 +76,6 @@ def _save(case: dict[str, Any], mode: str, replace: bool) -> dict[str, Any]:
 
 
 @pytest.mark.oracle
-@pytest.mark.xfail(strict=True, reason="O6 before hatch.profiles.redaction")
 @settings(max_examples=500)
 @given(
     case=_saves(),

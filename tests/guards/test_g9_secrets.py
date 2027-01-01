@@ -40,13 +40,15 @@ class Row(NamedTuple):
 
     `redacted` maps each place of a literal secret to the text `--redact` gives
     it, or to `None` when two derived names collide and the save is refused.
-    `suspect` are the concepts that only warn.
+    `suspect` are the concepts that only warn, and `kept` the places where the
+    profile's reference stays, with its text.
     """
 
     entry: ServerSpec
     redacted: dict[str, str | None] = {}
     suspect: tuple[str, ...] = ()
     profile: ServerSpec | None = None
+    kept: dict[str, str] = {}
 
 
 ENV, HEADERS = "transport.env.", "transport.headers."
@@ -130,6 +132,11 @@ DETECTION_ROWS = {
         {f"{ENV}TOKEN": None},
         profile=stdio(Token="${TOKEN}"),
     ),
+    "reference_of_the_profile_stays_whatever_the_case_of_the_header": Row(
+        remote(authorization="Bearer s3cr3t"),
+        profile=remote(Authorization="Bearer ${GH}"),
+        kept={f"{HEADERS}authorization": "Bearer ${GH}"},
+    ),
     "secret_like_args_only_warn": Row(
         stdio("--api-key", "s3cr3t"), suspect=("transport.args",)
     ),
@@ -155,7 +162,6 @@ DETECTION_ROWS = {
 }
 
 
-@pytest.mark.xfail(strict=True, reason="G9 before hatch.profiles.redaction")
 @pytest.mark.parametrize("row", DETECTION_ROWS.values(), ids=DETECTION_ROWS)
 def test_g9_detection(row: Row) -> None:
     """A plain save names each literal secret; `--redact` puts its reference there."""
@@ -174,23 +180,24 @@ def test_g9_detection(row: Row) -> None:
 
     plain, redacted = saved_as(SaveMode.PLAIN), saved_as(SaveMode.REDACT)
     collides = None in row.redacted.values()
+    held = concepts_of(row.entry) | {k: parse(v) for k, v in row.kept.items()}
 
     if row.redacted:
         assert isinstance(plain, SaveRefused), plain
         assert set(plain.places) == set(row.redacted)
     else:
         assert isinstance(plain, Saved), plain
-        assert plain.spec == row.entry
+        assert concepts_of(plain.spec) == held
     if collides:
         assert isinstance(redacted, SaveRefused), redacted
         assert set(row.redacted) <= set(redacted.places)
     else:
         assert isinstance(redacted, Saved), redacted
         expected = {place: parse(text) for place, text in row.redacted.items()}
-        assert concepts_of(redacted.spec) == concepts_of(row.entry) | expected
+        assert concepts_of(redacted.spec) == held | expected
         told = {(note.concept, note.kind) for note in redacted.notes}
         assert told == {(place, "redacted") for place in row.redacted} | {
             (concept, "suspect") for concept in row.suspect
-        }
+        } | {(place, "kept") for place in row.kept}
     for shown in [o for o in (plain, redacted) if isinstance(o, SaveRefused)]:
         assert "s3cr3t" not in repr(shown) and "0th3r" not in repr(shown)
