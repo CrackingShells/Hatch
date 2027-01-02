@@ -1,0 +1,6 @@
+{
+  "mcp": {
+    // called like the native table, with a variable called like a server's key
+    "context7": { "type": "local", "command": ["context7"] }
+  }
+}

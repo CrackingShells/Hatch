@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "env": {
+        "LOG": "info"
+      }
+    }
+  }
+}

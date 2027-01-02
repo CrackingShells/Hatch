@@ -202,3 +202,11 @@ yarn-error.log*
 
 # Semantic-release
 .semantic-release/
+
+# Lean oracle: the build, and a manifest that only repeats local paths
+tests/oracle/.lake/
+tests/oracle/lake-manifest.json
+
+# >>> umbod-managed (do not edit between these markers) >>>
+.umbod/
+# <<< umbod-managed <<<

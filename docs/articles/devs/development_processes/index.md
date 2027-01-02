@@ -25,7 +25,7 @@ These documents provide the essential processes, standards, and workflows that d
 - Write tests for all new functionality
 - Follow the three-tier testing approach: Development, Regression, Feature
 - Ensure adequate test coverage for critical paths
-- Use the centralized test runner (`run_tests.py`)
+- Run tests with `uv run pytest` ([how to](./developer_onboarding.md#running-tests))
 
 ### Documentation Standards
 

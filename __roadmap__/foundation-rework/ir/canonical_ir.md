@@ -2,12 +2,12 @@
 
 **Goal**: The IR of R03 exists as frozen Pydantic types in `hatch/ir/`, with the codec protocol and the plan types every later leaf builds on.
 **Pre-conditions**:
-- [ ] `uv_toolchain` done
+- [x] `uv_toolchain` done
 **Success Gates**:
-- ⬜ `hatch.ir.types` and `hatch.ir.codec` hold every type of R03 §The types, with the batch change of R06 (`Batch.files`)
-- ⬜ Defaults are stored as absent (A1) and tool lists sorted and de-duplicated (I3) by validators; every model is frozen with `extra="forbid"`
-- ⬜ `tests/strategies.py` generates valid `Value`s and `ServerSpec`s biased toward R03's hard cases
-- ⬜ The old suite passes unchanged
+- ✅ `hatch.ir.types` and `hatch.ir.codec` hold every type of R03 §The types, with the batch change of R06 (`Batch.files`)
+- ✅ Defaults are stored as absent (A1) and tool lists sorted and de-duplicated (I3) by validators; every model is frozen with `extra="forbid"`
+- ✅ `tests/strategies.py` generates valid `Value`s and `ServerSpec`s biased toward R03's hard cases
+- ✅ The old suite passes unchanged
 **References**: [R03 §The types](../../../__reports__/future_direction/03-ir_spec_v0.md) — the spec, places, codecs and plans; [R03 §Error model](../../../__reports__/future_direction/03-ir_spec_v0.md) — errors are values; [R06 §The restore check and §Module and data layout](../../../__reports__/future_direction/05-roadmap_design_v1.md)
 
 ## Step 1: Add the server spec
@@ -45,5 +45,5 @@ In `hatch/ir/types.py`, the plan types: `Relation` (`+ ~ = · !`), `Action` (non
 **Implementation Logic**:
 `tests/strategies.py` (Hypothesis, dev group only): `parts()`, `values()`, `transports()`, `server_specs(hosts=…)`. Bias toward what R03 and R04 name as hard: `$`, `}`, `:` and `${` inside literals; `EnvRef` with and without defaults, defaults holding `$`; `DirRef(home | project)`; `HostRef`; empty strings; tool lists with duplicates and `AllTools`; every `Remote.protocol`; OAuth with only `enterprise_managed`; bag keys with nested tables and nulls (N6). The strategies build values through the types' validators, so they never produce what the types reject. They are test helpers, not tests.
 **Deliverables**: `tests/strategies.py`: `parts`, `values`, `transports`, `server_specs`, `bag_values`
-**Consistency Checks**: `uv run python -c "import strategies"` from `tests/` and `uv run pytest -q` pass (expected: PASS)
+**Consistency Checks**: `uv run python -c "import tests.strategies"` and `uv run pytest -q` pass (expected: PASS)
 **Commit**: `test(ir): add Hypothesis strategies for the IR types`

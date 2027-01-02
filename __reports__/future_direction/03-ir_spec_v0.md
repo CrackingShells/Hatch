@@ -217,7 +217,7 @@ Batch         id, argv, started_at
 | D3 | Best effort: a server is written whenever the target can hold it; every concept the target cannot hold is skipped **and stated**. Hatch is not responsible for how a host behaves without a concept (a disabled server on a host without `enabled` runs). No safe/unsafe split. |
 | D4 | Codecs read and write the entry only. Out-of-entry state (CC per-project enable lists, OC `mcp.timeout`, GE `mcp.allowed`, VS `inputs`) is not modelled; revisit after use. |
 | D5 | OAuth core: `client_id`, `client_secret`, `scopes`, `callback_port`, widened by D10. |
-| D6 | Every key a host defines decodes. Shared concepts translate whatever the spelling; host-only keys and keys unknown to Hatch ride in `extensions[host]`, written back only there. The bag serves same-host fidelity, not A → B → A. |
+| D6 | Every key a host defines decodes. Shared concepts translate whatever the spelling; host-only keys and keys unknown to Hatch ride in `extensions[host]`, written back only there. The bag serves same-host fidelity, not A → B → A. One exception (Q-021, PI 2027-01-02): a key literally spelled with a dot whose first part is a table the host has, such as `"oauth.foo"`, cannot be told from `foo` inside `oauth`. When Hatch rewrites an entry without that table, the key is dropped and stated (D3). No known host uses such a key; reopen if one is found. |
 | D7 | The law is a projection: `decode_B(encode_B(s)) = π_B(s)`. |
 | D8 | Lean in this sitting, for the four host-independent cornerstones; per-host facts stay out. |
 | D9 | `Remote.protocol` gains `auto` (GE bare `url`, Cursor, LM Studio, VS fallback). Encoding `auto` to a host that needs a label writes `http` and states it. |
@@ -318,9 +318,9 @@ Decisions the Lean recorded, for the PI's ack:
 |---|---|---|
 | F1 | freedom | How a codec spells a native entry (`$X` or `${X}`, key order) is free and observed only through decode. The same freedom leaves the decoding of hand-written entries to the host facts. |
 | A1 | assumption | A concept at its default is stored as absent. |
-| A2 | assumption | A host carries what it carries unchanged (what it writes reads back as itself). |
+| A2 | assumption | A host carries what it carries unchanged (what it writes reads back as itself). D6's exception, a literal key such as `"oauth.foo"`, is outside it. |
 | A3 | assumption | Each codec has, per value field, a printer and parser that read back every value the field carries, and whose parser returns only values the field carries. This is where each host's reference syntax lives; it is tested per host (G1), not proved. |
-| A4 | assumption | What a field carries depends on the host and the field, not on where a part sits in the value. |
+| A4 | assumption | What a field carries is judged part by part: it depends on the host and the field, not on where a part sits in the value. One host breaks this: Augment reads `\${` as a literal `${`, so a literal ending in `\` is safe alone and not before a reference. Its codec refuses every such literal, with or without a reference after it, as a known limit (Q-018, PI 2027-01-01); the model is unchanged. |
 | A5 | assumption | What a host keeps of a concept depends only on the concept's value and the server's transport (CC drops `oauth` on ws). The move rule needs it to be well defined. The companion's other dependencies (Codex: `oauth.client_secret` requires `client_id`; Vibe: `client_id` excludes `client_metadata_url`) are applied by the target codec's encode after the move, and stated as its losses (P23b). |
 | M1 | ambiguity | D14's `${HOME}` on Windows: the codec built for the platform picks the variable that holds the home directory there. |
 | M2 | ambiguity | A new entry gets the codec's default when the entries that remain use two layouts (native for OpenCode, as V2's own CLI does). Acked, with D19. |

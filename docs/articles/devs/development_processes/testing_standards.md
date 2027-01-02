@@ -21,7 +21,7 @@ Hatch follows comprehensive testing standards to ensure code quality, prevent re
 
 ### Testing Principles
 
-- **Test Early and Often** - Write tests as you develop, not after --> prefix with `dev_test_*.py`
+- **Test Early and Often** - Write tests as you develop, not after
 - **Test at Multiple Levels** - Unit, integration, and end-to-end testing
 - **Test Edge Cases** - Cover error conditions and boundary cases
 - **Keep Tests Simple** - Each test should verify one specific behavior
@@ -30,25 +30,7 @@ Hatch follows comprehensive testing standards to ensure code quality, prevent re
 
 ### Test Runner
 
-All tests are executed via the central test runner: `run_tests.py` located in project roots. `run_tests.py` dispatches to the Python standard library `unittest` test discovery by default, and it provides flags for selecting test types (development/regression/feature) and verbosity.
-
-Example usage:
-
-```bash
-# Run all tests (uses unittest discovery)
-python run_tests.py
-
-# Run specific test types
-python run_tests.py --development
-python run_tests.py --regression
-python run_tests.py --feature
-
-# Run tests matching pattern (if supported by run_tests.py)
-python run_tests.py --pattern "*environment*"
-
-# Run with verbose output
-python run_tests.py --verbose
-```
+Tests run with `uv run pytest`. [Running Tests](./developer_onboarding.md#running-tests) shows how to run the whole suite, one directory or file, or tests matching a name.
 
 ### Test File Naming Conventions
 
@@ -58,7 +40,7 @@ Guidance:
 
 - Primary pattern: `test_<module_or_feature>.py` (e.g. `test_python_installer.py`, `test_registry.py`).
 - Tests are organized by topic and typically include `unittest.TestCase` subclasses and helper functions.
-- If you need to create temporary developer-only tests you may prefix them with `dev_` (for example `dev_test_new_feature.py`) or place them in a `tests/dev/` directory, but prefer landing permanent tests as `test_*.py` so they are discoverable by default.
+- Temporary developer-only tests may live in a `tests/dev/` directory, also named `test_*.py` so that pytest collects them.
 
 Examples you will find in the repository:
 
@@ -77,26 +59,26 @@ Place test files in dedicated `tests/` directories at the project root:
 ```txt
 Hatch/
 ├── tests/
-│   ├── dev_test_environment_manager.py
-│   ├── regression_test_package_installation.py
-│   └── feature_test_python_env_integration.py
-├── hatch/
-└── run_tests.py
+│   ├── integration/
+│   ├── regression/
+│   ├── unit/
+│   └── test_env_manip.py
+└── hatch/
 ```
 
 ## Test Types and Lifecycle
 
 ### Test Types & Lifecycle
 
-The codebase primarily uses `unittest` test files named `test_*.py`. Tests fall into three practical categories (development, regression, feature) but the repository's pattern is to keep the discoverable filename as `test_*.py`. Use directory layout or filename prefixes (for example `tests/dev/` or `dev_test_*.py`) to mark transient development tests.
+The codebase primarily uses `unittest` test files named `test_*.py`. Tests fall into three practical categories (development, regression, feature) but every file keeps the discoverable name `test_*.py`. Use the directory layout (for example `tests/dev/`) to mark transient development tests.
 
 Characteristics by category:
 
-- Development tests: temporary, may be placed under `tests/dev/` or prefixed with `dev_`. Remove or convert before merging.
+- Development tests: temporary, may be placed under `tests/dev/`. Remove or convert before merging.
 - Regression tests: permanent, cover previously fixed bugs and stable behavior. Keep these in `tests/` with a clear name and thorough assertions.
 - Feature tests: permanent, cover new feature behavior and edge cases; these can become regression tests over time.
 
-Key rule: make tests discoverable by `python -m unittest discover -s tests -p "test_*.py"` and use clear names and docstrings to describe purpose.
+Key rule: make tests discoverable by `uv run pytest` (files named `test_*.py`) and use clear names and docstrings to describe purpose.
 
 ### Repository test patterns (what you'll see)
 
@@ -183,10 +165,9 @@ class TestPackageInstallation(unittest.TestCase):
 
 ### Test Configuration
 
-Unittest does not use a central ini file; configuration is handled by `run_tests.py` and by CI job configuration. Recommended conventions:
+Pytest is configured in `pyproject.toml`, under `[tool.pytest.ini_options]`. Recommended conventions:
 
-- Tests live under `tests/` and follow the file naming patterns described above (e.g. `dev_test_*.py`, `regression_test_*.py`, `feature_test_*.py`).
-- Use `python -m unittest discover -s tests -p "*_test_*.py"` for discovery when running directly.
+- Tests live under `tests/`, in files named `test_*.py`: pytest collects no other name.
 - Use `coverage` to collect coverage and enforce thresholds (examples below).
 
 ## Testing Specific Components

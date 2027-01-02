@@ -1,0 +1,2 @@
+# The guard compares bytes: line endings are part of the fixtures
+* -text

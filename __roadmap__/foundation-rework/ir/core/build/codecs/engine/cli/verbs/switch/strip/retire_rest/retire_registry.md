@@ -2,7 +2,7 @@
 
 **Goal**: The registry retriever, the registry explorer and the package loader are deleted with their tests, Hatch makes no network call, and the PI knows what the package system left on disk.
 **Pre-conditions**:
-- [ ] `retire_envs_packages` and `retire_docs` done
+- [ ] `retire_envs_packages`, `retire_docs` and `rework_templates` done
 **Success Gates**:
 - ⬜ `registry_retriever.py`, `registry_explorer.py` and `package_loader.py` are gone and the suite passes
 - ⬜ No module under `hatch/` imports `requests`

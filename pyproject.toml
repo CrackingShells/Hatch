@@ -26,22 +26,33 @@ dependencies = [
   [[project.authors]]
   name = "Cracking Shells Team"
 
-  [project.optional-dependencies]
-  docs = [ "mkdocs>=1.4.0", "mkdocstrings[python]>=0.20.0" ]
-  dev = [
-  "cs-wobble>=0.2.0",
-  "pytest>=8.0.0",
-  "black>=23.0.0",
-  "ruff>=0.1.9",
-  "pre-commit>=3.0.0"
-]
-
   [project.scripts]
   hatch = "hatch.cli:main"
 
   [project.urls]
   Homepage = "https://github.com/CrackingShells/Hatch"
   "Bug Tracker" = "https://github.com/CrackingShells/Hatch/issues"
+
+[dependency-groups]
+dev = [
+  "cs-wobble>=0.2.0",
+  "hypothesis>=6.0.0",
+  # Only for the env/package tests that run `python -m pip`; goes with the strip
+  "pip>=23.0",
+  "pytest>=8.0.0",
+  "pre-commit>=3.0.0"
+]
+docs = [
+  "mkdocs>=1.4.0",
+  "mkdocs-material>=9.0.0",
+  "mkdocs-print-site-plugin>=2.0.0",
+  "mkdocstrings[python]>=0.20.0"
+]
+
+[tool.uv]
+python-preference = "only-managed"
+# A floor, not a pin: Read the Docs installs the latest uv
+required-version = ">=0.9.18"
 
 [tool.setuptools.package-dir]
 "" = "."
@@ -51,6 +62,10 @@ where = [ "." ]
 
 [tool.pytest.ini_options]
 pythonpath = [ "tests" ]
+markers = [
+  "confirm: checks one step; delete or promote before the leaf closes",
+  "oracle: differential against a frozen Lean model; needs lake"
+]
 
 [tool.ruff]
 exclude = [
@@ -59,7 +74,6 @@ exclude = [
   "__pycache__",
   "node_modules",
   "site",
-  "py-repo-template",
   "__reports__",
   "__design__",
   "tests/test_data"

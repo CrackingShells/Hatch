@@ -10,7 +10,7 @@ Delete the old host layer and the package registry.
 
 ## Pre-conditions
 
-- [ ] `retire_envs_packages` and `retire_docs` done
+- [ ] `retire_envs_packages`, `retire_docs` and `rework_templates` done
 
 ## Success Gates
 
@@ -40,6 +40,8 @@ graph TD
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Part of A10 (logged in the campaign `README.md`): the pre-conditions name `rework_templates` |
+| A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `retire_host_layer` |
 
 ## Progress
 | Node | Branch | Commits | Notes |

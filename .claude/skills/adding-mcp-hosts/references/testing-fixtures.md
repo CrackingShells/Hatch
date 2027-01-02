@@ -49,7 +49,7 @@ HOST_ADAPTER_MAP = {
 }
 ```
 
-Import `NewHostAdapter` and `MCPHostType.NEW_HOST` at the top of the file alongside the existing imports. Missing either entry means the AP-01…AP-06 protocol compliance tests silently skip the new adapter — they pass without covering it.
+Import `NewHostAdapter` and `MCPHostType.NEW_HOST` at the top of the file alongside the existing imports. Missing either entry means the AP-05 and AP-06 protocol compliance tests silently skip the new adapter — they pass without covering it.
 
 ---
 
@@ -102,13 +102,11 @@ Adding one host (going from 8 to 9 hosts) produces these new test cases without 
 
 | Test file | Generator | Current (8 hosts) | New cases added |
 |---|---|---|---|
-| `test_host_configuration.py` | `ALL_HOSTS` parametrize | 8 | +1 (serialization roundtrip) |
 | `test_cross_host_sync.py` | `generate_sync_test_cases` | 64 (8x8) | +17 (9x9 - 8x8 = 17 new pairs) |
 | `test_validation_bugs.py` (transport) | `generate_validation_test_cases` | 8 | +1 (transport mutual exclusion) |
 | `test_validation_bugs.py` (tool lists) | `generate_validation_test_cases` | 2 (gemini, codex) | +1 if host has tool lists, else +0 |
-| `test_field_filtering_v2.py` | `generate_unsupported_field_test_cases` | 211 | +N (one per unsupported field for the new host) |
 
-**Minimum new test cases**: 1 + 17 + 1 + 0 + N = **19 + N** (where N = total_possible_fields - host_supported_fields). With the current 36-field union, a host supporting 6 fields adds 30 filtering tests, totaling **49** new test cases.
+**Minimum new test cases**: 17 + 1 + 0 = **18**.
 
 ## 4. Verification commands
 
@@ -116,32 +114,22 @@ Run from the repository root.
 
 Full MCP test suite:
 ```
-python -m pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
-```
-
-Quick smoke (host configuration roundtrip only):
-```
-python -m pytest tests/integration/mcp/test_host_configuration.py -v
+uv run pytest tests/integration/mcp/ tests/unit/mcp/ tests/regression/mcp/ -v
 ```
 
 Protocol compliance (adapter contract checks):
 ```
-python -m pytest tests/unit/mcp/test_adapter_protocol.py -v
+uv run pytest tests/unit/mcp/test_adapter_protocol.py -v
 ```
 
 Cross-host sync (all pair combinations):
 ```
-python -m pytest tests/integration/mcp/test_cross_host_sync.py -v
-```
-
-Field filtering regression:
-```
-python -m pytest tests/regression/mcp/test_field_filtering_v2.py -v
+uv run pytest tests/integration/mcp/test_cross_host_sync.py -v
 ```
 
 ## 5. Expected results
 
-- The new host name appears in parametrized test IDs (e.g., `test_configure_host[newhost]`, `sync_claude-desktop_to_newhost`, `newhost_filters_envFile`).
+- The new host name appears in parametrized test IDs (e.g., `sync_claude-desktop_to_newhost`, `sync_newhost_to_newhost`).
 - All tests pass. Zero failures, zero errors.
 - Existing test IDs remain unchanged. No regressions in prior host tests.
 - Total test count increases by the amounts in section 3.

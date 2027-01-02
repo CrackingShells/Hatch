@@ -33,7 +33,7 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 
 - ⬜ `hatch --help` lists R02's verbs and nothing of `env`, `package`, `mcp`, `create`, `validate`
 - ⬜ The 14 guards of R06 (G1, G3, G4, G7, G8, G9, G11, G12, O1–O6) exist, and each leaf's Progress notes record it seen red before green
-- ⬜ `uv run pytest` passes; `uv run pytest -m oracle` passes on a machine with `lake`; the suite has fewer tests than the 683 it started with
+- ⬜ `uv run pytest` passes; `uv run pytest -m oracle` passes on a machine with `lake`; the suite has fewer tests than the 997 it started with
 - ⬜ No test carries `@pytest.mark.confirm`, and every probe's answer is recorded in a report the leaf names
 - ⬜ `pyproject.toml` runtime dependencies are `pydantic` and `tomli-w` only, and the description reads "Cross agent-system configuration tool"
 - ⬜ Each checkpoint unit U1–U5 has its consolidation report, and every finding in it is fixed or deferred with a stated reason
@@ -43,20 +43,21 @@ Ship Hatch 0.9.0: a cross agent-system configuration tool whose every host read 
 
 **Execution.**
 - Depth is order. Siblings share no file; at L5 run at most 4 codec leaves at once, Kiro first as the exemplar.
-- Each leaf works in its own worktree with its own `.venv` from `uv sync --frozen`, and runs everything through `uv run`. uv's cache is shared, so a `.venv` costs little disk. From L1 on, nothing uses the `forHatch-dev` conda environment.
+- Each leaf works in its own worktree with its own `.venv` from `uv sync --frozen`, and runs everything through `uv run`. uv clones from its shared cache, so a `.venv` takes about 2–3 MiB of real disk (measured in cycle-000). From L1 on, nothing uses the `forHatch-dev` conda environment.
 - Give back at each merge: remove the leaf's worktree, delete its task branch, stop any process it started. Every dispatch brief repeats this rule.
 - A leaf runs the tests it touches. The full suite runs at the end of each checkpoint unit.
 - Real host files are read only by probe PR3, on a temporary copy, and only key shapes are recorded, never values. Tests use a temporary `HOME` and temporary XDG directories.
 - Module layout and data on disk follow R06 "Module and data layout". The old suite stays green until `switch`, because nothing before it edits an old module (except `file_layer` moving `jsonc.py`).
 **Tests (designing-tests, software).**
-- Guards are the 14 of R06 and no others. A leaf that wants a new guard names the plausible bug no existing guard catches, and asks the PI by amendment.
+- Guards are the 14 of R06 and no others; G3 also guards the output of `--version` (A4). A leaf that wants a new guard names the plausible bug no existing guard catches, and asks the PI by amendment.
 - A guard is committed before the code it guards, marked `@pytest.mark.xfail(strict=True, reason="G<n> before <module>")`. Its leaf's check runs it with `--runxfail` (expected: FAIL). The commit that makes it pass removes the marker. Seen-red evidence goes in the Progress notes.
 - O guards are differential tests against the frozen models through `tests/oracle/`. They carry `@pytest.mark.oracle`, run locally and at the end of each unit, and are skipped in CI with a stated reason. Each is seen red by applying, one at a time and locally only, each implementation its model excludes (R06 "Guards" table); mutants are not committed.
 - Confirms are plain pytest marked `@pytest.mark.confirm` (registered by `uv_toolchain`), deleted or promoted before the leaf closes. Wobble is deprecated: new tests do not use it.
 - Generators are Hypothesis strategies, in the dev group only. No expected value for O1–O6 is written by hand.
-- Probes are steps. Each answers its question in a report under `__reports__/foundation_rework/` (`findings` or `observation`), and its throwaway test is not committed. Reports are numbered by level (`01`–`02` U1, `03` codecs, `04` switch, `05` L10, `06` L11; `11`–`15` the consolidation interludes of U1–U5); sibling leaves do not edit that folder's `README.md`, and each level's merge lists its reports there.
+- Probes are steps. Each answers its question in a report under `__reports__/foundation_rework/` (`findings` or `observation`), and its throwaway test is not committed. Reports are numbered by level (`01`–`02` U1, `03` codecs, `04` switch, `05` L10, `06` L11; `10` the test-suite triage; `11`–`15` the consolidation interludes of U1–U5); sibling leaves do not edit that folder's `README.md`, and each level's merge lists its reports there.
 - A guard file imports the module it guards inside the test, never at the top, so a guard committed before its module fails as expected instead of breaking collection.
 - Guard rows that several sibling leaves turn green (G1 per codec, G3 per verb, G9 and G11 through the CLI) compute their marker at collection from whether the module or verb exists, so no sibling edits the guard file.
+- The suite is brought toward designing-tests progressively (PI 2026-12-23). A leaf or interlude that touches tests and spots a duplicated or tautological test, or one that was a probe or confirm of past development rather than a guard of logic we own, refactors or deletes it in the same change. A past bug alone does not keep a test: suite size costs dev-cycle time. No dedicated leaves; each consolidation interlude reviews its unit's tests with this lens. Running inventory: `__reports__/foundation_rework/10-test_suite_triage_v0.md`.
 **Shared concepts.** A codec leaf that finds two hosts meaning the same thing by bag keys keeps the bag keys, writes an `observation` report under `__reports__/foundation_rework/`, and adds its path to the reminder "Hatch IR: shared-concept candidates". Promoting a candidate to an IR field is an amendment after U3.
 **You are never alone.** Every leaf builds on the leaves before it and is the base of the leaves after it, written by other agents. Every implementer and verifier brief repeats these rules.
 - Before writing a helper, search `hatch/` and the merged leaves for one that exists (colgrep), and reuse or extend it. A second implementation of a concern the codebase already has is a defect.
@@ -95,9 +96,9 @@ Deviation from writing-release: "merge-sync" replaces "rebase before merge". `um
 ## Status
 ```mermaid
 graph TD
-    ir[IR]:::planned
-    oracle_probe[Oracle probe]:::planned
-    uv_toolchain[uv toolchain]:::planned
+    ir[IR]:::inprogress
+    oracle_probe[Oracle probe]:::done
+    uv_toolchain[uv toolchain]:::done
     classDef done       fill:#166534,color:#bbf7d0
     classDef inprogress fill:#854d0e,color:#fef08a
     classDef planned    fill:#374151,color:#e5e7eb
@@ -108,14 +109,25 @@ graph TD
 ## Nodes
 | Node | Type | Status |
 |:-----|:-----|:-------|
-| `ir/` | 📁 Directory | ⬜ Planned |
-| `oracle_probe.md` | 📄 Leaf Task | ⬜ Planned |
-| `uv_toolchain.md` | 📄 Leaf Task | ⬜ Planned |
+| `ir/` | 📁 Directory | 🔄 In Progress |
+| `oracle_probe.md` | 📄 Leaf Task | ✅ Done |
+| `uv_toolchain.md` | 📄 Leaf Task | ✅ Done |
 
 ## Amendment Log
 | ID | Date | Source | Nodes Added | Rationale |
 |:---|:-----|:-------|:------------|:----------|
+| A1 | 2026-12-23 | `__threads__/foundation-rework/QUESTIONS.md` Q-001 | [] | Test baseline 683 was stale (an old `tests/README.md` line); measured 997 collected under uv in cycle-000, so `uv_toolchain` gate 1, the campaign gate and `release_metadata` (gate, logic, check) use 997; adds the progressive test-triage rule |
+| A4 | 2026-12-25 | `__threads__/foundation-rework/QUESTIONS.md` Q-005 | [] | Part of A4 (logged in `ir/core/build/codecs/engine/cli/README.md`): the guard rule says G3 also guards the output of `--version`, still 14 guards |
+| A10 | 2026-12-28 | lens and scalability reviews of level L2 (cycle-004) | [] | Contracts between leaves that a reviewer could not implement as written; no R03 or R04 decision, frozen model or guard is added or changed. `move` works on concept → value mappings and owns the one adapter to `ServerSpec`; the plan compares and writes what the target codec reads back of the moved entry, with `encode`'s losses and reasons; `plan_place` states its target, flags and refusals, and what `add` and `remove` plan; O6 runs the `save_concepts` that `save` wraps, and a move into a profile takes env and headers key by key (RD1), host targets waiting on Q-017; `execute` returns `Applied` and `ExecutionResult` goes; `read_file` takes the `Location` alone and TOML has no classes of its own; one JSON comparison and shared test helpers and generators are named where they are used. `retire_docs` steps 4 and 5 move to the new leaf `rework_templates`; R03 and Plan-intent assumption ids in leaves are written with their source, since A1 to A10 also name amendments |
+| A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | The PI's two answers. Q-017 (a): `apply` is an overlay, so env and headers are one concept per key in every move, and `move`'s `by_key` option goes; this overrides R03's concept list for these two maps only. The frozen models are parametric in the concepts and do not change. `move`, `profile_store`, `codec_registry` and `engine` follow. Q-016 (a): `restore` deletes a file the command created if its bytes are still what Hatch wrote, else stops unless `--force`: `restore_backups`, with rows in G11, no new guard |
+| A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Contracts the five L3 leaves settled, written where later leaves use them; no R03 or R04 decision, frozen model or guard is added or changed. `BatchWriter.write` takes the bytes an edit was made from and fails when the file changed since; batches are recorded before each replace; new files are 0600. Entries are plain `(name, layout, native)` tuples from `read_file` to `render`. The recorded command line hides literal `--env`, `--header` and `--set` values. `encode` carries before it prints, and a text a field cannot mean is `Undecodable`. A file may hold a name twice if the command leaves it alone (R03 M3 as decided; the leaf had shortened it). Codec facts for Augment, Gemini, Copilot and Vibe found while building `template` and `file_layer`. From the lens reviews: a `FieldMap` may carry by key and whole value, Copilot has two layouts and its own `is_entry`, a name that a host would read as one it already holds is refused, the engine builds the `MergeContext` and reads each file once, and `carriage_of` remembers its answers |
+| A13 | 2027-01-01 | `__threads__/foundation-rework/QUESTIONS.md` Q-018 | [] | The PI's answer, option (a): on Augment, a value ending in a backslash is refused whether or not a reference follows it, as a known limit. R03's assumption A4 is reworded to say so, the frozen Template model does not change, `augment` states the limit instead of waiting for the answer, and `user_docs` tells the user |
+| A14 | 2027-01-01 | leaf verifiers and lens reviews of level L4 (cycle-006) | [] | Contracts the three L4 leaves settled and gaps the reviews found, written where later leaves use them; no R03 or R04 decision, frozen model or guard is added or changed. `engine` redacts before it plans a `save`, and a profile's `hold` drops nulls. Removing a profile is `BatchWriter.remove`, with a record `restore` can undo; `delete_profile` goes. `kiro` extends `common.py` for the other eleven codecs (`TableCodec`, `every`, number bounds), and `FIELDS` has a stated shape. Two choices: on Vibe, OAuth wins over headers, and on a flat OpenCode entry two different timeouts are both refused, where R05 writes one. G3's `noop` rows cover what O4 does not. `build`'s gate on landing per unit is replaced by U2's checkpoint |
+| A15 | 2027-01-02 | `__threads__/foundation-rework/QUESTIONS.md` Q-019, Q-020, Q-021 | [] | The PI's three answers, each following a decision already taken. Q-019 (a): R04's N9 is checked over the whole profile, and equal values share a name; `engine`, `save_profiles`. Q-020 (a): R03's M5 has no exception, so on Vibe the source wins over the entry Vibe holds; the tie-breaks of A11 and A14 stay only for two settings of one server, and the same correction covers OAuth against headers. The target's concepts give way before the move, as `align_headers` does, so the frozen Plan model does not change; `kiro` adds the hook, `mistral_vibe` uses it, G3 gains a row. Q-021 (a): R03's D6 and A2 state the exception for a literal dotted key; `user_docs`. No guard is added |
+| A16 | 2027-01-02 | `__reports__/foundation_rework/12-consolidation_u2_v0.md` | [] | What U2's consolidation asks of later leaves; no decision changes. `codecs/`: each text field takes a `Spelling`, and R03's M1 is applied as written, the home directory being `USERPROFILE` on Windows; G1 wants every key of `FIELDS` in a fixture, and loses its expected-fail marker when the twelve exist; its run time estimate is corrected. `engine`: the call that takes bytes already read is `parse_file`, and G12 asserts the file located and the refusal to rename over a profile. `cli_frame`: two more G3 copy rows, for plan mutants that no guard catches; `secret_places` is used or deleted. G1's own changes make it catch what R03 and the leaves already say it does, so the guards stay 14 |
 
 ## Progress
 | Node | Branch | Commits | Notes |
 |:-----|:-------|:--------|:------|
+| `uv_toolchain.md` | `task/uv_toolchain` | 8 | cycle 000; report 01: release-asset route (`uv lock` after the bump); suite under uv 971 passed, 26 skipped (997 collected); gate 1 ticked by A1 (Q-001: baseline 997; U1 checkpoint at 16b440f); adds `pip` (dev group, goes with the strip) and `.python-version` 3.12 |
+| `oracle_probe.md` | `task/oracle_probe` | 6 | cycle 000; report 02: one core-Lean exe answers all six frozen models; `__design__` unchanged; two departures from `oracle_harness` asked as Q-003 |

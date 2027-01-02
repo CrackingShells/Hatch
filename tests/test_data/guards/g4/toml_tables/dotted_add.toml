@@ -1,0 +1,7 @@
+model = "gpt-5.5"
+mcp_servers.context7.command = "npx"  # latest
+mcp_servers.fetch = { command = "uvx", env = { LOG = "info" } }
+approval_policy = "on-request"
+
+[features]
+rmcp_client = true

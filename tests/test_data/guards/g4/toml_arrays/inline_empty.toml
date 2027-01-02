@@ -1,0 +1,8 @@
+# Vibe settings
+active_model = "devstral-2"
+mcp_servers = []
+disabled_tools = []
+
+# Tools
+[tools.bash]
+permission = "ask"

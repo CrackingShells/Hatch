@@ -19,7 +19,7 @@ from .models import MCPHostType, MCPServerConfig, HostConfiguration
 from .backup import MCPHostConfigBackupManager, AtomicFileOperations
 from .adapters import get_adapter
 from .adapters.opencode import OpenCodeAdapter
-from . import jsonc
+from hatch.files import jsonc
 
 logger = logging.getLogger(__name__)
 

@@ -11,7 +11,7 @@
 ## Step 1: Probe which tests only exercise the stack
 **Goal**: The cull list is confirmed before deletion.
 **Implementation Logic**:
-PR5 for this leaf. Start from R06's list (`test_env_manip.py`, `test_python_environment_manager.py`, the `test_*installer*.py` files, `test_dependency_orchestrator_consent.py`, `test_non_tty_integration.py`, `run_environment_tests.py`, `tests/test_data/packages/`; and `test_registry.py` and `test_online_package_loader.py`, which import the installers and the environment manager, so they break here, not at L11) and check it the same way as `switch`: delete the stack on a throwaway branch, run the suite, read each failure. Include the tests of `host_management`'s environment sync. Decision: the deletions of steps 2 and 3.
+PR5 for this leaf. Start from R06's list (`test_env_manip.py`, `test_python_environment_manager.py`, the `test_*installer*.py` files, `test_dependency_orchestrator_consent.py`, `run_environment_tests.py`, `tests/test_data/packages/`; and `test_registry.py` and `test_online_package_loader.py`, which import the installers and the environment manager, so they break here, not at L11; R06 also lists `test_non_tty_integration.py`, already deleted in the U1 interlude, A3) and check it the same way as `switch`: delete the stack on a throwaway branch, run the suite, read each failure. Include the tests of `host_management`'s environment sync. Decision: the deletions of steps 2 and 3.
 **Deliverables**: `__reports__/foundation_rework/05-retire_envs_packages_cull_findings_v0.md`
 **Consistency Checks**: every test the throwaway run broke is on the list or named with the guard that replaces it (expected: PASS)
 **Commit**: `report(foundation-rework): list the tests of the environment stack`

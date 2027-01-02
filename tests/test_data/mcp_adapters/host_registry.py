@@ -47,7 +47,6 @@ from hatch.mcp_host_config.fields import (
 )
 from hatch.mcp_host_config.models import MCPServerConfig
 
-
 # ============================================================================
 # Field set mapping: host name → field set from fields.py
 # ============================================================================
@@ -197,15 +196,6 @@ class ValidationTestCase:
     test_id: str
 
 
-@dataclass
-class FilterTestCase:
-    """Test case for field filtering testing."""
-
-    host: HostSpec
-    unsupported_field: str
-    test_id: str
-
-
 # ============================================================================
 # HostRegistry class
 # ============================================================================
@@ -340,43 +330,5 @@ def generate_validation_test_cases(
                 test_id=f"{host.host_name}_transport_mutual_exclusion",
             )
         )
-
-    return cases
-
-
-def generate_unsupported_field_test_cases(
-    registry: HostRegistry,
-) -> List[FilterTestCase]:
-    """Generate unsupported field filtering test cases from fields.py.
-
-    For each host, computes the set of fields it does NOT support
-    (from the union of all host field sets) and generates a test case
-    for each unsupported field.
-    """
-    # Compute all possible MCP fields from fields.py
-    all_possible_fields = (
-        CLAUDE_FIELDS
-        | VSCODE_FIELDS
-        | CURSOR_FIELDS
-        | LMSTUDIO_FIELDS
-        | GEMINI_FIELDS
-        | KIRO_FIELDS
-        | CODEX_FIELDS
-        | MISTRAL_VIBE_FIELDS
-        | OPENCODE_FIELDS
-        | AUGMENT_FIELDS
-    )
-
-    cases: List[FilterTestCase] = []
-    for host in registry.all_hosts():
-        unsupported = all_possible_fields - host.supported_fields
-        for field_name in sorted(unsupported):
-            cases.append(
-                FilterTestCase(
-                    host=host,
-                    unsupported_field=field_name,
-                    test_id=f"{host.host_name}_filters_{field_name}",
-                )
-            )
 
     return cases
