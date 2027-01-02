@@ -55,7 +55,7 @@ from hatch.ir.types import (
     equal_as_json,
 )
 from tests.strategies import holdable_server_specs, native_entries, server_specs
-from tests.test_data.codecs.registry import PROJECT, fixture_rows
+from tests.test_data.codecs.registry import PROJECT, fixture_rows, rewritten_keys
 
 TRANSPORT = "transport.kind"
 BAG = "extensions."
@@ -123,7 +123,8 @@ def test_g1_fixtures(host, home):
             assert losses == case.losses
             native = encoded.native if isinstance(encoded, Encoded) else None
             assert equal_as_json(native, case.native), native
-    keys = {field_map.native for own in _fields(host).values() for field_map in own}
+    natives = {field_map.native for own in _fields(host).values() for field_map in own}
+    keys = {rewritten_keys(host).get(native, native) for native in natives}
     unseen = {k for k in keys if all(_native_at(it, k) is UNSET for it in shown)}
     assert not unseen, f"no fixture row shows {unseen}"
 

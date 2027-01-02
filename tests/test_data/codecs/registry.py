@@ -1,7 +1,10 @@
 """Finds a host's fixture rows by the naming convention of `hatch.codecs`.
 
 A codec leaf adds `<module>.py` with `ROWS: tuple[FixtureRow, ...]` and its files
-under `<module>/`. Nothing here changes.
+under `<module>/`. If its codec rewrites an entry before it reads it by `FIELDS`,
+the module also has `REWRITTEN`, which gives, for each key of `FIELDS` that no file
+can show, the native key it comes from (`{"command[0]": "command"}`). Nothing here
+changes.
 """
 
 import importlib
@@ -63,3 +66,9 @@ def fixture_rows(host: HostId) -> tuple[FixtureRow, ...]:
     if importlib.util.find_spec(module) is None:
         return ()
     return tuple(importlib.import_module(module).ROWS)
+
+
+def rewritten_keys(host: HostId) -> Mapping[str, str]:
+    """The native key behind each key of `FIELDS` that the codec makes up."""
+    module = importlib.import_module(f"{__package__}.{module_name(host)}")
+    return getattr(module, "REWRITTEN", {})
