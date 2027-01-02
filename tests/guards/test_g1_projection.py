@@ -5,7 +5,8 @@ as what it means, writes it back unchanged, and when a host cannot hold part of
 a server it says which part: nothing is lost in silence, no loss is made up.
 
 Fixture rows are real-shaped files with the specs they mean, written by hand from
-R05 (`tests/test_data/codecs/`), so a native key that is wrong both ways fails.
+R05 (`tests/test_data/codecs/`), and together they show every key of the codec's
+`FIELDS`, so a native key that is wrong both ways fails.
 Generated rows check the law itself: what `encode` states as lost is exactly where
 the spec and its read-back differ. They start from specs, and from entries as the
 host may have them in its file, which an encoded spec never looks like: two keys
@@ -58,7 +59,8 @@ from tests.test_data.codecs.registry import PROJECT, fixture_rows
 
 TRANSPORT = "transport.kind"
 BAG = "extensions."
-REQUIRED = universe_of().required
+# By hand: taken from `hatch`, a concept missing there would be missing here
+REQUIRED = {TRANSPORT, "transport.command", "transport.args", "transport.url"}
 # What a host may ask for beside another OAuth setting (R05)
 OAUTH_COMPANY = {
     "oauth.client_id": (Lit(text="id"),),
@@ -82,6 +84,7 @@ def test_g1_fixtures(host, home):
     codec = _codec(host)
     rows = fixture_rows(host)
     assert rows, f"{host} has a codec and no fixture row"
+    shown: list[Any] = []  # the native entries that `FIELDS` tells of
     for row in rows:
         location = codec.locate(row.address)
         assert not isinstance(location, Refusal), location
@@ -96,6 +99,13 @@ def test_g1_fixtures(host, home):
             if layout == row.layout
         }
         assert read.keys() == row.entries.keys(), row.file
+        if row.layout == location.default_layout:
+            shown += (
+                native
+                for name, layout, native in view.entries
+                if layout == row.layout and row.entries[name] is not Undecodable
+            )
+            shown += (case.native for case in row.encodings)
         for name, expected in row.entries.items():
             if expected is Undecodable:
                 assert isinstance(read[name], Undecodable), name
@@ -104,12 +114,18 @@ def test_g1_fixtures(host, home):
             encoded = codec.encode(name, expected, row.layout)
             losses = _check_law(codec, name, expected, encoded, row.layout)
             assert losses == row.losses.get(name, frozenset()), name
+            if not losses:  # whole, so as not to rely on `concepts_of`
+                back = codec.decode(name, encoded.native, row.layout)
+                assert equal_as_json(back, expected), (name, back)
         for case in row.encodings:
             encoded = codec.encode("server", case.spec, row.layout)
             losses = _check_law(codec, "server", case.spec, encoded, row.layout)
             assert losses == case.losses
             native = encoded.native if isinstance(encoded, Encoded) else None
             assert equal_as_json(native, case.native), native
+    keys = {field_map.native for own in _fields(host).values() for field_map in own}
+    unseen = {k for k in keys if all(_native_at(it, k) is UNSET for it in shown)}
+    assert not unseen, f"no fixture row shows {unseen}"
 
 
 @every_host
