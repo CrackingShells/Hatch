@@ -52,6 +52,8 @@ This leaf alone extends `hatch/codecs/common.py`, before the eleven others start
 - `whole`, `milliseconds` and `seconds` gain `least` and `most`: outside them `read` gives `None` and `carry` a stated loss. Each leaf passes R05's bounds and has an `Encoding` row just outside one, because G1's strategy draws valid numbers only. `milliseconds` is for the timeouts R05 types as a number, `whole` for its integers.
 - `TableCodec` holds `fields`, `rule` and `carriage`, and implements `decode`, `encode`, `is_entry` (`every_key`) and an unchanged `native_name`; `config_home(variable, default)` serves the hosts whose directory an environment variable moves.
 
+It also gives every codec the one hook M5 needs (A15, Q-020): `Codec.give_way(source, target) -> Concepts`, the target's concepts without those that the host cannot hold beside the source's. `TableCodec` returns the target unchanged; only `mistral_vibe` writes its own. In `hatch/ir/planner.py`, `plan_place` takes it as a function, the identity by default, and `relation` applies it in merge mode to the entry `align_headers` returns, before `transfer`. `before` stays the whole entry, so what gave way is in `changed`. Like `align_headers` it only changes what goes into the move, so the frozen Plan model and O4 do not change. It must keep the laws of the model's `Target`: nothing gives way to a source the target already holds, and a second merge changes nothing.
+
 The rule has `oauth_table="oauth"`: Kiro's `oauth` table can be there with nothing set (A14).
 
 List `WORKSPACE_FOLDER` and `USER_HOME` before any `${VAR}` spelling in a `RefSyntax` order, or they read as variables.
@@ -59,6 +61,6 @@ List `WORKSPACE_FOLDER` and `USER_HOME` before any `${VAR}` spelling in a `RefSy
 Left alone, outside the entry (D4): `identityProvider` in the user file; agent files and their `includeMcpJson`; the IDE setting for approved environment variables; stored credentials.
 
 Then inject a field map that copies `disabled` into `enabled` without inverting it, see G1's `kiro` rows go red, revert it, and record it in the Progress notes.
-**Deliverables**: `hatch/codecs/kiro.py`: `build`, `KiroCodec`, `FIELDS`; `hatch/codecs/common.py`: `TableCodec`, `config_home`, `every` of `names`, `least` and `most` of the number fields
+**Deliverables**: `hatch/codecs/kiro.py`: `build`, `KiroCodec`, `FIELDS`; `hatch/codecs/common.py`: `TableCodec`, `config_home`, `every` of `names`, `least` and `most` of the number fields; `hatch/ir/codec.py`, `hatch/ir/planner.py`: `give_way`
 **Consistency Checks**: `uv run pytest tests/guards/test_g1_projection.py -k kiro` (expected: PASS)
 **Commit**: `feat(codecs): read and write Kiro entries through the IR`

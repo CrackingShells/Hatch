@@ -15,6 +15,7 @@
 In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_guard`, add `NEW_ROWS` run through `hatch.cli.frame.main` in the `home` fixture's temporary `HOME`, by `run_cli` of `tests/guards/cli.py`, which catches `SystemExit` for the exit code (argparse's `--version` raises `SystemExit(0)`). Rows, their expected files written by hand:
 - `apply claude-code --to cursor` produces the expected target file;
 - `copy_overlay`: the source has `LOG=info`, Cursor's same-name entry has `LOG=debug` and `TOKEN=x`: after `apply` Cursor has `LOG=info` and `TOKEN=x`, and after `apply --replace` only `LOG=info` (PI, Q-017);
+- `copy_vibe_header`: the source has `X-Key: ${K}`, Vibe's same-name entry `Authorization: ${T}`: `apply` writes `X-Key` alone and prints that `Authorization` goes, and a second `apply` writes nothing (M5, Q-020, A15);
 - running it again writes nothing and takes no backup;
 - two more `noop` rows on Codex, since O4 runs the planner with an identity `hold` and guards neither `hold`, `losses` nor the alignment of headers (A14): a second `apply` writes nothing when the file spells `authorization` in another case than the source, nor when Codex can hold only part of the source's OAuth, and the first `apply` prints that loss;
 - `diff claude-code cursor` then exits 0;

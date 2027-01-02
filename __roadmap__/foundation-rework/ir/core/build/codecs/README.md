@@ -71,6 +71,7 @@ graph TD
 | A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `augment`, `gemini`, `copilot`, `mistral_vibe` |
 | A13 | 2027-01-01 | `__threads__/foundation-rework/QUESTIONS.md` Q-018 | [] | Part of A13 (logged in the campaign `README.md`): `augment` |
 | A14 | 2027-01-01 | leaf verifiers and lens reviews of level L4 (cycle-006) | [] | Part of A14 (logged in the campaign `README.md`): all twelve codecs (`FIELDS`); `kiro`, `codex`, `copilot`, `mistral_vibe`, `opencode` |
+| A15 | 2027-01-02 | `__threads__/foundation-rework/QUESTIONS.md` Q-019, Q-020, Q-021 | [] | Part of A15 (logged in the campaign `README.md`): `kiro`, `mistral_vibe` |
 
 ## Progress
 | Node | Branch | Commits | Notes |
