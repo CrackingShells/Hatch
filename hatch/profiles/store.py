@@ -20,6 +20,7 @@ from typing import Any
 import tomli_w
 from pydantic import BaseModel, ValidationError
 
+from hatch.files.reading import parse_bytes, read_bytes
 from hatch.files.toml import dump_key, holds_null
 from hatch.ir.types import (
     ALL,
@@ -147,13 +148,11 @@ class ProfileLoadError(Frozen):
 
 def load(path: Path) -> Profile | ProfileLoadError:
     """Read a profile file; one that is not there is an error."""
-    try:
-        data = path.read_bytes()
-    except FileNotFoundError:
+    data = read_bytes(path)
+    if data is None:
         return ProfileLoadError(path=path, key=None, reason="does not exist")
-    except OSError as error:
-        reason = f"cannot be read: {error.strerror}"
-        return ProfileLoadError(path=path, key=None, reason=reason)
+    if isinstance(data, Failed):
+        return ProfileLoadError(path=path, key=None, reason=data.reason)
     return loads(data, path)
 
 
@@ -163,17 +162,15 @@ def loads(data: bytes, path: Path) -> Profile | ProfileLoadError:
     For a caller that keeps the bytes, as `BatchWriter.write` needs them.
     """
     try:
-        # Some editors start a file with a BOM
-        document = tomllib.loads(data.decode("utf-8-sig"))
-        return _profile(document)
+        profile = parse_bytes(
+            path, data, "toml", lambda text: _profile(tomllib.loads(text))
+        )
     except _Invalid as error:
         key = _dotted(error.key) if error.key else None
         return ProfileLoadError(path=path, key=key, reason=error.reason)
-    except UnicodeDecodeError:
-        reason = "is not UTF-8 text"
-    except (ValueError, RecursionError) as error:
-        reason = f"is not valid TOML: {error}"
-    return ProfileLoadError(path=path, key=None, reason=reason)
+    if isinstance(profile, Failed):
+        return ProfileLoadError(path=path, key=None, reason=profile.reason)
+    return profile
 
 
 def dump(profile: Profile) -> bytes | Refusal:

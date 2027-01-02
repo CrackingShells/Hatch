@@ -20,6 +20,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from hatch.files.reading import bytes_at, read_bytes
 from hatch.ir.types import Batch, Failed, Unchanged, Written
 
 # Expanded at each use, so it follows HOME
@@ -76,7 +77,7 @@ class BatchWriter:
         target = Path(os.path.realpath(path))
         batch = self._batch
         try:
-            current = _bytes_at(target)
+            current = bytes_at(target)
             if current != before:
                 return Failed(path=path, reason="changed since it was read")
             # Nothing to put in a file that is not there: do not make an empty one
@@ -138,13 +139,6 @@ class BatchWriter:
             pass
 
 
-def _bytes_at(path: Path) -> bytes | None:
-    try:
-        return path.read_bytes()
-    except FileNotFoundError:
-        return None
-
-
 def _replace(target: Path, data: bytes) -> None:
     """Put a file holding `data` at `target`, whose readers see the old or the new."""
     descriptor, name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.")
@@ -164,14 +158,15 @@ def _replace(target: Path, data: bytes) -> None:
 def read_batch(id: str, root: Path = BACKUP_ROOT) -> Batch | Failed:
     """The batch with this id; `Failed` when there is none or its record is broken."""
     record = root.expanduser() / id / _RECORD
-    try:
-        batch = Batch.model_validate_json(record.read_bytes())
-    except FileNotFoundError:
+    data = read_bytes(record)
+    if data is None:
         return Failed(
             path=record, reason=f"does not exist, so there is no batch '{id}'"
         )
-    except OSError as error:
-        return Failed(path=record, reason=f"cannot be read: {error.strerror}")
+    if isinstance(data, Failed):
+        return data
+    try:
+        batch = Batch.model_validate_json(data)
     except ValidationError:
         return Failed(path=record, reason="is not a batch record")
     if batch.id != id:

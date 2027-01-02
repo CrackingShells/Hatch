@@ -13,26 +13,30 @@ from typing import Any, NamedTuple
 
 import tomli_w
 
+_STRING = r"""
+        \"{3}(?:[^\\]|\\.)*?\"{3,5} | '{3}.*?'{3,5}
+      | "(?:[^"\\\n]|\\.)*" | '[^'\n]*'
+"""
+_COMMENT = r"\#[^\r\n]*"
+
 TOKEN = re.compile(
-    r"""
-      (?P<string>  \"{3}(?:[^\\]|\\.)*?\"{3,5} | '{3}.*?'{3,5}
-                 | "(?:[^"\\\n]|\\.)*" | '[^'\n]*' )
-    | (?P<comment> \#[^\r\n]* )
+    rf"""
+      (?P<string>  {_STRING} )
+    | (?P<comment> {_COMMENT} )
     | (?P<newline> \n )
-    | (?P<mark>    [{}\[\],=] )
-    | (?P<word>    [^\s"'{}\[\],=\#]+ )
+    | (?P<mark>    [{{}}\[\],=] )
+    | (?P<word>    [^\s"'{{}}\[\],=\#]+ )
     """,
     re.VERBOSE | re.DOTALL,
 )
 
 # As in `jsonc`
 TO_BRACKET = re.compile(
-    r"""
-    (?: [^"'\#{}\[\]]+
-      | \"{3}(?:[^\\]|\\.)*?\"{3,5} | '{3}.*?'{3,5}
-      | "(?:[^"\\\n]|\\.)*" | '[^'\n]*'
-      | \#[^\r\n]*
-    )*+ [{}\[\]]
+    rf"""
+    (?: [^"'\#{{}}\[\]]+
+      | {_STRING}
+      | {_COMMENT}
+    )*+ [{{}}\[\]]
     """,
     re.VERBOSE | re.DOTALL,
 )

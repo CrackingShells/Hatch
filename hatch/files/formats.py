@@ -20,6 +20,7 @@ import tomli_w
 from pydantic import Field, PrivateAttr
 
 from hatch.files import jsonc, toml
+from hatch.files.reading import parse_bytes, read_bytes
 from hatch.ir.types import (
     ArrayAt,
     Entry,
@@ -75,21 +76,27 @@ def read_file(location: Location, is_entry: IsEntry = every_key) -> FileView | F
     An empty file reads as one with no entries, as a missing one does: neither
     holds anything to lose.
     """
-    try:
-        data = location.path.read_bytes()
-    except FileNotFoundError:
-        data = None
-    except OSError as error:
-        reason = f"cannot be read: {error.strerror}"
-        return Failed(path=location.path, reason=reason)
-    try:
-        text = (data or b"").decode().removeprefix(_BOM)
-        document = _Document(text, location, is_entry)
-    except UnicodeDecodeError:
-        return Failed(path=location.path, reason="is not UTF-8 text")
-    except (ValueError, RecursionError) as error:
-        reason = f"is not valid {location.format.upper()}: {error}"
-        return Failed(path=location.path, reason=reason)
+    data = read_bytes(location.path)
+    if isinstance(data, Failed):
+        return data
+    return parse_file(location, data, is_entry)
+
+
+def parse_file(
+    location: Location, data: bytes | None, is_entry: IsEntry = every_key
+) -> FileView | Failed:
+    """`read_file` for bytes already read, `None` for a missing file.
+
+    For a caller that reads one file for several locations.
+    """
+    document = parse_bytes(
+        location.path,
+        data or b"",
+        location.format,
+        lambda text: _Document(text, location, is_entry),
+    )
+    if isinstance(document, Failed):
+        return document
     tables = document.tables
     slots = [(slot, layout) for layout in tables for slot in tables[layout].entries]
     slots.sort(key=lambda found: found[0].start)
