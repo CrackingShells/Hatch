@@ -13,18 +13,8 @@ Errors are values, not exceptions, so one host failing never stops the others.
 from collections.abc import Iterator, Mapping
 from enum import StrEnum
 from pathlib import Path
-from types import NoneType, UnionType
-from typing import (
-    Annotated,
-    Any,
-    Literal,
-    NoReturn,
-    Self,
-    TypeAliasType,
-    Union,
-    get_args,
-    get_origin,
-)
+from types import NoneType
+from typing import Annotated, Any, Literal, NoReturn, Self, get_args
 
 from pydantic import (
     AfterValidator,
@@ -262,7 +252,7 @@ def _field_paths(model: type[BaseModel], prefix: str = "") -> Iterator[ConceptPa
     for name, field in model.model_fields.items():
         if name == "extensions":
             continue
-        options = tuple(_options(field.annotation))
+        options = get_args(field.annotation) or (field.annotation,)
         blocks = [
             t for t in options if isinstance(t, type) and issubclass(t, BaseModel)
         ]
@@ -270,25 +260,6 @@ def _field_paths(model: type[BaseModel], prefix: str = "") -> Iterator[ConceptPa
             yield prefix + name
         for block in blocks:
             yield from _field_paths(block, f"{prefix}{name}.")
-
-
-def _options(kind: Any) -> Iterator[Any]:
-    """The members of a union, or the type alone, seen through aliases.
-
-    A generic alias must use its parameters in the order it declares them.
-    """
-    origin = get_origin(kind)
-    if isinstance(kind, TypeAliasType):
-        yield from _options(kind.__value__)
-    elif isinstance(origin, TypeAliasType):
-        yield from _options(origin.__value__[get_args(kind)])
-    elif origin is Annotated:
-        yield from _options(get_args(kind)[0])
-    elif origin in (Union, UnionType):
-        for option in get_args(kind):
-            yield from _options(option)
-    else:
-        yield kind
 
 
 class ScopeName(StrEnum):
