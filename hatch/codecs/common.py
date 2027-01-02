@@ -16,7 +16,7 @@ goes in `refused` of `encode_entry`, never in a `carry`, which sees one value.
 
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ValidationError
@@ -186,100 +186,98 @@ def refuse_null(value: Any) -> str | None:
     return "a TOML file has no null" if holds_null(value) else None
 
 
-def text(
-    native: str,
-    concept: ConceptPath,
-    refs: Sequence[RefSyntax] = (),
-    *,
-    syntax: Syntax | None = None,
-    home_var: str = "HOME",
-) -> FieldMap:
-    """A string holding a `Value`, with the references the host expands in it.
+@dataclass(frozen=True)
+class Spelling:
+    """How a host spells a `Value` in a string: `refs` are the references it expands.
 
     `syntax` replaces `syntax_of(refs)` for a host that takes less. `home_var` is
     the variable of the home directory on the platform.
     """
-    carry_text, parse, spell = _spelling(refs, syntax, home_var)
+
+    refs: Sequence[RefSyntax] = ()
+    syntax: Syntax | None = None
+    home_var: str = "HOME"
+
+    @cached_property
+    def _taken(self) -> Syntax:
+        return self.syntax or syntax_of(self.refs)
+
+    def carry(self, value: Value) -> Carried:
+        """What the string keeps of a value."""
+        result = carry(self._taken, value, self.home_var)
+        return Carried(UNSET if result.value is None else result.value, result.reasons)
+
+    def parse(self, native: Any) -> Value | None:
+        """The value of a native string, `None` for anything else."""
+        if not isinstance(native, str):
+            return None
+        return parse_value(self._taken, self.refs, native)
+
+    def print(self, value: Value) -> str:
+        """The string of a value that `carry` kept."""
+        return print_value(self.refs, value)
+
+
+def text(
+    native: str, concept: ConceptPath, spelling: Spelling = Spelling()
+) -> FieldMap:
+    """A string holding a `Value`."""
 
     def read(native: Any) -> Read | None:
-        value = parse(native)
+        value = spelling.parse(native)
         return None if value is None else Read(value)
 
-    return FieldMap(native, concept, read, spell, lambda _, value: carry_text(value))
+    return FieldMap(
+        native, concept, read, spelling.print, lambda _, value: spelling.carry(value)
+    )
 
 
 def text_list(
-    native: str,
-    concept: ConceptPath,
-    refs: Sequence[RefSyntax] = (),
-    *,
-    syntax: Syntax | None = None,
-    home_var: str = "HOME",
+    native: str, concept: ConceptPath, spelling: Spelling = Spelling()
 ) -> FieldMap:
     """An array of strings, each a `Value`, as `args` is. One lost item loses all."""
-    carry_text, parse, spell = _spelling(refs, syntax, home_var)
 
     def read(native: Any) -> Read | None:
         if not isinstance(native, list | tuple):
             return None
-        values = tuple(parse(item) for item in native)
+        values = tuple(spelling.parse(item) for item in native)
         return None if None in values else Read(values)
 
     def carry_all(key: str, values: tuple[Value, ...]) -> Carried:
-        items = [carry_text(value) for value in values]
+        items = [spelling.carry(value) for value in values]
         reasons = tuple(dict.fromkeys(r for item in items for r in item.reasons))
         kept = tuple(item.value for item in items)
         return Carried(UNSET if UNSET in kept else kept, reasons)
 
     return FieldMap(
-        native, concept, read, lambda values: [spell(v) for v in values], carry_all
+        native,
+        concept,
+        read,
+        lambda values: [spelling.print(value) for value in values],
+        carry_all,
     )
 
 
 def text_table(
-    native: str,
-    concept: ConceptPath,
-    refs: Sequence[RefSyntax] = (),
-    *,
-    syntax: Syntax | None = None,
-    home_var: str = "HOME",
+    native: str, concept: ConceptPath, spelling: Spelling = Spelling()
 ) -> FieldMap:
     """A table of strings, each a `Value`: environment variables or headers."""
-    carry_text, parse, spell = _spelling(refs, syntax, home_var)
 
     def read(native: Any) -> Read | None:
         if not isinstance(native, Mapping):
             return None
-        values = {key: parse(item) for key, item in native.items()}
+        values = {key: spelling.parse(item) for key, item in native.items()}
         return None if None in values.values() else Read(values)
 
     return FieldMap(
         native,
         concept,
         read,
-        lambda values: {key: spell(value) for key, value in values.items()},
-        lambda _, value: carry_text(value),
+        lambda values: {key: spelling.print(value) for key, value in values.items()},
+        lambda _, value: spelling.carry(value),
         join_tables,
         keyed=True,
     )
-
-
-def _spelling(refs: Sequence[RefSyntax], syntax: Syntax | None, home_var: str) -> tuple[
-    Callable[[Value], Carried],
-    Callable[[Any], Value | None],
-    Callable[[Value], str],
-]:
-    """`carry`, `parse_value` and `print_value` for one string of a field."""
-    taken = syntax or syntax_of(refs)
-
-    def carry_text(value: Value) -> Carried:
-        result = carry(taken, value, home_var)
-        return Carried(UNSET if result.value is None else result.value, result.reasons)
-
-    def parse(native: Any) -> Value | None:
-        return parse_value(taken, refs, native) if isinstance(native, str) else None
-
-    return carry_text, parse, lambda value: print_value(refs, value)
 
 
 def flag(native: str, concept: ConceptPath, *, inverted: bool = False) -> FieldMap:
