@@ -14,6 +14,7 @@ back after `encode_entry`. A concept it cannot hold because of another concept
 goes in `refused` of `encode_entry`, never in a `carry`, which sees one value.
 """
 
+import sys
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
@@ -57,6 +58,9 @@ _BLOCK = "oauth"
 # The concepts inside the block, each with the value that means it is unset
 _IN_BLOCK = {f"{_BLOCK}.{k}": info.default for k, info in OAuth.model_fields.items()}
 _REQUIRED = universe_of().required
+
+# The variable that holds the home directory on this platform
+HOME_VAR = "USERPROFILE" if sys.platform == "win32" else "HOME"
 
 
 class Carried(NamedTuple):
@@ -191,12 +195,12 @@ class Spelling:
     """How a host spells a `Value` in a string: `refs` are the references it expands.
 
     `syntax` replaces `syntax_of(refs)` for a host that takes less. `home_var` is
-    the variable of the home directory on the platform.
+    the variable that a home directory is written as, where no reference says it.
     """
 
     refs: Sequence[RefSyntax] = ()
     syntax: Syntax | None = None
-    home_var: str = "HOME"
+    home_var: str = HOME_VAR
 
     @cached_property
     def _taken(self) -> Syntax:
