@@ -14,23 +14,27 @@ import json
 import re
 from typing import Any, NamedTuple
 
+# Each runs to the end of the text when it is not closed
+_STRING = r'"[^"\\]*(?:\\.[^"\\]*)*(?:"|\Z)'
+_COMMENT = r"//[^\r\n]* | /\*.*?(?:\*/|\Z)"
+
 TOKEN = re.compile(
-    r"""
-      (?P<string>  "[^"\\]*(?:\\.[^"\\]*)*(?:"|\Z) )
-    | (?P<comment> //[^\r\n]* | /\*.*?(?:\*/|\Z) )
-    | (?P<mark>    [{}\[\],:] )
-    | (?P<word>    [^\s"{}\[\],:/]+ | \S )
+    rf"""
+      (?P<string>  {_STRING} )
+    | (?P<comment> {_COMMENT} )
+    | (?P<mark>    [{{}}\[\],:] )
+    | (?P<word>    [^\s"{{}}\[\],:/]+ | \S )
     """,
     re.VERBOSE | re.DOTALL,
 )
 
 # Up to the next bracket. Possessive, so that a text without one fails at once
 TO_BRACKET = re.compile(
-    r"""
-    (?: [^"/{}\[\]]+
-      | "[^"\\]*(?:\\.[^"\\]*)*(?:"|\Z)
-      | //[^\r\n]* | /\*.*?(?:\*/|\Z) | /
-    )*+ [{}\[\]]
+    rf"""
+    (?: [^"/{{}}\[\]]+
+      | {_STRING}
+      | {_COMMENT} | /
+    )*+ [{{}}\[\]]
     """,
     re.VERBOSE | re.DOTALL,
 )
