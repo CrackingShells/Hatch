@@ -19,6 +19,7 @@ Write one codec per host, each turning its rows of G1 green.
 - ⬜ Every codec ports or writes its `is_available()` check
 - ⬜ Every codec sets `carriage` with `carriage_of` from its `FIELDS`, and `is_entry`, which is `every_key` for every host but `opencode` and `copilot`
 - ⬜ Every PR2 and PR3 answer recorded in `__reports__/foundation_rework/`
+- ⬜ Every key of every codec's `FIELDS` is in a fixture of that host, as G1 checks; a key the codec makes up by rewriting the entry is named in the fixture module's `REWRITTEN` (A16)
 - ⬜ G1's `_row` no longer marks a host without a codec as expected-fail, so that a codec the registry cannot find fails (A16)
 - ⬜ G1's run time is measured with the twelve codecs; if its generated rows take more than a few seconds, `max_examples=300` of `native_law` is the first thing to look at (A16)
 - ⬜ U3 landed by its PR

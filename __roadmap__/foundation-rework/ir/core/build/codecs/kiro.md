@@ -35,7 +35,7 @@ The rows of every codec build literal values with one `lit(text)` helper, which 
 
 For each transport, one `Encoding` row has every setting the host holds, with the keys written by hand: a setting written under a key the host only still reads, or never written, passes the generated rows (A14).
 
-G1 fails when a key of `FIELDS` is in no fixture entry and no `Encoding` row of the default layout, legacy keys that are only read included (A16). For a host with two layouts, the rows of the other one are checked by hand. As the exemplar, `kiro` also has an `Encoding` row with an argument the host cannot hold, and `native=None`: G1's generated rows catch an `args` list written with one item missing on about half the seeds only.
+G1 fails when a key of `FIELDS` is in no fixture entry and no `Encoding` row of the default layout, legacy keys that are only read included (A16). A codec that rewrites an entry before reading it by `FIELDS`, as OpenCode's does, names the native key behind each made-up key in `REWRITTEN`, beside `ROWS`. For a host with two layouts, the rows of the other one are checked by hand. As the exemplar, `kiro` also has an `Encoding` row with an argument the host cannot hold, and `native=None`: G1's generated rows catch an `args` list written with one item missing on about half the seeds only.
 
 The rows stay expected-fail until step 3 adds the module; run them with `--runxfail` and see each fail.
 **Deliverables**: `tests/test_data/codecs/kiro.py`: `ROWS`; `tests/test_data/codecs/kiro/`; `tests/strategies.py`: `lit`

@@ -16,8 +16,8 @@ In `tests/guards/test_g3_cli_workflow.py`, beside the copy rows of `host_copy_gu
 - `apply claude-code --to cursor` produces the expected target file;
 - `copy_overlay`: the source has `LOG=info`, Cursor's same-name entry has `LOG=debug` and `TOKEN=x`: after `apply` Cursor has `LOG=info` and `TOKEN=x`, and after `apply --replace` only `LOG=info` (PI, Q-017);
 - `copy_vibe_header`: the source has `X-Key: ${K}`, Vibe's same-name entry `Authorization: ${T}`: `apply` writes `X-Key` alone and prints that `Authorization` goes, and a second `apply` writes nothing (M5, Q-020, A15);
-- `copy_header_case`: the source has `Authorization`, the target's same-name entry `authorization`: after `apply` the target has one of them, with the source's value (A16);
-- `copy_other_transport`: the source is a local server with `env`, the target's same-name entry is remote with `headers`: after `apply` the target has no `url` or `headers` left, and the other way round no `command` or `env` (A16);
+- `copy_header_case`: the source has `Authorization`, Cursor's same-name entry `authorization`: after `apply` Cursor has one of them, with the source's value (A16);
+- `copy_other_transport`: `save` of a local server with `env` onto a profile whose same-name server is remote with `headers` leaves no `url` or `headers`, and the other way round no `command` or `env`. The target is a profile because a host's codec drops these keys by itself, and would hide a planner that keeps them (A16);
 - running it again writes nothing and takes no backup;
 - two more `noop` rows on Codex, since O4 runs the planner with an identity `hold` and guards neither `hold`, `losses` nor the alignment of headers (A14): a second `apply` writes nothing when the file spells `authorization` in another case than the source, nor when Codex can hold only part of the source's OAuth, and the first `apply` prints that loss;
 - `diff claude-code cursor` then exits 0;
