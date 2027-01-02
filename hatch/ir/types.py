@@ -13,8 +13,17 @@ Errors are values, not exceptions, so one host failing never stops the others.
 from collections.abc import Iterator, Mapping
 from enum import StrEnum
 from pathlib import Path
-from types import NoneType
-from typing import Annotated, Any, Literal, NoReturn, Self, get_args
+from types import NoneType, UnionType
+from typing import (
+    Annotated,
+    Any,
+    Literal,
+    NoReturn,
+    Self,
+    Union,
+    get_args,
+    get_origin,
+)
 
 from pydantic import (
     AfterValidator,
@@ -252,7 +261,9 @@ def _field_paths(model: type[BaseModel], prefix: str = "") -> Iterator[ConceptPa
     for name, field in model.model_fields.items():
         if name == "extensions":
             continue
-        options = get_args(field.annotation) or (field.annotation,)
+        kind = field.annotation
+        union = get_origin(kind) in (Union, UnionType)
+        options = get_args(kind) if union else (kind,)
         blocks = [
             t for t in options if isinstance(t, type) and issubclass(t, BaseModel)
         ]
