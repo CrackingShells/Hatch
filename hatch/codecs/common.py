@@ -527,7 +527,7 @@ def encode_entry(
         _put(native, tables, key, value)
     for field_map, value in plain.items():
         _put(native, tables, field_map.native, field_map.write(value))
-    for key, reason in _write_bag(native, own, plain, bag).items():
+    for key, reason in _write_bag(native, own, bag).items():
         lost[f"{BAGS}{rule.host}.{key}"] = reason
     if _BLOCK in concepts.keys() - lost.keys():
         if not _write_block(native, own, rule, plain):
@@ -585,44 +585,35 @@ def _write_block(
 
 
 def _write_bag(
-    native: dict[str, Any],
-    own: Sequence[FieldMap],
-    plain: Mapping[FieldMap, Any],
-    bag: Mapping[str, Any],
+    native: dict[str, Any], own: Sequence[FieldMap], bag: Mapping[str, Any]
 ) -> dict[str, str]:
-    """Add the bag to an entry that has the settings `plain`.
+    """Add the bag to an entry that has its settings.
 
-    Gives the keys that cannot stand beside them, each with the reason.
+    Gives the keys that cannot stand beside them, each with the reason. One on a
+    field's key stands only if all the others still read back as they did.
     """
     tables = _tables(own)
     order = {f.native: at for at, f in enumerate(own)}
-    # The place in `own` of the key that the host takes each concept from
-    first = {
-        path: order[f.native]
-        for f, value in plain.items()
-        for path in _given(f, Read(value))
-    }
+    joins = {f.native: f.join for f in own}
+    flat = dict(_leaves(native, tables))
+    concepts, rest = _read_fields(own, flat)
     lost: dict[str, str] = {}
     # A key that another shadows comes after it. One where a table can be comes
     # last: it stands only without the table
     for key in sorted(bag, key=lambda key: (key in tables, order.get(key, -1))):
         value, reason = bag[key], None
         written = _at(native, tables, key)
-        if key in order:
-            at, field_map = order[key], own[order[key]]
-            read = _read(field_map, value)
-            if any(first.get(path, at) >= at for path in _given(field_map, read)):
-                reason = f"the host would read '{key}' as another setting"
-            elif read.shadows and first.get(field_map.concept, at) > at:
-                reason = f"the host would read '{key}' in place of another setting"
-            elif written is not UNSET:
-                value = field_map.join(written, value)
-                if value is None:
-                    reason = f"another setting of the entry is written as '{key}'"
-            if read.shadows:
-                first.setdefault(field_map.concept, at)
-        elif written is not UNSET:
-            reason = f"other settings of the entry are written in '{key}'"
+        if key not in joins:
+            if written is not UNSET:
+                reason = f"other settings of the entry are written in '{key}'"
+        elif written is not UNSET and (value := joins[key](written, value)) is None:
+            reason = f"another setting of the entry is written as '{key}'"
+        else:
+            trial, expected = flat | {key: value}, rest | {key: bag[key]}
+            if equal_as_json(_read_fields(own, trial), (concepts, expected)):
+                flat, rest = trial, expected
+            else:
+                reason = f"the host would read other settings with '{key}' there"
         if reason is None:
             _put(native, tables, key, value)
         else:
