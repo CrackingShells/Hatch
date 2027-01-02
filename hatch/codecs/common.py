@@ -194,13 +194,11 @@ def refuse_null(value: Any) -> str | None:
 class Spelling:
     """How a host spells a `Value` in a string: `refs` are the references it expands.
 
-    `syntax` replaces `syntax_of(refs)` for a host that takes less. `home_var` is
-    the variable that a home directory is written as, where no reference says it.
+    `syntax` replaces `syntax_of(refs)` for a host that takes less.
     """
 
     refs: Sequence[RefSyntax] = ()
     syntax: Syntax | None = None
-    home_var: str = HOME_VAR
 
     @cached_property
     def _taken(self) -> Syntax:
@@ -208,7 +206,7 @@ class Spelling:
 
     def carry(self, value: Value) -> Carried:
         """What the string keeps of a value."""
-        result = carry(self._taken, value, self.home_var)
+        result = carry(self._taken, value, HOME_VAR)
         return Carried(UNSET if result.value is None else result.value, result.reasons)
 
     def parse(self, native: Any) -> Value | None:
@@ -594,6 +592,8 @@ def _write_bag(
     Gives the keys that cannot stand beside them, each with the reason. One on a
     field's key stands only if all the others still read back as they did.
     """
+    if not bag:
+        return {}
     tables = _tables(own)
     order = {f.native: at for at, f in enumerate(own)}
     joins = {f.native: f.join for f in own}
@@ -615,7 +615,7 @@ def _write_bag(
             if equal_as_json(_read_fields(own, trial), (concepts, expected)):
                 flat, rest = trial, expected
             else:
-                reason = f"the host would read other settings with '{key}' there"
+                reason = f"the host would read '{key}' as a setting, or in place of one"
         if reason is None:
             _put(native, tables, key, value)
         else:
