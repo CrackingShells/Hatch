@@ -80,7 +80,7 @@ def _entries(draw: st.DrawFn) -> dict[str, Any]:
 @given(case=_entries())
 def test_o4_relations_and_actions(oracle: Oracle, case: dict[str, Any]) -> None:
     """Each verb is also planned on what it has just put: there a lossy target shows."""
-    from hatch.ir.planner import Target, action, mode_of, relation
+    from hatch.ir.planner import Target, action, relation
 
     target = Target(
         universe=universe_from_wire(case["universe"]),
@@ -92,7 +92,7 @@ def test_o4_relations_and_actions(oracle: Oracle, case: dict[str, Any]) -> None:
         return BROKEN if wire == "bad" else wire and wire["ok"]
 
     def check(verb: str, flags: dict[str, bool], right: Any) -> Any:
-        mode = mode_of(verb, replace=flags.get("replace", False))
+        mode = "exact" if flags.get("replace") else "merge"
         asked = case | {"r": right}
         compared = relation(target, mode, left=side(case["l"]), right=side(right))
         assert {"rel": RELATIONS[compared.relation]} == oracle(

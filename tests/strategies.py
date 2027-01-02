@@ -143,11 +143,7 @@ def server_specs(
         ),
         timeouts=st.builds(Timeouts, startup_ms=milliseconds, tool_ms=milliseconds),
         oauth=st.none() | _oauth(),
-        extensions=(
-            st.dictionaries(st.sampled_from(list(hosts)), bags, max_size=2)
-            if hosts
-            else st.just({})
-        ),
+        extensions=st.dictionaries(st.sampled_from(list(hosts)), bags, max_size=2),
     )
 
 
