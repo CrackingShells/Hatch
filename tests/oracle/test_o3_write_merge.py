@@ -89,17 +89,19 @@ def _merge(case: dict[str, Any]) -> dict[str, Any]:
             return {"outcome": unchanged}
 
 
-# `False` put over `0`, which only a comparison as JSON tells apart
-_EQUAL_TO_PYTHON = {
-    "ctx": {"default": "flat", "emptyRest": 0},
-    "source": {"parsed": {"entries": [["a", "flat", 0]], "rest": {}}},
-    "batch": [["a", {"put": False}]],
-}
+def _equal_to_python(old: Any, new: Any) -> dict[str, Any]:
+    """`new` put over `old`, which only a comparison as JSON tells apart."""
+    return {
+        "ctx": {"default": "flat", "emptyRest": 0},
+        "source": {"parsed": {"entries": [["a", "flat", old]], "rest": {}}},
+        "batch": [["a", {"put": new}]],
+    }
 
 
 @pytest.mark.oracle
 @settings(max_examples=400)
-@example(case=_EQUAL_TO_PYTHON)
+@example(case=_equal_to_python(0, False))
+@example(case=_equal_to_python({"k": 0}, {"k": False}))
 @given(case=_cases())
 def test_o3_merge(oracle: Oracle, case: dict[str, Any]) -> None:
     """Every write of every verb is merged as the model merges it."""
