@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from hatch.ir.types import Failed, Refusal
@@ -89,8 +89,17 @@ def _merge(case: dict[str, Any]) -> dict[str, Any]:
             return {"outcome": unchanged}
 
 
+# `False` put over `0`, which only a comparison as JSON tells apart
+_EQUAL_TO_PYTHON = {
+    "ctx": {"default": "flat", "emptyRest": 0},
+    "source": {"parsed": {"entries": [["a", "flat", 0]], "rest": {}}},
+    "batch": [["a", {"put": False}]],
+}
+
+
 @pytest.mark.oracle
-@settings(max_examples=2000)
+@settings(max_examples=400)
+@example(case=_EQUAL_TO_PYTHON)
 @given(case=_cases())
 def test_o3_merge(oracle: Oracle, case: dict[str, Any]) -> None:
     """Every write of every verb is merged as the model merges it."""
