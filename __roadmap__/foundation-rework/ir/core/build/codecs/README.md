@@ -19,6 +19,9 @@ Write one codec per host, each turning its rows of G1 green.
 - ⬜ Every codec ports or writes its `is_available()` check
 - ⬜ Every codec sets `carriage` with `carriage_of` from its `FIELDS`, and `is_entry`, which is `every_key` for every host but `opencode` and `copilot`
 - ⬜ Every PR2 and PR3 answer recorded in `__reports__/foundation_rework/`
+- ⬜ Every key of every codec's `FIELDS` is in a fixture of that host, as G1 checks; a key the codec makes up by rewriting the entry is named in the fixture module's `REWRITTEN` (A16)
+- ⬜ G1's `_row` no longer marks a host without a codec as expected-fail, so that a codec the registry cannot find fails (A16)
+- ⬜ G1's run time is measured with the twelve codecs; if its generated rows take more than a few seconds, `max_examples=300` of `native_law` is the first thing to look at (A16)
 - ⬜ U3 landed by its PR
 
 ## Status
@@ -71,6 +74,8 @@ graph TD
 | A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `augment`, `gemini`, `copilot`, `mistral_vibe` |
 | A13 | 2027-01-01 | `__threads__/foundation-rework/QUESTIONS.md` Q-018 | [] | Part of A13 (logged in the campaign `README.md`): `augment` |
 | A14 | 2027-01-01 | leaf verifiers and lens reviews of level L4 (cycle-006) | [] | Part of A14 (logged in the campaign `README.md`): all twelve codecs (`FIELDS`); `kiro`, `codex`, `copilot`, `mistral_vibe`, `opencode` |
+| A15 | 2027-01-02 | `__threads__/foundation-rework/QUESTIONS.md` Q-019, Q-020, Q-021 | [] | Part of A15 (logged in the campaign `README.md`): `kiro`, `mistral_vibe` |
+| A16 | 2027-01-02 | `__reports__/foundation_rework/12-consolidation_u2_v0.md` | [] | Part of A16 (logged in the campaign `README.md`): `Spelling` in all twelve codecs; `kiro`; two gates on G1 |
 
 ## Progress
 | Node | Branch | Commits | Notes |

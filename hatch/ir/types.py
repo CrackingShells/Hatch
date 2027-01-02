@@ -20,7 +20,6 @@ from typing import (
     Literal,
     NoReturn,
     Self,
-    TypeAliasType,
     Union,
     get_args,
     get_origin,
@@ -262,7 +261,9 @@ def _field_paths(model: type[BaseModel], prefix: str = "") -> Iterator[ConceptPa
     for name, field in model.model_fields.items():
         if name == "extensions":
             continue
-        options = tuple(_options(field.annotation))
+        kind = field.annotation
+        union = get_origin(kind) in (Union, UnionType)
+        options = get_args(kind) if union else (kind,)
         blocks = [
             t for t in options if isinstance(t, type) and issubclass(t, BaseModel)
         ]
@@ -270,25 +271,6 @@ def _field_paths(model: type[BaseModel], prefix: str = "") -> Iterator[ConceptPa
             yield prefix + name
         for block in blocks:
             yield from _field_paths(block, f"{prefix}{name}.")
-
-
-def _options(kind: Any) -> Iterator[Any]:
-    """The members of a union, or the type alone, seen through aliases.
-
-    A generic alias must use its parameters in the order it declares them.
-    """
-    origin = get_origin(kind)
-    if isinstance(kind, TypeAliasType):
-        yield from _options(kind.__value__)
-    elif isinstance(origin, TypeAliasType):
-        yield from _options(origin.__value__[get_args(kind)])
-    elif origin is Annotated:
-        yield from _options(get_args(kind)[0])
-    elif origin in (Union, UnionType):
-        for option in get_args(kind):
-            yield from _options(option)
-    else:
-        yield kind
 
 
 class ScopeName(StrEnum):

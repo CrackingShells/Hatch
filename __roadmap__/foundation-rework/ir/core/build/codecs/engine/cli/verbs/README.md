@@ -51,6 +51,7 @@ graph TD
 | A11 | 2026-12-31 | `__threads__/foundation-rework/QUESTIONS.md` Q-016, Q-017 | [] | Part of A11 (logged in the campaign `README.md`): `restore_backups` (its Q-016 pre-condition is met and removed), `host_writes` |
 | A12 | 2026-12-31 | lens and paired-verifier reviews of level L3 (cycle-005) | [] | Part of A12 (logged in the campaign `README.md`): `restore_backups`, `host_writes` |
 | A14 | 2027-01-01 | leaf verifiers and lens reviews of level L4 (cycle-006) | [] | Part of A14 (logged in the campaign `README.md`): `save_profiles`, `restore_backups` |
+| A15 | 2027-01-02 | `__threads__/foundation-rework/QUESTIONS.md` Q-019, Q-020, Q-021 | [] | Part of A15 (logged in the campaign `README.md`): `save_profiles`, G9's CLI row on shared names |
 
 ## Progress
 | Node | Branch | Commits | Notes |

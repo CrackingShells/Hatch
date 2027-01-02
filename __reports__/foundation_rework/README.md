@@ -11,11 +11,11 @@ interludes of U1–U5; `16` on, cycle reports. Each level's merge lists its repo
 - Latest uv lock probe: `01-uv_lock_probe_findings_v0.md` (L1, `uv_toolchain` step 1)
 - Latest oracle probe: `02-oracle_probe_findings_v0.md` (L1, `oracle_probe`, PR1)
 - Latest test-suite triage: `10-test_suite_triage_v0.md` (cycle 001, PI frame of Q-001)
-- Latest consolidation: `11-consolidation_u1_v0.md` (cycle 002, U1)
+- Latest consolidation: `12-consolidation_u2_v0.md` (cycle 007, U2)
 - Latest PI-review cycle: `16-toolchain_answers_v0.md` (cycle 003, Q-006 to Q-011)
 - Latest level: `19-planner_profiles_registry_v0.md` (cycle 006, L4)
 - Current assessment: U1 (L1) implemented, consolidated and settled in cycles 000 to 003; U2 (L2 to L4)
-  implemented in cycles 004 to 006, its consolidation is next
+  implemented in cycles 004 to 006 and consolidated in cycle 007; the codecs (U3) are next, `kiro` first
 
 ## Documents
 
@@ -63,3 +63,9 @@ interludes of U1–U5; `16` on, cycle reports. Each level's merge lists its repo
 
 8. `19-planner_profiles_registry_v0.md` — what each command would do, profiles that never store a secret unasked,
    the frame the twelve codecs plug into; U2's checkpoint; amendments A13 and A14; Q-019 to Q-021 raised
+
+### U2 consolidation interlude (cycle 007, 2027-01-02)
+
+9. `12-consolidation_u2_v0.md` — independent reviews of U2's source and tests, each finding fixed or
+   deferred; G1 no longer trusts the code it checks; one owner per rule in the file layer and the
+   codecs' common code; amendments A15 and A16

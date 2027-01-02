@@ -14,9 +14,10 @@ back after `encode_entry`. A concept it cannot hold because of another concept
 goes in `refused` of `encode_entry`, never in a `carry`, which sees one value.
 """
 
+import sys
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ValidationError
@@ -57,6 +58,9 @@ _BLOCK = "oauth"
 # The concepts inside the block, each with the value that means it is unset
 _IN_BLOCK = {f"{_BLOCK}.{k}": info.default for k, info in OAuth.model_fields.items()}
 _REQUIRED = universe_of().required
+
+# The variable that holds the home directory on this platform
+HOME_VAR = "USERPROFILE" if sys.platform == "win32" else "HOME"
 
 
 class Carried(NamedTuple):
@@ -186,100 +190,96 @@ def refuse_null(value: Any) -> str | None:
     return "a TOML file has no null" if holds_null(value) else None
 
 
-def text(
-    native: str,
-    concept: ConceptPath,
-    refs: Sequence[RefSyntax] = (),
-    *,
-    syntax: Syntax | None = None,
-    home_var: str = "HOME",
-) -> FieldMap:
-    """A string holding a `Value`, with the references the host expands in it.
+@dataclass(frozen=True)
+class Spelling:
+    """How a host spells a `Value` in a string: `refs` are the references it expands.
 
-    `syntax` replaces `syntax_of(refs)` for a host that takes less. `home_var` is
-    the variable of the home directory on the platform.
+    `syntax` replaces `syntax_of(refs)` for a host that takes less.
     """
-    carry_text, parse, spell = _spelling(refs, syntax, home_var)
+
+    refs: Sequence[RefSyntax] = ()
+    syntax: Syntax | None = None
+
+    @cached_property
+    def _taken(self) -> Syntax:
+        return self.syntax or syntax_of(self.refs)
+
+    def carry(self, value: Value) -> Carried:
+        """What the string keeps of a value."""
+        result = carry(self._taken, value, HOME_VAR)
+        return Carried(UNSET if result.value is None else result.value, result.reasons)
+
+    def parse(self, native: Any) -> Value | None:
+        """The value of a native string, `None` for anything else."""
+        if not isinstance(native, str):
+            return None
+        return parse_value(self._taken, self.refs, native)
+
+    def print(self, value: Value) -> str:
+        """The string of a value that `carry` kept."""
+        return print_value(self.refs, value)
+
+
+def text(
+    native: str, concept: ConceptPath, spelling: Spelling = Spelling()
+) -> FieldMap:
+    """A string holding a `Value`."""
 
     def read(native: Any) -> Read | None:
-        value = parse(native)
+        value = spelling.parse(native)
         return None if value is None else Read(value)
 
-    return FieldMap(native, concept, read, spell, lambda _, value: carry_text(value))
+    return FieldMap(
+        native, concept, read, spelling.print, lambda _, value: spelling.carry(value)
+    )
 
 
 def text_list(
-    native: str,
-    concept: ConceptPath,
-    refs: Sequence[RefSyntax] = (),
-    *,
-    syntax: Syntax | None = None,
-    home_var: str = "HOME",
+    native: str, concept: ConceptPath, spelling: Spelling = Spelling()
 ) -> FieldMap:
     """An array of strings, each a `Value`, as `args` is. One lost item loses all."""
-    carry_text, parse, spell = _spelling(refs, syntax, home_var)
 
     def read(native: Any) -> Read | None:
         if not isinstance(native, list | tuple):
             return None
-        values = tuple(parse(item) for item in native)
+        values = tuple(spelling.parse(item) for item in native)
         return None if None in values else Read(values)
 
     def carry_all(key: str, values: tuple[Value, ...]) -> Carried:
-        items = [carry_text(value) for value in values]
+        items = [spelling.carry(value) for value in values]
         reasons = tuple(dict.fromkeys(r for item in items for r in item.reasons))
         kept = tuple(item.value for item in items)
         return Carried(UNSET if UNSET in kept else kept, reasons)
 
     return FieldMap(
-        native, concept, read, lambda values: [spell(v) for v in values], carry_all
+        native,
+        concept,
+        read,
+        lambda values: [spelling.print(value) for value in values],
+        carry_all,
     )
 
 
 def text_table(
-    native: str,
-    concept: ConceptPath,
-    refs: Sequence[RefSyntax] = (),
-    *,
-    syntax: Syntax | None = None,
-    home_var: str = "HOME",
+    native: str, concept: ConceptPath, spelling: Spelling = Spelling()
 ) -> FieldMap:
     """A table of strings, each a `Value`: environment variables or headers."""
-    carry_text, parse, spell = _spelling(refs, syntax, home_var)
 
     def read(native: Any) -> Read | None:
         if not isinstance(native, Mapping):
             return None
-        values = {key: parse(item) for key, item in native.items()}
+        values = {key: spelling.parse(item) for key, item in native.items()}
         return None if None in values.values() else Read(values)
 
     return FieldMap(
         native,
         concept,
         read,
-        lambda values: {key: spell(value) for key, value in values.items()},
-        lambda _, value: carry_text(value),
+        lambda values: {key: spelling.print(value) for key, value in values.items()},
+        lambda _, value: spelling.carry(value),
         join_tables,
         keyed=True,
     )
-
-
-def _spelling(refs: Sequence[RefSyntax], syntax: Syntax | None, home_var: str) -> tuple[
-    Callable[[Value], Carried],
-    Callable[[Any], Value | None],
-    Callable[[Value], str],
-]:
-    """`carry`, `parse_value` and `print_value` for one string of a field."""
-    taken = syntax or syntax_of(refs)
-
-    def carry_text(value: Value) -> Carried:
-        result = carry(taken, value, home_var)
-        return Carried(UNSET if result.value is None else result.value, result.reasons)
-
-    def parse(native: Any) -> Value | None:
-        return parse_value(taken, refs, native) if isinstance(native, str) else None
-
-    return carry_text, parse, lambda value: print_value(refs, value)
 
 
 def flag(native: str, concept: ConceptPath, *, inverted: bool = False) -> FieldMap:
@@ -527,7 +527,7 @@ def encode_entry(
         _put(native, tables, key, value)
     for field_map, value in plain.items():
         _put(native, tables, field_map.native, field_map.write(value))
-    for key, reason in _write_bag(native, own, plain, bag).items():
+    for key, reason in _write_bag(native, own, bag).items():
         lost[f"{BAGS}{rule.host}.{key}"] = reason
     if _BLOCK in concepts.keys() - lost.keys():
         if not _write_block(native, own, rule, plain):
@@ -585,44 +585,37 @@ def _write_block(
 
 
 def _write_bag(
-    native: dict[str, Any],
-    own: Sequence[FieldMap],
-    plain: Mapping[FieldMap, Any],
-    bag: Mapping[str, Any],
+    native: dict[str, Any], own: Sequence[FieldMap], bag: Mapping[str, Any]
 ) -> dict[str, str]:
-    """Add the bag to an entry that has the settings `plain`.
+    """Add the bag to an entry that has its settings.
 
-    Gives the keys that cannot stand beside them, each with the reason.
+    Gives the keys that cannot stand beside them, each with the reason. One on a
+    field's key stands only if all the others still read back as they did.
     """
+    if not bag:
+        return {}
     tables = _tables(own)
     order = {f.native: at for at, f in enumerate(own)}
-    # The place in `own` of the key that the host takes each concept from
-    first = {
-        path: order[f.native]
-        for f, value in plain.items()
-        for path in _given(f, Read(value))
-    }
+    joins = {f.native: f.join for f in own}
+    flat = dict(_leaves(native, tables))
+    concepts, rest = _read_fields(own, flat)
     lost: dict[str, str] = {}
     # A key that another shadows comes after it. One where a table can be comes
     # last: it stands only without the table
     for key in sorted(bag, key=lambda key: (key in tables, order.get(key, -1))):
         value, reason = bag[key], None
         written = _at(native, tables, key)
-        if key in order:
-            at, field_map = order[key], own[order[key]]
-            read = _read(field_map, value)
-            if any(first.get(path, at) >= at for path in _given(field_map, read)):
-                reason = f"the host would read '{key}' as another setting"
-            elif read.shadows and first.get(field_map.concept, at) > at:
-                reason = f"the host would read '{key}' in place of another setting"
-            elif written is not UNSET:
-                value = field_map.join(written, value)
-                if value is None:
-                    reason = f"another setting of the entry is written as '{key}'"
-            if read.shadows:
-                first.setdefault(field_map.concept, at)
-        elif written is not UNSET:
-            reason = f"other settings of the entry are written in '{key}'"
+        if key not in joins:
+            if written is not UNSET:
+                reason = f"other settings of the entry are written in '{key}'"
+        elif written is not UNSET and (value := joins[key](written, value)) is None:
+            reason = f"another setting of the entry is written as '{key}'"
+        else:
+            trial, expected = flat | {key: value}, rest | {key: bag[key]}
+            if equal_as_json(_read_fields(own, trial), (concepts, expected)):
+                flat, rest = trial, expected
+            else:
+                reason = f"the host would read '{key}' as a setting, or in place of one"
         if reason is None:
             _put(native, tables, key, value)
         else:
